@@ -4,7 +4,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {parseHTML}=require('linkedom');
 let checks=0;function check(v,label){assert.ok(v,label);checks++;}
-function setup(saved=null,{denied=false,nativeDialog=true}={}){
+// Deterministic prank tuning: leak on the 3rd nonanswer and arm the 25s retirement on every level,
+// unless a test passes its own hooks (hooks:null exercises the real random draws).
+const FIXED_HOOKS={leakThreshold:3,retirePlan:Array(10).fill(true)};
+function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS}={}){
  const {document,Event,HTMLElement}=parseHTML(fs.readFileSync('src/index.html','utf8'));
  const map=new Map(saved?[['kitting-lite-v1',JSON.stringify(saved)]]:[]),timers=new Map(),events=new Map(),intervals=[];
  let now=0,id=0,active=document.body,spoken=0,audioCreated=0,activations=0;
@@ -23,12 +26,13 @@ function setup(saved=null,{denied=false,nativeDialog=true}={}){
  const ctx={document,Event,console,performance:{now:()=>now},setTimeout(fn,ms){const n=++id;timers.set(n,{fn,ms});return n;},clearTimeout(n){timers.delete(n)},setInterval(fn){intervals.push(fn)},
   addEventListener(type,fn){if(!events.has(type))events.set(type,[]);events.get(type).push(fn)},
   KittingAudio:{create(){audioCreated++;return audio;}},
-  KittingMascot:{create(){return {win(){effectCalls.mascotWin++;},reset(){},poke(){effectCalls.cat++;}};}},
+  KittingMascot:{create(options){return {win(){effectCalls.mascotWin++;},reset(){},poke(){effectCalls.cat++;options.onCue('meow');options.onMeow?.();}};}},
   KittingEffects:{create(){return effects;}},KittingSceneDefs:Array.from({length:10},()=>({})),
   KittingMechanisms:{create(){return {mount(){},reset(){},win(){},ready:false,stage:0,hits:0};}},
   KittingShare:{release(){},prepare:()=>Promise.resolve({url:'blob:test',blob:{},filename:'score.png'}),nativeShare:()=>Promise.resolve('cancelled'),copy:()=>Promise.resolve(false),download:()=>true,text:()=> 'test-score'},
   SpeechSynthesisUtterance:class{constructor(text){this.text=text}},speechSynthesis:{cancel(){},getVoices:()=>[],speak(line){spoken++;speechLines.push({text:line.text,lang:line.lang,rate:line.rate,pitch:line.pitch});if(line.onstart)line.onstart();if(line.onend)line.onend();}},
   localStorage:{getItem(k){if(denied)throw Error('denied');return map.get(k)||null},setItem(k,v){if(denied)throw Error('denied');map.set(k,v)}}};
+ if(hooks)ctx.KittingTestHooks=hooks;
  if(denied)Object.defineProperty(ctx,'speechSynthesis',{get(){throw Error('denied')}});
  ctx.window=ctx;vm.createContext(ctx);
  for(const source of ['levels.js','core.js','art.js','run.js','dialogue.js','app.js'])vm.runInContext(fs.readFileSync('src/'+source,'utf8'),ctx,{filename:source});
@@ -38,7 +42,7 @@ function setup(saved=null,{denied=false,nativeDialog=true}={}){
  const flush=ms=>{for(const [n,t]of [...timers])if(t.ms===ms){timers.delete(n);t.fn();}};
  const submit=text=>{$('answer').value=text;fire($('answer-form'),'submit')};
  const lifecycle=type=>{for(const fn of events.get(type)||[])fn({persisted:false})};
- return {ctx,document,$,click,fire,flush,submit,lifecycle,map,intervals,effects,effectCalls,speechLines,addTime:ms=>now+=ms,get spoken(){return spoken},get activations(){return activations},get audioCreated(){return audioCreated}};
+ return {ctx,document,$,click,fire,flush,submit,lifecycle,map,timerMs:()=>[...timers.values()].map(t=>t.ms),intervals,effects,effectCalls,speechLines,addTime:ms=>now+=ms,get spoken(){return spoken},get activations(){return activations},get audioCreated(){return audioCreated}};
 }
 (async()=>{
  const a=setup();check(a.ctx.Kitting.run.elapsedMs===0&&!a.ctx.Kitting.run.started&&a.activations===0,'boot does not start time or optional audio');
@@ -109,13 +113,27 @@ function setup(saved=null,{denied=false,nativeDialog=true}={}){
  focusRace.click('[data-action="close"]');focusRace.$('collection-open').focus();focusRace.flush(0);
  check(focusRace.document.activeElement===focusRace.$('collection-open'),'queued native close does not steal a newer focus target');
  const sass=setup();sass.submit('easy');check(sass.effectCalls.spit===1&&sass.$('answer').value==='','easy is physically ejected');
- check(sass.speechLines[0].lang==='zh-TW'&&sass.speechLines[0].pitch===1.15&&sass.speechLines[0].rate===.95,'Google-style roast uses exact requested voice parameters');
+ check(sass.speechLines[0].lang==='zh-TW'&&sass.speechLines[0].pitch===1.16&&sass.speechLines[0].rate===1.03,'Google-style roast uses the softer, more fluent voice parameters');
  sass.submit('wrong');sass.submit('still wrong');
  check(sass.speechLines.length===5&&sass.speechLines.at(-1).text==='還、沒、猜、到、嗎？'&&sass.speechLines.at(-1).rate===.6,'third error keeps slow replay after accidental leak and blush');
  check(!sass.$('sass-bubble').hidden,'wrong answers have bubble subtitles');
  sass.submit(sass.ctx.KittingLevels[0].answer);check(!sass.$('modal').open&&sass.effectCalls.confetti===1,'victory fires immediately before card');sass.flush(1250);check(!sass.$('modal').open,'gag is not cut short at old 1250ms');sass.flush(2000);check(sass.$('modal').open,'gag card opens after 2 seconds');
  const bean=setup();bean.effects.spill();bean.submit(bean.ctx.KittingLevels[0].answer);check(bean.ctx.Kitting.solved.length===0&&bean.ctx.Kitting.run.attempts===0,'beans actually block answer submission without counting errors');bean.effects.clearBeans();bean.submit(bean.ctx.KittingLevels[0].answer);check(bean.ctx.Kitting.solved.length===1,'cleared beans restore solving');
  const cat=setup();cat.click('#cat-surprise');check(cat.effectCalls.cat===1&&!cat.ctx.Kitting.run.started,'one-second cat entry does not start puzzle clock');
+ check(cat.$('sass-bubble').hidden||!cat.$('sass-bubble').textContent.includes(cat.ctx.KittingLevels[0].answer),'meow lands before Miss Google reacts');
+ cat.flush(650);const scream=cat.speechLines.find(line=>line.text.includes('哪來的貓叫聲'));
+ check(scream&&scream.text.includes(cat.ctx.KittingLevels[0].answer)&&scream.pitch>=1.15&&scream.pitch<=1.22,'cat meow startles Miss Google into blurting the exact answer');
+ check(cat.$('sass-bubble').dataset.mood==='blush'&&cat.speechLines.at(-1).text.includes('才沒有被一隻貓嚇到'),'startle ends in the pink shy state');
+ check(cat.ctx.Kitting.pranks.startled&&cat.ctx.Kitting.solved.length===0&&cat.ctx.Kitting.run.mistakes===0,'startle leak neither wins nor counts as a mistake');
+ const spokenBefore=cat.speechLines.length;cat.click('#cat-surprise');cat.flush(650);
+ check(cat.speechLines.length===spokenBefore&&cat.$('sass-bubble').textContent.includes('已經被嚇過'),'startle leak fires only once per level');
+ const catNext=setup();catNext.click('#cat-surprise');catNext.flush(650);catNext.submit(catNext.ctx.KittingLevels[0].answer);catNext.flush(2000);catNext.click('[data-action="next"]');catNext.flush(0);
+ check(!catNext.ctx.Kitting.pranks.startled,'next level can be startled again');catNext.click('#cat-surprise');catNext.flush(650);
+ check(catNext.speechLines.some(line=>line.text.includes(catNext.ctx.KittingLevels[1].answer)&&line.text.includes('貓叫聲')),'next level startle reveals that level answer');
+ const catWon=setup();catWon.submit(catWon.ctx.KittingLevels[0].answer);catWon.click('#cat-surprise');catWon.flush(650);
+ check(!catWon.speechLines.some(line=>line.text.includes('貓叫聲')),'solved level does not startle-leak');
+ const catLeave=setup();catLeave.click('#cat-surprise');catLeave.submit(catLeave.ctx.KittingLevels[0].answer);catLeave.flush(2000);catLeave.click('[data-action="next"]');catLeave.flush(0);catLeave.flush(650);
+ check(!catLeave.speechLines.some(line=>line.text.includes('貓叫聲')),'pending startle is cancelled when the level changes');
  const dodge=setup();vm.runInContext('Math.random=()=>0',dodge.ctx);dodge.$('answer').value='wrong';
  function pointer(type,detail=1){const e=new dodge.ctx.Event(type,{bubbles:true,cancelable:true});Object.defineProperty(e,'detail',{value:detail});dodge.$('submit-answer').dispatchEvent(e);return e;}
  pointer('pointerdown');check(dodge.$('submit-answer').classList.contains('dodged'),'forced pointer evasion happens once');
@@ -142,8 +160,31 @@ function setup(saved=null,{denied=false,nativeDialog=true}={}){
  check(pranks.ctx.Kitting.run.attempts===beforeSummon,'summon command does not count as mistake');pranks.addTime(60000);pranks.flush(25000);check(!pranks.ctx.Kitting.pranks.buttonAway,'button retires at most once per level');
  pranks.submit(pranks.ctx.KittingLevels[0].answer);check(pranks.effectCalls.mascotWin===1,'only correct idiom wakes mascot');pranks.flush(2000);pranks.click('[data-action="next"]');pranks.flush(0);
  check(!pranks.ctx.Kitting.pranks.lettersUnlocked&&!pranks.ctx.Kitting.pranks.retiredOnce&&pranks.$('letters').hidden,'next level re-locks hint and resets25s bargain');
+ const calm=setup(null,{hooks:{leakThreshold:3,retirePlan:[false,true,false,false,false,false,false,false,false,false]}});calm.fire(calm.$('answer'),'focus');calm.addTime(90000);calm.flush(25000);
+ check(!calm.ctx.Kitting.pranks.retireArmed&&!calm.ctx.Kitting.pranks.buttonAway&&!calm.$('submit-answer').classList.contains('button-retired'),'unarmed level keeps the submit button past 25 seconds');
+ calm.submit(calm.ctx.KittingLevels[0].answer);check(calm.ctx.Kitting.solved.length===1,'unarmed level accepts answers without the praise code');
+ calm.flush(2000);calm.click('[data-action="next"]');calm.flush(0);calm.addTime(25000);calm.flush(25000);check(calm.ctx.Kitting.pranks.retireArmed&&calm.ctx.Kitting.pranks.buttonAway,'armed level still retires at 25 seconds');
+ const real=setup(null,{hooks:null});const plan=real.ctx.Kitting.pranks.retirePlan;
+ check(plan.length===10&&plan.every(x=>typeof x==='boolean')&&!plan.some((x,n)=>x&&plan[n+1]&&plan[n+2]),'real random plan never arms three levels in a row');
+ check([2,3,4].includes(real.ctx.Kitting.pranks.leakThreshold),'real leak threshold is drawn from 2-4');
+ // Speech engine drops the second line after a cancel: the 2.5s start watchdog shows its subtitle.
+ const dropped=setup();let dropCalls=[];dropped.ctx.speechSynthesis.speak=line=>{dropCalls.push(line);if(dropCalls.length===1){line.onstart();line.onend();}};
+ dropped.click('#cat-surprise');dropped.flush(650);
+ check(dropCalls.length===2&&dropped.$('sass-bubble').dataset.mood!=='blush','second line was queued but the engine stayed silent');
+ dropped.flush(2500);check(dropped.$('sass-bubble').dataset.mood==='blush'&&dropped.$('sass-bubble').textContent.includes('才沒有被一隻貓嚇到'),'start watchdog shows the dropped shy line instead of hanging');
+ // Engine starts line one but never fires onend: the end watchdog cancels and continues to the shy line.
+ const hung=setup();let hungCalls=[],cancels=0;hung.ctx.speechSynthesis.cancel=()=>{cancels++;};hung.ctx.speechSynthesis.speak=line=>{hungCalls.push(line);line.onstart();if(hungCalls.length>1)line.onend();};
+ hung.click('#cat-surprise');hung.flush(650);
+ check(hungCalls.length===1&&hung.$('sass-bubble').textContent.includes('Piece of cake'),'first leak line starts and then hangs');
+ const budget=Math.max(...hung.timerMs().filter(ms=>ms!==45000&&ms!==6500));check(budget>2500&&budget<=20000,'hanging line has a bounded end watchdog ('+budget+'ms)');
+ const cancelsBefore=cancels;hung.flush(budget);check(cancels===cancelsBefore+1,'end watchdog clears the stuck speech queue with cancel()');
+ hung.flush(90);check(hungCalls.length===2&&hungCalls[1].text.includes('才沒有被一隻貓嚇到')&&hung.$('sass-bubble').dataset.mood==='blush','shy second line is spoken right after the stuck first line');
+ // Answering wrong while a line is still speaking cancels the queue and waits briefly before the new line.
+ const busy=setup();let busySpoken=[];busy.ctx.speechSynthesis.speaking=true;busy.ctx.speechSynthesis.speak=line=>busySpoken.push(line);
+ busy.submit('nope');check(busySpoken.length===1,'first reply speaks immediately');busy.submit('nope again');
+ check(busySpoken.length===1,'reply after cancelling live speech waits for the engine to settle');busy.flush(90);check(busySpoken.length===2,'reply speaks after the short settle delay');
  const pausedPrank=setup();pausedPrank.fire(pausedPrank.$('answer'),'focus');pausedPrank.addTime(10000);pausedPrank.lifecycle('blur');pausedPrank.addTime(60000);pausedPrank.flush(25000);check(!pausedPrank.ctx.Kitting.pranks.buttonAway,'background60s never retires button');pausedPrank.lifecycle('focus');pausedPrank.addTime(15000);pausedPrank.flush(15000);check(pausedPrank.ctx.Kitting.pranks.buttonAway,'retirement resumes only remaining active15s');
- const chat=setup();chat.submit('hello');check(chat.speechLines[0].text==='別、想、套、近、乎，這、題、還、是、算、你、錯。'&&chat.effectCalls.mascotWin===0,'greeting replies without waking cat');chat.submit('你在嗎');chat.submit('asdfgh');check(chat.speechLines.some(line=>line.text.includes(chat.ctx.KittingLevels[0].answer))&&chat.ctx.Kitting.solved.length===0,'third chatter leaks exact answer but does not auto-win');
+ const chat=setup();chat.submit('hello');check(chat.speechLines[0].text==='別想套近乎，這題還是算你錯。'&&chat.effectCalls.mascotWin===0,'greeting replies without waking cat');chat.submit('你在嗎');chat.submit('asdfgh');check(chat.speechLines.some(line=>line.text.includes(chat.ctx.KittingLevels[0].answer))&&chat.ctx.Kitting.solved.length===0,'third chatter leaks exact answer but does not auto-win');
  check(chat.speechLines.some(line=>line.text==='我、我才沒有幫你！剛剛那句不算！'),'leak is followed by shy spoken denial');
  const muted=setup(null,{denied:true});muted.submit('hello');muted.submit('亂打');muted.submit('wtf');muted.flush(1800);check(muted.$('sass-bubble').dataset.mood==='blush'&&muted.$('sass-bubble').textContent.includes('我、我才沒有幫你'),'denied speech still gets pink shy second subtitle');
  muted.addTime(25000);muted.flush(25000);muted.submit('Miss Google is so cute');check(!muted.ctx.Kitting.pranks.buttonAway,'denied speech cannot block summon command');muted.submit('love you google');check(!muted.$('letters').hidden,'denied speech cannot block love unlock');

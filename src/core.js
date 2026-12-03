@@ -75,6 +75,16 @@
    save(next){state=clean(next);if(memoryOnly)return state;try{storage.setItem(KEY,JSON.stringify(state));persistent=true;}catch(_){persistent=false;}return state;}
   };
  }
- const api={normalize,accepts,clean,validStored,store,blank,blankRun,MAX_MS,KEY};
+ // Which levels arm the 25-second "button goes off duty" prank this round:
+ // each level ~40%, never three armed levels in a row.
+ function retirementPlan(random=Math.random,count=10,chance=.4){
+  const plan=[];
+  for(let n=0;n<count;n++){
+   let roll=1;try{roll=Number(random());}catch(_){}
+   plan.push(!(plan[n-1]&&plan[n-2])&&Number.isFinite(roll)&&roll<chance);
+  }
+  return plan;
+ }
+ const api={normalize,accepts,clean,validStored,store,blank,blankRun,retirementPlan,MAX_MS,KEY};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.KittingCore=api;
 })(typeof window==='undefined'?globalThis:window);

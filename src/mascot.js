@@ -4,7 +4,7 @@
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var doc = root && root.document;
-  var POKE_MESSAGE = '……先讓我把這個姿勢睡完。';
+  var POKE_MESSAGE = '喵～！？';
   var EMPTY_API = {
     win: function () {},
     reset: function () {},
@@ -238,6 +238,7 @@
     var visibilityHandler = null;
     var onCue = options.onCue;
     var onBubble = options.onBubble;
+    var onMeow = options.onMeow;
 
     function cue(name) {
       if (typeof onCue !== 'function') return;
@@ -300,6 +301,7 @@
       clearFlopTimer();
       clearPokeTimer();
       safeClass(svg, 'blackcat-poked', false);
+      safeClass(svg, 'blackcat-startled', false);
       celebrating = true;
       safeClass(svg, 'blackcat-lazy', false);
       safeClass(svg, 'blackcat-celebrating', true);
@@ -315,20 +317,33 @@
       clearPokeTimer();
       clearFlopTimer();
       safeClass(svg, 'blackcat-poked', false);
+      safeClass(svg, 'blackcat-startled', false);
       safeClass(svg, 'blackcat-flopping', false);
       lieDown();
     }
 
     function poke() {
       if (dead) return;
-      /* This deliberately never changes pose or emits audio. */
+      /* A startled meow with a quick fluffed-up hop; the cat never stands up
+         or celebrates, it stays in its lying pose. */
       clearPokeTimer();
+      safeClass(svg, 'blackcat-poked', false);
+      safeClass(svg, 'blackcat-startled', false);
+      if (svg.getBoundingClientRect) svg.getBoundingClientRect();
       safeClass(svg, 'blackcat-poked', true);
+      if (!celebrating) safeClass(svg, 'blackcat-startled', true);
+      cue('meow');
       bubble(POKE_MESSAGE);
+      if (typeof onMeow === 'function') {
+        try { onMeow(); } catch (_) {}
+      }
       if (root && typeof root.setTimeout === 'function') {
         pokeTimer = root.setTimeout(function () {
           pokeTimer = 0;
-          if (!dead) safeClass(svg, 'blackcat-poked', false);
+          if (!dead) {
+            safeClass(svg, 'blackcat-poked', false);
+            safeClass(svg, 'blackcat-startled', false);
+          }
         }, 850);
       }
     }

@@ -6,8 +6,9 @@ function check(value,label){assert.ok(value,label);checks++;}
 function exact(value,label){assert.equal(value,label);checks++;}
 function normalLine(item,label){
  exact(item.lang,'zh-TW',label+' language');
- exact(item.rate,.95,label+' rate');
- exact(item.pitch,1.15,label+' pitch');
+ check(item.rate>=1.02&&item.rate<=1.05,label+' rate is natural (1.02-1.05)');
+ check(item.pitch>=1.15&&item.pitch<=1.22,label+' pitch is soft female (1.15-1.22)');
+ if(item.mood==='blush')exact(item.pitch,1.22,label+' blush pitch is highest');
  check(typeof item.subtitle==='string',label+' subtitle is text');
  check(item.mood==='normal'||item.mood==='blush',label+' mood is bounded');
 }
@@ -78,18 +79,18 @@ const googleishResult=dialogue.create().respond('googleish cute','Piece of cake'
 check(googleishResult.kind==='praise'&&dialogue.isPraise('googleish cute'),'inclusive praise keywords remain praise chat too');
 
 // Every incorrect nonempty submission counts, including chat and Chinese input.
-const countAll=dialogue.create({random:()=>0});
+const countAll=dialogue.create({random:()=>0,leakThreshold:3});
 countAll.respond('hello','Piece of cake');
 countAll.respond('你在嗎','Piece of cake');
 const countThird=countAll.respond('asdfgh','Piece of cake');
 check(countThird.leaked,'hello plus Chinese plus random leaks on third nonanswer');
-const emojiStreak=dialogue.create({random:()=>0});
+const emojiStreak=dialogue.create({random:()=>0,leakThreshold:3});
 emojiStreak.respond('🙂','Piece of cake');
 emojiStreak.respond('你在嗎','Piece of cake');
 check(emojiStreak.respond('asdfgh','Piece of cake').leaked,'emoji-only nonempty input counts toward streak');
 
-// The third submission leaks the exact first answer and immediate blush line.
-const sequence=dialogue.create({random:()=>0});
+// With a fixed threshold of 3, the third submission leaks the exact first answer and immediate blush line.
+const sequence=dialogue.create({random:()=>0,leakThreshold:3});
 check(!sequence.respond('one','Piece of cake').leaked,'first nonanswer is safe');
 check(!sequence.respond('two','Piece of cake').leaked,'second nonanswer is safe');
 const firstLeak=sequence.respond('three','Piece of cake');
@@ -129,12 +130,49 @@ exact(resetLeak.lines[0].text,'煩死了！答案就是 Bite the bullet 啦！�
 check(resetFirst.lines[0].mood==='normal'&&!resetLeak.lines[1].leaked,'reset sequence is fresh and blush is text only');
 
 // The answer is emitted as text data only, never as markup.
-const unsafe=dialogue.create();
+const unsafe=dialogue.create({leakThreshold:3});
 const safe=unsafe.respond('one','<script>alert(1)</script>');
 unsafe.respond('two','<script>alert(1)</script>');
 const unsafeLeak=unsafe.respond('three','<script>alert(1)</script>');
 check(!/[<>]/.test(unsafeLeak.lines[0].text),'leaked answer strips markup delimiters');
 check(!/document|speechSynthesis/.test(require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/dialogue.js'),'utf8')),'dialogue stays pure without DOM or speech');
 check(safe.lines[0].lang==='zh-TW','safe normal response remains a normal line');
+
+// Default leak threshold is drawn per level from 2, 3 or 4 (Math.floor(Math.random()*3)+2).
+const seen=new Set();
+for(let n=0;n<300;n++){const t=dialogue.create().threshold;check([2,3,4].includes(t),'threshold '+t+' is within 2-4');seen.add(t);}
+exact(seen.size,3,'all of 2, 3 and 4 occur');
+const realMath=Math.random;
+try{
+ for(const [roll,expected] of [[0,2],[.34,3],[.99,4]]){
+  Math.random=()=>roll;const d=dialogue.create();exact(d.threshold,expected,'roll '+roll+' gives threshold '+expected);
+  for(let n=1;n<expected;n++)check(!d.respond('x'+n,'Cut corners').leaked,'no leak before threshold '+expected+' (#'+n+')');
+  check(d.respond('last','Cut corners').leaked,'leak exactly at threshold '+expected);
+ }
+ let rolls=[0,.99];Math.random=()=>rolls.shift()??0;
+ const redraw=dialogue.create();exact(redraw.threshold,2,'first level threshold');redraw.resetLevel();exact(redraw.threshold,4,'resetLevel draws a new threshold');
+}finally{Math.random=realMath;}
+
+// Cat-startle leak: exact scream with the answer, then the pink shy line.
+const startled=dialogue.create({leakThreshold:3}).startle('Spill the beans');
+exact(startled.kind,'startle','startle kind');check(startled.leaked,'startle reveals the answer');
+exact(startled.lines[0].text,'呀啊！哪來的貓叫聲嚇死我了！答案是 Spill the beans 啦！……不、不准偷聽！','exact startle line');
+exact(startled.lines[1].mood,'blush','startle ends in blush');
+startled.lines.forEach((item,n)=>normalLine(item,'startle line '+n));
+check(!/[<>]/.test(dialogue.create().startle('<b>x</b>').lines[0].text),'startle answer strips markup');
+
+// Voice choice: natural female zh-TW voices first, male voices last.
+const v=(name,lang='zh-TW')=>({name,lang});
+exact(dialogue.pickVoice([v('Microsoft Zhiwei Online (Natural) - Chinese (Taiwan)'),v('Microsoft Yating'),v('Google 國語（臺灣）'),v('Microsoft HsiaoChen Online (Natural) - Chinese (Taiwan)')]).name,'Microsoft HsiaoChen Online (Natural) - Chinese (Taiwan)','HsiaoChen Online preferred');
+exact(dialogue.pickVoice([v('Microsoft Zhiwei'),v('Meijia'),v('Google 國語（臺灣）')]).name,'Google 國語（臺灣）','Google Taiwan before Meijia');
+exact(dialogue.pickVoice([v('Microsoft Zhiwei'),v('Meijia')]).name,'Meijia','Meijia before male');
+exact(dialogue.pickVoice([v('Some Male'),v('Some Female')]).name,'Some Female','Female keyword wins; Female is not mistaken for Male');
+exact(dialogue.pickVoice([v('Microsoft Zhiwei')]).name,'Microsoft Zhiwei','male only as last resort');
+exact(dialogue.pickVoice([v('Samantha','en-US'),v('Tingting','zh-CN')]),null,'no zh-TW voice leaves browser default');
+exact(dialogue.pickVoice([v('Meijia','zh_TW')]).name,'Meijia','underscore locale accepted');
+
+// Speech drops the deadpan 、 separators; stutters and slow lines elsewhere stay.
+exact(dialogue.speakable(ROASTS[0]),'這麼簡單也能猜錯，你的英文老師在哭泣。','roast is spoken fluently');
+exact(dialogue.speakable(BLUSH),BLUSH,'single stutter is kept');
 
 console.log(`PASS ${checks} dialogue assertions`);

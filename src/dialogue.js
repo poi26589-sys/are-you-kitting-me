@@ -18,6 +18,20 @@
   random:'這串字連鍵盤都看不懂，換個像樣的猜法。',
   chinese:'中文我收到了，但答案請交英文。'
  };
+ const STARTLE_LINE_PREFIX='呀啊！哪來的貓叫聲嚇死我了！答案是 ';
+ const STARTLE_LINE_SUFFIX=' 啦！……不、不准偷聽！';
+ const STARTLE_BLUSH='我、我才沒有被一隻貓嚇到！剛剛那句不算！';
+ // Natural female zh-TW voices first; known male or robotic voices last.
+ const VOICE_PREFERENCES=[
+  /HsiaoChen.*(Online|Natural)|曉臻.*(Online|Natural)/i,
+  /Google.*(國語|臺灣|台灣|Taiwan)/i,
+  /Mei-?Jia|美佳/i,
+  /Natural/i,
+  /Female|女聲|女性/i,
+  /HsiaoChen|曉臻|HsiaoYu|曉雨|Ya-?ting|雅婷|Hanhan|涵涵|Google/i
+ ];
+ const MALE_VOICE=/Zhiwei|志威|YunJhe|雲哲|Kangkang|\bMale\b|男聲|男性/i;
+ const ROBOTIC_VOICE=/espeak|robot|novelty|whisper|compact/i;
  const WORDS={google:'google',pretty:'pretty',beautiful:'beautiful',gorgeous:'gorgeous',cute:'cute',hi:'hi',hello:'hello',wtf:'wtf'};
 
  function text(value){
@@ -67,13 +81,46 @@
   return answer.slice(0,200)||'the answer';
  }
 
+ // Tsundere prosody: calm lines a little lighter, exclamations brighter,
+ // flustered (blush) lines highest and slightly hurried. All stay within
+ // pitch 1.15-1.22 and rate 1.02-1.05.
+ function voiceFor(value,mood){
+  if(mood==='blush')return {rate:1.05,pitch:1.22};
+  if(/[！!？?]$/.test(text(value).trim()))return {rate:1.04,pitch:1.19};
+  return {rate:1.03,pitch:1.16};
+ }
+
+ function isTaiwanVoice(voice){
+  return /^(zh|cmn)[-_](Hant[-_])?TW$/i.test(String(voice&&voice.lang||''));
+ }
+
+ function pickVoice(voices){
+  const list=Array.from(voices||[]).filter(isTaiwanVoice);
+  if(!list.length)return null;
+  const rank=voice=>{
+   const name=String(voice.name||'');
+   if(MALE_VOICE.test(name))return 100;
+   if(ROBOTIC_VOICE.test(name))return 90;
+   const hit=VOICE_PREFERENCES.findIndex(pattern=>pattern.test(name));
+   return hit<0?50:hit;
+  };
+  return list.reduce((best,voice)=>rank(voice)<rank(best)?voice:best,list[0]);
+ }
+
+ // Subtitles keep the 、-per-character deadpan look; speech drops those
+ // separators so the voice flows instead of reading one syllable at a time.
+ function speakable(value){
+  const raw=String(value==null?'':value);
+  const separators=(raw.match(/[㐀-鿿]、(?=[㐀-鿿])/g)||[]).length;
+  return separators>=4?raw.replace(/([㐀-鿿])、(?=[㐀-鿿])/g,'$1'):raw;
+ }
+
  function line(value,mood){
   const valueText=String(value);
   return {
    text:valueText,
    lang:'zh-TW',
-   rate:.95,
-   pitch:1.15,
+   ...voiceFor(valueText,mood),
    subtitle:valueText,
    mood:mood||'normal'
   };
@@ -103,11 +150,21 @@
   return 'wrong';
  }
 
+ function drawThreshold(){
+  // 2, 3 or 4 nonanswers before she snaps and blurts the answer.
+  return Math.floor(Math.random()*3)+2;
+ }
+
  function create(options){
   options=options||{};
   const random=typeof options.random==='function'?options.random:Math.random;
+  const threshold=()=>{
+   const fixed=typeof options.leakThreshold==='function'?options.leakThreshold():options.leakThreshold;
+   return Number.isInteger(fixed)&&fixed>0?fixed:drawThreshold();
+  };
   let streak=0;
   let guard=0;
+  let limit=threshold();
 
   function respond(guess,answer){
    const raw=text(guess);
@@ -120,7 +177,8 @@
    }
 
    streak++;
-   if(streak%3===0){
+   if(streak>=limit){
+    streak=0;limit=threshold();
     const answerText=safeAnswer(answer);
     const first=guard===0
      ? '煩死了！答案就是 '+answerText+' 啦！……咦？我剛剛是不是說出來了？！'
@@ -145,15 +203,25 @@
    };
   }
 
+  function startle(answer){
+   return {
+    lines:[line(STARTLE_LINE_PREFIX+safeAnswer(answer)+STARTLE_LINE_SUFFIX),line(STARTLE_BLUSH,'blush')],
+    leaked:true,
+    kind:'startle'
+   };
+  }
+
   return {
    respond,
-   resetLevel(){streak=0;},
-   reset(){streak=0;guard=0;},
-   get guard(){return guard;}
+   startle,
+   resetLevel(){streak=0;limit=threshold();},
+   reset(){streak=0;guard=0;limit=threshold();},
+   get guard(){return guard;},
+   get threshold(){return limit;}
   };
  }
 
- const api={create,isPraise,isLove};
+ const api={create,isPraise,isLove,voiceFor,pickVoice,speakable};
  root.KittingDialogue=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

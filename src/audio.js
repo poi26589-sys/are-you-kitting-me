@@ -35,6 +35,13 @@
    {at:.15,frequency:500,slide:-80,duration:.16},
    {at:.31,frequency:410,slide:-45,duration:.1}
   ]},
+  // Soft, high "mew~": rising onset, bright peak, gentle falling tail.
+  meow:{duration:.58,volume:.12,type:'sine',sequence:[
+   {at:0,frequency:640,slide:380,duration:.14},
+   {at:.13,frequency:1020,slide:90,duration:.16},
+   {at:.28,frequency:1110,slide:-260,duration:.16},
+   {at:.43,frequency:850,slide:-230,duration:.15}
+  ]},
   victory:{duration:.75,volume:.23,type:'triangle',sequence:[
    {at:0,frequency:523.25,slide:15,duration:.18},
    {at:.18,frequency:659.25,slide:18,duration:.18},

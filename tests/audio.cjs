@@ -131,6 +131,12 @@ check(victoryOscillator.frequency.ramps.some(event=>event[0]===1046.5&&event[1]=
 check(newCueOscillators[6].frequency.ramps.some(event=>event[0]===80),'retiring button whoosh slides down sharply');
 check(newCueOscillators[7].frequency.ramps.some(event=>event[0]===40),'cat flop has short low slap');
 check(ctx.activeVoices<=8,'new cue burst remains bounded at eight voices');
+const meowStart=ctx.oscillators.length;audio.cue('meow');
+equal(ctx.oscillators.length,meowStart+1,'meow is one logical voice');
+const meowOsc=ctx.oscillators[meowStart];
+check(meowOsc.node.connections.includes(sfx)&&meowOsc.type==='sine','meow is a soft sine voice routed through SFX');
+check(meowOsc.frequency.ramps.some(event=>event[0]>=1000)&&meowOsc.frequency.ramps.length>3,'meow rises to a high, gentle peak');
+check(ctx.activeVoices<=8,'meow keeps the voice cap');
 
 const mutedNewCueStart=ctx.oscillators.length;
 audio.configure({sfx:false});

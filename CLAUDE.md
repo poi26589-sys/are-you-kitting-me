@@ -29,12 +29,12 @@
 | `app.js` | 主控：作答流程、提示、Modal、計時同步、按鈕下班/召回、語音字幕 |
 | `levels.js` | **十關資料** `window.KittingLevels` |
 | `scenes/*.js` | 十關各自的 SVG 場景、多階段機關、勝利反轉動畫（`window.KittingSceneDefs`） |
-| `core.js` | 答案正規化/判定 (`accepts`)、資料驗證、localStorage 存檔 |
+| `core.js` | 答案正規化/判定 (`accepts`)、資料驗證、localStorage 存檔、按鈕下班關卡抽籤 (`retirementPlan`) |
 | `dialogue.js` | Google 小姐對話狀態機 `window.KittingDialogue`（純本機關鍵字比對） |
 | `mechanisms.js` | 拖曳/搖晃/連點/鍵盤機關 |
 | `effects.js/.css` | 紙花、豆子入侵、吐字特效 |
-| `mascot.js/.css` | 懶趴黑貓 SVG 與動畫 |
-| `audio.js` | Web Audio 即時合成音效與 BGM（無音檔） |
+| `mascot.js/.css` | 懶趴黑貓 SVG 與動畫；可點擊（喵＋炸毛，觸發 `onMeow`） |
+| `audio.js` | Web Audio 即時合成音效與 BGM（無音檔），包含 `meow` 貓叫 |
 | `run.js` | 有效計時、成績紀錄 |
 | `share.js` | 成績 PNG、原生分享/複製/下載；分享網址由當前頁面動態取得（無寫死網域） |
 | `art.js` | 共用 SVG（貓 logo 等） |
@@ -52,16 +52,34 @@
 所有判斷都在本機（`src/dialogue.js` + `src/app.js` 的 `submit()`），無任何 API。語音用瀏覽器 `speechSynthesis`（zh-TW），並同步顯示字幕。
 
 - **字母提示解鎖**：每關提示預設鎖住。輸入含 `google` 且含完整片語 `love you` 的句子（如 `I love you Miss Google`）→ `isLove()` → 解鎖字母提示。
-- **按鈕下班**：每關有效計時 25 秒未答對 → 送出按鈕「下班」消失（每輪只觸發一次，`retiredOnce`）。此時：
+- **按鈕下班（隨機關卡）**：每局開始時 `core.retirementPlan()` 為 10 關各抽一次（`Math.random()<0.4`），且**不會連續 3 關都抽中**（平均約 3.7 關/局，重新挑戰時重抽）。只有抽中的關卡在有效計時 25 秒未答對時，送出按鈕才會「下班」消失（每關最多一次，`retiredOnce`）。此時：
   - 輸入含 `google` + (`pretty|beautiful|gorgeous|cute`) → `isPraise()` → 召回按鈕（「哼，算你識相」）。
   - 按鈕不在時即使打對答案也不收，要先哄小姐。
+  - 沒抽中的關卡超過 25 秒按鈕也不會消失。
 - **答錯回嘴**（`dialogue.create().respond`）：
   - 依輸入分類回應：`love / praise / greeting(hi, hello) / wtf / chinese / random(亂打鍵盤) / wrong`。
-  - 每關**連續第 3 次答錯**會「不小心」洩漏答案並害羞（第一次與之後台詞不同，`guard` 計數），換關時 `resetLevel()` 重置連錯計數。
+  - **洩題門檻隨機**：每關開始（`resetLevel()`）與每次洩題後，以 `Math.floor(Math.random()*3)+2` 重抽 2～4 次。連續亂答達門檻就「不小心」說出答案，接著說害羞台詞（粉紅 `blush` 氣泡）。第一次與之後的洩題台詞不同（`guard` 全域計數）。
+  - 第 3 次答錯另外會加一句「還、沒、猜、到、嗎？」慢速羞辱（rate .6 / pitch .7，刻意的效果）。
+- **黑貓嚇洩題彩蛋**：點擊左側黑貓（桌機 SVG，或手機版 `#cat-surprise` 按鈕）→ `mascot.poke()`：播放合成的 `meow` 音效、跳一下並炸毛（`.blackcat-startled`）、出現「喵～！？」氣泡，然後呼叫 `onMeow` → `app.js startleGoogle()`。約 0.65 秒後 Google 小姐用 `dialogue.startle(answer)` 驚叫說出答案，接著說害羞台詞。**每關限一次**（`startledLevels`，重新挑戰時清空）；已答對或已結算的關卡只會出現貓咪氣泡。點貓不會開始計時。
 - 第 1 關輸入 `easy` 會觸發吐字特效。
+
+### 語音（`src/dialogue.js` + `app.js speakLines()`）
+
+- **聲線挑選** `pickVoice()`：只從 zh-TW 語音中挑，優先順序：HsiaoChen Online/Natural → Google 國語（臺灣）→ Meijia → 名稱含 Natural → 名稱含 Female/女聲 → 其他已知女聲；男聲（Zhiwei、YunJhe、`\bMale\b`…）與機械音排最後。沒有 zh-TW 語音時回傳 `null`，交給瀏覽器預設。
+- **語氣參數** `voiceFor(text, mood)`：一般句 pitch 1.16 / rate 1.03，驚嘆或問句 1.19 / 1.04，害羞（blush）1.22 / 1.05。
+- **`speakable()`**：台詞裡大量出現的「字、字、字」頓號只影響語音，朗讀時會去掉，避免逐字棒讀；畫面字幕保留原樣。單一結巴（「我、我才…」）和 rate < .8 的慢速句不處理。
+- **逐句播放加看門狗**（修正第二句害羞台詞卡住的問題）：
+  - 台詞一次只送一句給引擎，前一句的 `onend` 觸發後才送下一句，不再一次全部排進佇列。
+  - 每句送出後 2.5 秒內沒有 `onstart` → 判定被引擎吞掉：先顯示該句字幕，`speechSynthesis.cancel()`，1.8 秒後繼續下一句。
+  - 已開始播放但超過預估時長（`speechBudget`：1.5 秒 + 每字約 230ms ÷ rate，上限 20 秒）仍沒有 `onend` → `cancel()`，90ms 後繼續下一句。
+  - `cancelSpeech()` 若真的中斷了正在播放的語音，下一段語音會等 90ms 讓引擎清空佇列後才開始。
+  - 所有計時器都放在 `subtitleTimers`，有新台詞時（`cancelSpeech()`）會一併清掉。
+- 測試專用：`window.KittingTestHooks = {leakThreshold, retirePlan}` 可以固定洩題門檻與下班關卡；正式遊玩時沒有設定這個值。
 
 ## 測試
 
+- 已執行過 `npm install`（`node_modules/` 已在 .gitignore）。完整驗證流程：`npm run check && npm run check:integration && npm run check:bundle && npm run check:portable`
+- 整合測試與成品測試預設使用 `KittingTestHooks`（第 3 次洩題、每關都會下班）；要測真實隨機抽籤，請在 `setup()` 傳 `{hooks:null}`。
 - 免安裝即可跑：`node tests/{core,run,share,audio,dialogue,portable}.cjs`
 - 需先安裝 dev 相依 `linkedom`（`npx pnpm@11.25.0 install --frozen-lockfile`）：`npm run check`、`check:integration`、`check:bundle`（mechanisms/effects/mascot 測試也需要）。
 - `tests/*.py` 是舊的 Playwright 腳本，需另裝 Python + Playwright，非必要。

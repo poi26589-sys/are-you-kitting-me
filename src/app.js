@@ -8,15 +8,18 @@
  let state=local.state,index=state.current,won=false,solving=false,animationTimer=0,eggTimer=0,toastTimer=0,returnFocus=null,speech=null;
  let sessionActive=false,focused=true,speechEpoch=0,speechTimer=0,modalEpoch=0,card=null,resultView=null;
  let sassTimer=0,slowSubtitleTimer=0,dodgeTimer=0,dodgeUsed=false,skipDodgeClick=false;
- let retirementTimer=0,returnButtonTimer=0,levelTimeBase=0,buttonAway=false,retiredOnce=false,lettersUnlocked=false;
- const subtitleTimers=new Set(),retiredLevels=new Set(),dialogue=window.KittingDialogue.create();
+ let retirementTimer=0,returnButtonTimer=0,levelTimeBase=0,buttonAway=false,retiredOnce=false,lettersUnlocked=false,catTimer=0;
+ // Optional deterministic overrides for the Node test harness only.
+ const testHooks=window.KittingTestHooks||{};
+ const subtitleTimers=new Set(),retiredLevels=new Set(),startledLevels=new Set(),dialogue=window.KittingDialogue.create({leakThreshold:testHooks.leakThreshold});
+ let retirePlan=testHooks.retirePlan||core.retirementPlan();
  const praiseCode='（請輸入: Miss Google is so pretty 並按 Enter）';
  const loveCode='（請輸入: I love you Miss Google 並按 Enter）';
  const retirementText='想太久了，按鈕下班了。想叫它回來？在輸入框用英文誇獎 Google 小姐超漂亮試試看。';
  const mistakesByLevel=Array(10).fill(0);
  const clock=run.clock(state.run.elapsedMs),audio=window.KittingAudio.create({music:state.music,sfx:state.sfx,volume:state.musicVolume});
  const modal=$('modal'),board=$('scene-board'),input=$('answer');
- const mascot=window.KittingMascot.create({host:document.querySelector('.editorial-art'),onCue:name=>audio.cue(name),onBubble:message=>bubble(message,'THE CAT IS OFF DUTY')});
+ const mascot=window.KittingMascot.create({host:document.querySelector('.editorial-art'),onCue:name=>{if(name==='meow')audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT IS OFF DUTY'),onMeow:startleGoogle});
  const effects=window.KittingEffects.create({board,input,form:$('answer-form'),onCue:name=>{audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT HAS OPINIONS'),onInteract:()=>audio.activate()});
  const mechanisms=window.KittingMechanisms.create({host:$('scene-art'),board,onInteract:beginInteraction,onCue:name=>audio.cue(name),onBubble:message=>bubble(message,'EVIDENCE IS MISBEHAVING'),onReveal:def=>{if(def?.spillOnReveal)effects.spill();}});
  function isModalOpen(){return modal.hasAttribute('open');}
@@ -27,7 +30,7 @@
  }
  function syncRetirement(){
   clearTimeout(retirementTimer);retirementTimer=0;
-  if(!clock.running||won||solving||retiredOnce||state.run.finished)return;
+  if(!retirePlan[index]||!clock.running||won||solving||retiredOnce||state.run.finished)return;
   const remaining=Math.max(0,25000-(clock.elapsedMs-levelTimeBase));
   if(remaining===0){retireButton();return;}
   retirementTimer=setTimeout(()=>{retirementTimer=0;syncRetirement();},remaining);
@@ -76,7 +79,19 @@
   const caption=document.createElement('b');caption.textContent=kicker;box.append(caption,document.createTextNode(message));box.hidden=false;
   sassTimer=setTimeout(()=>box.hidden=true,6500);
  }
- function cancelSpeech(){speechEpoch++;clearTimeout(speechTimer);clearTimeout(slowSubtitleTimer);for(const id of subtitleTimers)clearTimeout(id);subtitleTimers.clear();audio.duck(false);if(speech)try{speech.cancel();}catch(_){} }
+ // Speech robustness: some engines drop an utterance queued right after cancel(),
+ // or never fire onend (Chrome long-utterance bug, voiceless webviews). Lines are
+ // therefore spoken one at a time, each guarded by a start and an end watchdog.
+ const SPEECH_SETTLE_MS=90,SPEECH_START_TIMEOUT_MS=2500,SPEECH_SUBTITLE_HOLD_MS=1800;
+ let lastLiveCancelAt=-Infinity;
+ function speechBudget(item){
+  const chars=String(item.text||'').length,perChar=(item.lang||'en-US')==='zh-TW'?230:85;
+  return Math.min(20000,1500+chars*perChar/Math.max(.5,item.rate??.9));
+ }
+ function cancelSpeech(){
+  speechEpoch++;clearTimeout(speechTimer);clearTimeout(slowSubtitleTimer);for(const id of subtitleTimers)clearTimeout(id);subtitleTimers.clear();audio.duck(false);
+  if(speech)try{const live=!!(speech.speaking||speech.pending);speech.cancel();if(live)lastLiveCancelAt=performance.now();}catch(_){}
+ }
  function fallbackLines(lines,start,epoch){
   lines.slice(start).forEach((item,offset)=>{
    if(item.started||item.fallbackScheduled)return;item.fallbackScheduled=true;
@@ -93,29 +108,55 @@
    epoch=++speechEpoch;
    let voices=[];try{voices=speech.getVoices();}catch(_){}
    const adults=voices.filter(v=>/^en[-_]US$/i.test(v.lang)&&!/(child|kid|cartoon|novelty)/i.test(v.name));
-   const taiwan=voices.filter(v=>/^zh[-_]TW$/i.test(v.lang));
+   const missGoogle=window.KittingDialogue.pickVoice(voices);
    const release=()=>{if(epoch!==speechEpoch)return;clearTimeout(speechTimer);audio.duck(false);};
    audio.duck(true);speechTimer=setTimeout(release,45000);
-   lines.forEach((item,n)=>{
+   // Timers live in subtitleTimers so cancelSpeech() (any newer line) clears them.
+   const later=(ms,fn)=>{const id=setTimeout(()=>{subtitleTimers.delete(id);if(epoch===speechEpoch)fn();},ms);subtitleTimers.add(id);return id;};
+   const forget=id=>{if(id){clearTimeout(id);subtitleTimers.delete(id);}};
+   const showSubtitle=item=>{if(item.subtitle&&!won&&!isModalOpen()&&!document.hidden)bubble(item.subtitle,'毒舌小姐 / 翻譯你的勇氣',item.mood||'normal');};
+   const englishVoice=adults.find(v=>/Samantha|Alex|Aria|Jenny|Google US|Aaron|David/i.test(v.name))||adults[0]||null;
+   const speakAt=n=>{
+    if(epoch!==speechEpoch)return;
+    if(n>=lines.length){release();return;}
     queuedIndex=n;
-    const line=new SpeechSynthesisUtterance(item.text);line.lang=item.lang||'en-US';line.rate=item.rate??.9;line.pitch=item.pitch??1;line.volume=1;
-    line.voice=line.lang==='zh-TW'?(taiwan.find(v=>/Google|Mei|Hanhan|曉臻|雅婷/i.test(v.name))||taiwan[0]||null):(adults.find(v=>/Samantha|Alex|Aria|Jenny|Google US|Aaron|David/i.test(v.name))||adults[0]||null);
-    line.onstart=()=>{if(epoch!==speechEpoch)return;item.started=true;audio.duck(true);if(item.subtitle)bubble(item.subtitle,'毒舌小姐 / 翻譯你的勇氣',item.mood||'normal');};
-    line.onend=()=>{if(n===lines.length-1)release();};
+    const item=lines[n],zh=(item.lang||'en-US')==='zh-TW';
+    let done=false,watchdog=0;
+    const next=delay=>{if(done)return;done=true;forget(watchdog);if(delay)later(delay,()=>speakAt(n+1));else speakAt(n+1);};
+    // The engine dropped this line or hung on it (onend never came): flush the
+    // queue, make sure its subtitle was seen, then carry on with the next line.
+    const stuck=()=>{
+     if(done)return;const started=item.started;
+     if(!started){item.fallbackScheduled=true;showSubtitle(item);}
+     try{speech.cancel();}catch(_){}
+     next(started?SPEECH_SETTLE_MS:SPEECH_SUBTITLE_HOLD_MS);
+    };
+    // Slow-insult lines (rate < .8) keep their deliberate syllable-by-syllable delivery.
+    const line=new SpeechSynthesisUtterance(zh&&(item.rate??1)>=.8?window.KittingDialogue.speakable(item.text):item.text);line.lang=item.lang||'en-US';line.rate=item.rate??.9;line.pitch=item.pitch??1;line.volume=1;
+    line.voice=zh?missGoogle:englishVoice;
+    line.onstart=()=>{if(done||epoch!==speechEpoch)return;item.started=true;audio.duck(true);showSubtitle(item);forget(watchdog);watchdog=later(speechBudget(item),stuck);};
+    line.onend=()=>{if(epoch!==speechEpoch)return;next(0);};
     line.onerror=event=>{
-     if(epoch!==speechEpoch)return;release();if(['canceled','interrupted'].includes(event.error))return;
+     if(done||epoch!==speechEpoch)return;
+     if(['canceled','interrupted'].includes(event.error)){next(0);return;}
+     done=true;forget(watchdog);release();
      toast('語音暫不可用；不影響作答與收藏。');
-     if(item.subtitle)bubble(item.subtitle,'毒舌小姐 / 翻譯你的勇氣',item.mood||'normal');
+     showSubtitle(item);
      fallbackLines(lines,n+1,epoch);
     };
-    speech.speak(line);
-   });
+    watchdog=later(SPEECH_START_TIMEOUT_MS,stuck);
+    try{speech.speak(line);}
+    catch(_){done=true;forget(watchdog);clearTimeout(speechTimer);audio.duck(false);fallbackLines(lines,Math.max(1,n),epoch);toast('這個瀏覽器暫時擋住語音，仍可正常遊玩。');}
+   };
+   // Give the engine a moment to flush a queue we just cancelled before speaking again.
+   const settle=SPEECH_SETTLE_MS-(performance.now()-lastLiveCancelAt);
+   if(settle>0)later(settle,()=>speakAt(0));else speakAt(0);
   }catch(_){clearTimeout(speechTimer);audio.duck(false);fallbackLines(lines,Math.max(1,queuedIndex),epoch||speechEpoch);toast('這個瀏覽器暫時擋住語音，仍可正常遊玩。');}
  }
  function say(value){speakLines([{text:value,lang:'en-US',rate:.9,pitch:1}]);}
  function presentLines(items){
   cancelSpeech();
-  const lines=items.map(item=>({lang:'zh-TW',rate:.95,pitch:1.15,...item,subtitle:item.subtitle||item.text}));
+  const lines=items.map(item=>({lang:'zh-TW',...window.KittingDialogue.voiceFor(item.text,item.mood),...item,subtitle:item.subtitle||item.text}));
   bubble(lines[0].subtitle,'毒舌小姐 / 翻譯你的勇氣',lines[0].mood||'normal');speakLines(lines);
   // Muted/unsupported speech still gets the complete reply, including the shy second line.
   for(let n=1;n<lines.length;n++){
@@ -129,8 +170,16 @@
   if(mistakesByLevel[index]===3)lines.push({text:'還、沒、猜、到、嗎？',lang:'zh-TW',rate:.6,pitch:.7,subtitle:'還、沒、猜、到、嗎？（慢速羞辱模式）',mood:response.leaked?'blush':'normal'});
   presentLines(lines);
  }
+ function startleGoogle(){
+  clearTimeout(catTimer);catTimer=0;
+  const level=index;
+  if(won||solving||state.run.finished||startledLevels.has(level)){bubble('喵～……（Google 小姐這關已經被嚇過了，貓決定繼續睡。）','THE CAT IS OFF DUTY');return;}
+  startledLevels.add(level);
+  // Let the meow land first, then she jumps and blurts the answer.
+  catTimer=setTimeout(()=>{catTimer=0;if(level!==index||won||solving)return;presentLines(dialogue.startle(levels[level].answer).lines);},650);
+ }
  function render(){
-  clearTimeout(animationTimer);clearTimeout(eggTimer);won=false;solving=false;
+  clearTimeout(animationTimer);clearTimeout(catTimer);catTimer=0;clearTimeout(eggTimer);won=false;solving=false;
   cancelSpeech();clearTimeout(sassTimer);clearTimeout(dodgeTimer);clearTimeout(retirementTimer);clearTimeout(returnButtonTimer);$('sass-bubble').hidden=true;effects.reset();mascot.reset();dodgeUsed=false;skipDodgeClick=false;
   retirementTimer=0;buttonAway=false;retiredOnce=retiredLevels.has(index);lettersUnlocked=false;levelTimeBase=clock.elapsedMs;dialogue.resetLevel();
   $('submit-answer').classList.remove('dodged','button-retired','button-returning');$('submit-answer').removeAttribute('aria-hidden');$('submit-answer').removeAttribute('tabindex');
@@ -244,7 +293,7 @@
   const switchRow=(key,title,note)=>`<label class="audio-row" for="audio-${key}"><span><b>${title}</b><small>${note}</small></span><input type="checkbox" role="switch" id="audio-${key}" data-preference="${key}" ${state[key]?'checked':''}></label>`;
   openModal(top('A SOUND DECISION')+'<h2 id="modal-title">好聽，也可以安靜。</h2><p>三種聲音，照你的節奏。設定只保留在這個瀏覽器。</p><div class="audio-settings">'+switchRow('music','背景音樂 BGM','輕巧俏皮的合成旋律，循環陪你拆機關。')+`<label class="volume-row" for="music-volume"><span>BGM 音量 <b id="volume-value">${Math.round(state.musicVolume*100)}%</b></span><input type="range" id="music-volume" min="0" max="100" step="5" value="${Math.round(state.musicVolume*100)}"></label>`+switchRow('sfx','機關與狂歡音效','敲裂、鏘啷、豆子、怪叫與答對的合成音效。')+switchRow('sound','毒舌小姐＋美式英文','答錯中文棒讀；答對朗讀片語與成人例句，收藏卡可重聽。')+'</div><div class="modal-actions"><button class="secondary-button" data-action="test-sfx">試聽音效 ♪</button><button class="primary-button" data-action="close">就這個節奏 <span>↗</span></button></div><p class="usage">第一次操作後才啟用聲音；背景頁面自動靜音，語音時 BGM 自動降音。實際聲線依裝置提供，未必有 Google 語音；若瀏覽器或 LINE 阻擋音訊，字幕與作答照常。</p>');
  }
- function how(){openModal(top('THE RULES ARE QUESTIONABLE')+'<h2 id="modal-title">把英文，想得歪一點。</h2><div class="how-step"><b>01</b><p><strong>先拆機關，別相信第一眼。</strong>連點敲裂、按住左右搖，或拖到標記區。跟著畫布下方指令操作；不方便拖曳時，可用輔助按鈕或聚焦物件按 Enter。紅豆擋住輸入框？拖開、點掉，或全部清掉。</p></div><div class="how-step"><b>02</b><p><strong>答案交出來，小姐有話說。</strong>英文輸入，按 Enter 或送出；大小寫、標點及常見變化都接受。閒聊、中文或亂碼也會接話，連錯三次可能害羞洩題；第三錯另有慢速走音。送出偶爾躲一次，第二次就乖了。答對立刻灑花、黑貓站起跳舞兩秒再啪聲趴回，並朗讀美式片語與成人例句。</p></div><div class="how-step"><b>03</b><p><strong>十關，留下你的腦洞紀錄。</strong>首次解謎操作起算；背景、失焦及彈窗閱讀暫停。十關全答對停表，結算可儲存或分享成績卡。一般提示免費。字母提示要先輸入 I love you Miss Google 並按 Enter 告白解鎖。每關有效思考超過25秒，送出按鈕會下班；輸入 Miss Google is so pretty 並按 Enter，才能召回。暗號會固定顯示，不怕忘記。左邊黑貓只想趴睡，猜錯也不理你。</p></div><p class="usage">進度僅存在此瀏覽器，不跨裝置同步。無儲存權限時可當頁遊玩。舊版接續不捏造歷史時間，可重新挑戰完整十關。右上音符分別開關 BGM、音效與中英文語音；語音受限仍有字幕。</p><div class="modal-actions"><button class="primary-button" data-action="close">懂了，我去拆拆看 <span>↗</span></button></div>');}
+ function how(){openModal(top('THE RULES ARE QUESTIONABLE')+'<h2 id="modal-title">把英文，想得歪一點。</h2><div class="how-step"><b>01</b><p><strong>先拆機關，別相信第一眼。</strong>連點敲裂、按住左右搖，或拖到標記區。跟著畫布下方指令操作；不方便拖曳時，可用輔助按鈕或聚焦物件按 Enter。紅豆擋住輸入框？拖開、點掉，或全部清掉。</p></div><div class="how-step"><b>02</b><p><strong>答案交出來，小姐有話說。</strong>英文輸入，按 Enter 或送出；大小寫、標點及常見變化都接受。閒聊、中文或亂碼也會接話，連續亂答幾次（每關 2～4 次不定）她可能氣到害羞洩題；第三錯另有慢速走音。送出偶爾躲一次，第二次就乖了。答對立刻灑花、黑貓站起跳舞兩秒再啪聲趴回，並朗讀美式片語與成人例句。</p></div><div class="how-step"><b>03</b><p><strong>十關，留下你的腦洞紀錄。</strong>首次解謎操作起算；背景、失焦及彈窗閱讀暫停。十關全答對停表，結算可儲存或分享成績卡。一般提示免費。字母提示要先輸入 I love you Miss Google 並按 Enter 告白解鎖。部分關卡（隨機抽出）有效思考超過25秒，送出按鈕會下班；輸入 Miss Google is so pretty 並按 Enter，才能召回。暗號會固定顯示，不怕忘記。左邊黑貓只想趴睡，猜錯也不理你。</p></div><p class="usage">進度僅存在此瀏覽器，不跨裝置同步。無儲存權限時可當頁遊玩。舊版接續不捏造歷史時間，可重新挑戰完整十關。右上音符分別開關 BGM、音效與中英文語音；語音受限仍有字幕。</p><div class="modal-actions"><button class="primary-button" data-action="close">懂了，我去拆拆看 <span>↗</span></button></div>');}
  $('answer-form').addEventListener('submit',submit);input.addEventListener('focus',beginInteraction);input.addEventListener('input',beginInteraction);
  input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){event.preventDefault();submit(event);}});
  $('cat-surprise').addEventListener('click',()=>mascot.poke());
@@ -291,7 +340,7 @@
    case 'share':if(resultView){const epoch=modalEpoch;share.nativeShare(card,resultView).then(status=>{if(epoch!==modalEpoch||!isModalOpen())return;if(status==='shared-image')toast('已交給裝置分享工具。');else if(status==='shared-text')toast('已交給裝置分享工具；圖片可另行儲存。');else if(status!=='cancelled')toast('此環境無法開啟分享；請儲存圖片或複製文案。');});}break;
    case 'download':toast(share.download(card)?'已啟動圖片下載。若另開圖片，請長按儲存。':'請展開分享卡，長按圖片儲存。');break;
    case 'copy':if(resultView){const result={...resultView},epoch=modalEpoch;share.copy(result).then(ok=>{if(epoch!==modalEpoch||!isModalOpen())return;if(ok)toast('已複製戰績與連結！貼到 LINE，換朋友動腦。');else{$('manual-copy').hidden=false;$('share-copy').value=share.text(result);$('share-copy').focus();$('share-copy').select();toast('瀏覽器限制自動複製，請手動選取複製。');}});}break;
-   case 'replay':cancelSpeech();effects.reset();dialogue.reset();retiredLevels.clear();mistakesByLevel.fill(0);closeModal();state.run=core.blankRun();clock.reset();sessionActive=false;share.release(card);card=null;index=0;render();persist();break;
+   case 'replay':cancelSpeech();effects.reset();dialogue.reset();retiredLevels.clear();startledLevels.clear();retirePlan=testHooks.retirePlan||core.retirementPlan();mistakesByLevel.fill(0);closeModal();state.run=core.blankRun();clock.reset();sessionActive=false;share.release(card);card=null;index=0;render();persist();break;
   }
  });
  function onModalClosed(){
@@ -315,5 +364,5 @@
  setInterval(()=>{if(clock.running)updateTimer();},500);
  setInterval(()=>{if(clock.running)persist();},5000);
  render();
- window.Kitting={get current(){return index;},get solved(){return state.solved.slice();},get persistent(){return local.persistent;},get run(){return {...state.run,solved:state.run.solved.slice(),elapsedMs:clock.elapsedMs};},get audioStatus(){return audio.status;},get mechanism(){return {ready:mechanisms.ready,stage:mechanisms.stage,hits:mechanisms.hits};},get beansBlocking(){return effects.hasBeans;},get pranks(){return {buttonAway,retiredOnce,lettersUnlocked,guard:dialogue.guard};}};
+ window.Kitting={get current(){return index;},get solved(){return state.solved.slice();},get persistent(){return local.persistent;},get run(){return {...state.run,solved:state.run.solved.slice(),elapsedMs:clock.elapsedMs};},get audioStatus(){return audio.status;},get mechanism(){return {ready:mechanisms.ready,stage:mechanisms.stage,hits:mechanisms.hits};},get beansBlocking(){return effects.hasBeans;},get pranks(){return {buttonAway,retiredOnce,lettersUnlocked,guard:dialogue.guard,leakThreshold:dialogue.threshold,retireArmed:!!retirePlan[index],retirePlan:retirePlan.slice(),startled:startledLevels.has(index)};}};
 })();

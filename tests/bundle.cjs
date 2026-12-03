@@ -20,7 +20,10 @@ const ctx={document,console,Event,performance:{now:()=>now},innerWidth:1280,inne
  matchMedia:()=>({matches:false}),
  localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
  SpeechSynthesisUtterance:class{constructor(text){this.text=text;}},
- speechSynthesis:{cancel(){},getVoices:()=>[],speak(line){line.onstart?.();line.onend?.();}}};
+ speechSynthesis:{cancel(){},getVoices:()=>[{name:'Microsoft Zhiwei',lang:'zh-TW'},{name:'Microsoft HsiaoChen Online (Natural) - Chinese (Taiwan)',lang:'zh-TW'}],speak(line){spoken.push(line);line.onstart?.();line.onend?.();}}};
+const spoken=[];
+// Fixed prank tuning so this smoke test is deterministic (3rd-chat leak, every level armed).
+ctx.KittingTestHooks={leakThreshold:3,retirePlan:Array(10).fill(true)};
 ctx.window=ctx;vm.createContext(ctx);
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 vm.runInContext(script,ctx,{filename:'built-inline-game.js'});
@@ -33,7 +36,12 @@ check(document.querySelectorAll('.level-dot').length===10&&document.querySelecto
 const cat=document.querySelector('.editorial-art .blackcat-svg');
 check(cat&&cat.dataset.pose==='lying','built sidebar mounts actual lazy black cat');
 check(!document.querySelector('.cat-hotspot-nose'),'old orange-cat controller is not instantiated');
-click(cat);check(cat.dataset.pose==='lying'&&!ctx.Kitting.run.started,'real cat poke stays lazy without starting puzzle timer');
+check(cat.closest('.blackcat-host')&&/.blackcat-host .blackcat-svg{cursor:pointer/.test(html),'built cat is marked clickable with a pointer cursor');
+click(cat);check(cat.dataset.pose==='lying'&&!ctx.Kitting.run.started&&cat.classList.contains('blackcat-startled'),'real cat poke startles but stays lazy without starting puzzle timer');
+advance(650);const scream=spoken.find(line=>line.text.includes('貓叫聲'));
+check(ctx.Kitting.pranks.startled&&scream&&scream.text.includes('Piece of cake')&&$('sass-bubble').dataset.mood==='blush','real meow startles Miss Google into a shy answer leak');
+check(scream.voice&&scream.voice.name.includes('HsiaoChen')&&scream.pitch>=1.15&&scream.pitch<=1.22&&scream.rate>=1.02&&scream.rate<=1.05,'real speech picks the natural female zh-TW voice with soft parameters');
+advance(2000);click(cat);advance(650);check($('sass-bubble').textContent.includes('已經被嚇過'),'real startle is limited to once per level');
 submit('hello');submit('中文亂打');submit('???');
 check(ctx.Kitting.pranks.guard===1&&ctx.Kitting.run.mistakes===3&&cat.dataset.pose==='lying','real dialogue leaks third chat without waking actual mascot');
 check($('sass-bubble').dataset.mood==='blush','real speech callbacks synchronize pink shy bubble');
