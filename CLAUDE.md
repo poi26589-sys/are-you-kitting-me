@@ -56,7 +56,7 @@
 所有判斷都在本機（`src/dialogue.js` + `src/app.js` 的 `submit()`），無任何 API。語音用瀏覽器 `speechSynthesis`（zh-TW），並同步顯示字幕。
 
 - **字母提示解鎖**：每關提示預設鎖住。輸入含 `google` 且含完整片語 `love you` 的句子（如 `I love you Miss Google`）→ `isLove()` → 解鎖字母提示。
-- **按鈕下班（隨機關卡）**：每局開始時 `core.retirementPlan()` 為 10 關各抽一次（`Math.random()<0.4`），且**不會連續 3 關都抽中**（平均約 3.7 關/局，重新挑戰時重抽）。只有抽中的關卡在有效計時 25 秒未答對時，送出按鈕才會「下班」消失（每關最多一次，`retiredOnce`）。此時：
+- **按鈕下班（隨機關卡）**：每局開始時 `core.retirementPlan()` 為每一關（目前 15 關）各抽一次（`Math.random()<0.4`），且**不會連續 3 關都抽中**（平均約 5.4 關/局，重新挑戰時重抽）。只有抽中的關卡在有效計時 25 秒未答對時，送出按鈕才會「下班」消失（每關最多一次，`retiredOnce`）。此時：
   - 輸入含 `google` + (`pretty|beautiful|gorgeous|cute`) → `isPraise()` → 召回按鈕（「哼，算你識相」）。
   - 按鈕不在時即使打對答案也不收，要先哄小姐。
   - 沒抽中的關卡超過 25 秒按鈕也不會消失。
