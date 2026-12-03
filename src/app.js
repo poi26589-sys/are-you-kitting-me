@@ -1,11 +1,16 @@
 (function(){
  'use strict';
- const levels=window.KittingLevels,core=window.KittingCore,art=window.KittingArt;
+ const levels=window.KittingLevels,core=window.KittingCore,art=window.KittingArt,TOTAL=levels.length;
  const run=window.KittingRun,share=window.KittingShare,$=id=>document.getElementById(id);
+ // Test/dev shortcut: ?level=N opens level N directly (1..TOTAL). Such a session is a
+ // preview: it reads the save but never writes it, so out-of-order solves cannot
+ // grant progress or leave an inconsistent save behind.
+ const jumpLevel=(()=>{try{const n=Number(new URLSearchParams(window.location?.search||'').get('level'));if(Number.isInteger(n)&&n>=1&&n<=TOTAL)return n-1;}catch(_){}return null;})();
+ function startLevel(saved){return jumpLevel===null?saved:jumpLevel;}
  let storage;
  try{storage=window.localStorage;}catch(_){storage={getItem(){throw Error('Storage unavailable');},setItem(){throw Error('Storage unavailable');}};}
- const local=core.store(storage);
- let state=local.state,index=state.current,won=false,solving=false,animationTimer=0,eggTimer=0,toastTimer=0,returnFocus=null,speech=null;
+ const local=core.store(jumpLevel===null?storage:{getItem:key=>storage.getItem(key),setItem(){}});
+ let state=local.state,index=startLevel(state.current),won=false,solving=false,animationTimer=0,eggTimer=0,toastTimer=0,returnFocus=null,speech=null;
  let sessionActive=false,focused=true,speechEpoch=0,speechTimer=0,modalEpoch=0,card=null,resultView=null;
  let sassTimer=0,slowSubtitleTimer=0,dodgeTimer=0,dodgeUsed=false,skipDodgeClick=false;
  let retirementTimer=0,returnButtonTimer=0,levelTimeBase=0,buttonAway=false,retiredOnce=false,lettersUnlocked=false,catTimer=0;
@@ -16,7 +21,7 @@
  const praiseCode='（請輸入: Miss Google is so pretty 並按 Enter）';
  const loveCode='（請輸入: I love you Miss Google 並按 Enter）';
  const retirementText='想太久了，按鈕下班了。想叫它回來？在輸入框用英文誇獎 Google 小姐超漂亮試試看。';
- const mistakesByLevel=Array(10).fill(0);
+ const mistakesByLevel=Array(TOTAL).fill(0);
  const clock=run.clock(state.run.elapsedMs),audio=window.KittingAudio.create({music:state.music,sfx:state.sfx,volume:state.musicVolume});
  const modal=$('modal'),board=$('scene-board'),input=$('answer');
  const mascot=window.KittingMascot.create({host:document.querySelector('.editorial-art'),onCue:name=>{if(name==='meow'||name==='purr')audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT IS OFF DUTY'),onMeow:startleGoogle,onPeek:catPeek,onPurr:catPurr});
@@ -62,7 +67,7 @@
   if(peekedLevels.has(index)){mascot.think('喵…（再偷看會被 Google 小姐罵，不要。）',2800);return;}
   peekedLevels.add(index);
   const letter=(levels[index].answer.trim().match(/[a-z]/i)||['?'])[0].toUpperCase();
-  mascot.think('喵？（我剛偷看到答案好像是『'+letter+'』開頭喔...）',4500);
+  mascot.think(levels[index].peek||'喵？（我剛偷看到答案好像是『'+letter+'』開頭喔...）',4500);
   presentLines([{text:'喂！那隻黑貓不准洩漏機密！'}]);
  }
  function updateTimer(){
@@ -76,13 +81,13 @@
   audio.activate();syncClock();
  }
  function updateChrome(){
-  $('collection-count').textContent=state.solved.length+'/10';
-  $('solved-counter').textContent='COLLECTED '+String(state.solved.length).padStart(2,'0')+' / 10';
+  $('collection-count').textContent=state.solved.length+'/'+TOTAL;
+  $('solved-counter').textContent='COLLECTED '+String(state.solved.length).padStart(2,'0')+' / '+TOTAL;
   $('storage-status').textContent=local.persistent?'本機自動存檔':'暫存模式 · 關頁可能遺失';
   $('storage-status').classList.toggle('memory',!local.persistent);
   const dot=document.createElement('i');$('storage-status').prepend(dot);
   $('sound-icon').textContent=state.sound||state.music||state.sfx?'♪':'×';
-  $('collection-open').setAttribute('aria-label','開啟收藏圖鑑，已收藏 '+state.solved.length+'／10');
+  $('collection-open').setAttribute('aria-label','開啟收藏圖鑑，已收藏 '+state.solved.length+'／'+TOTAL);$('level-total').textContent='/ '+TOTAL;
   $('result-open').hidden=!state.lastResult;
   $('result-open').textContent=state.run.finished?'本輪成績卡 ↗':'上次成績卡 ↗';
   updateTimer();
@@ -181,7 +186,7 @@
   }
  }
  function roast(guess){
-  const response=dialogue.respond(guess,levels[index].answer),lines=response.lines;
+  const response=dialogue.respond(guess,levels[index].answer,levels[index]),lines=response.lines;
   if(mistakesByLevel[index]===3)lines.push({text:'還、沒、猜、到、嗎？',lang:'zh-TW',rate:.6,pitch:.7,subtitle:'還、沒、猜、到、嗎？（慢速羞辱模式）',mood:response.leaked?'blush':'normal'});
   presentLines(lines);
  }
@@ -245,7 +250,7 @@
  }
  function cardContent(n,fromAlbum=false){
   const level=levels[n];
-  return top(fromAlbum?'THE COLLECTION / '+String(n+1).padStart(2,'0'):'IDIOM UNLOCKED / '+String(n+1).padStart(2,'0'))+(fromAlbum?'':`<div class="win-banner">${level.win}</div>`)+`<h2 id="modal-title">${level.answer}</h2><p class="modal-meaning">${level.meaning}</p><p>${level.literal}</p><div class="example-card"><span class="eyebrow">IN REAL LIFE / 成人實戰</span><blockquote lang="en">“${level.example}”</blockquote><p>${level.translation}</p></div><p class="usage"><strong>道地用法</strong> · ${level.usage}</p><div class="modal-actions"><button class="secondary-button" data-action="speak" data-card="${n}">美式重聽 ♪</button>${fromAlbum?'<button class="primary-button" data-action="album">回收藏圖鑑 <span>↗</span></button>':`<button class="primary-button" data-action="next">${index===9||state.run.finished?'看看我的戰績':'下一個腦洞'} <span>↗</span></button>`}</div>`;
+  return top(fromAlbum?'THE COLLECTION / '+String(n+1).padStart(2,'0'):'IDIOM UNLOCKED / '+String(n+1).padStart(2,'0'))+(fromAlbum?'':`<div class="win-banner">${level.win}</div>`)+`<h2 id="modal-title">${level.answer}</h2><p class="modal-meaning">${level.meaning}</p><p>${level.literal}</p><div class="example-card"><span class="eyebrow">IN REAL LIFE / 成人實戰</span><blockquote lang="en">“${level.example}”</blockquote><p>${level.translation}</p></div><p class="usage"><strong>道地用法</strong> · ${level.usage}</p><div class="modal-actions"><button class="secondary-button" data-action="speak" data-card="${n}">美式重聽 ♪</button>${fromAlbum?'<button class="primary-button" data-action="album">回收藏圖鑑 <span>↗</span></button>':`<button class="primary-button" data-action="next">${index===TOTAL-1||state.run.finished?'看看我的戰績':'下一個腦洞'} <span>↗</span></button>`}</div>`;
  }
  function showCard(n,fromAlbum=false){openModal(cardContent(n,fromAlbum));}
  function submit(event){
@@ -271,7 +276,7 @@
   if(!state.solved.includes(index))state.solved.push(index);
   if(!state.run.solved.includes(index))state.run.solved.push(index);
   state.run.elapsedMs=clock.elapsedMs;
-  if(state.run.solved.length===10){state.run.finished=true;run.record(state);}
+  if(state.run.solved.length===TOTAL){state.run.finished=true;run.record(state);}
   persist();clearTimeout(sassTimer);$('sass-bubble').hidden=true;effects.clearBeans();mechanisms.win();effects.confetti();mascot.win();audio.cue('victory');board.classList.add('solved');$('egg-message').classList.remove('visible');
   feedback('BINGO! '+levels[index].win,'success');say(levels[index].answer+'. '+levels[index].example);
   const current=index;
@@ -282,7 +287,7 @@
   animationTimer=setTimeout(()=>{animationTimer=0;if(current!==index||document.hidden||!focused)return;solving=false;$('submit-answer').disabled=false;$('submit-answer').querySelector('span').textContent='查看解析';showCard(index);},2000);
  }
  function album(){
-  openModal(top('THE COLLECTION')+`<h2 id="modal-title">腦洞收藏室<span class="orange">.</span></h2><p>已解鎖 ${state.solved.length} / 10 句。不是只會背，是下次真的用得上。</p><div class="collection-list">`+levels.map((level,n)=>state.solved.includes(n)?`<button class="collection-item" data-action="card" data-card="${n}"><span>${String(n+1).padStart(2,'0')}</span><div><b>${level.answer}</b><small>${level.meaning}</small></div><span>↗</span></button>`:`<div class="collection-item locked"><span>${String(n+1).padStart(2,'0')}</span><div><b>尚未解鎖</b><small>${level.tier} · 答對後自動收藏</small></div><span>○</span></div>`).join('')+'</div>');
+  openModal(top('THE COLLECTION')+`<h2 id="modal-title">腦洞收藏室<span class="orange">.</span></h2><p>已解鎖 ${state.solved.length} / ${TOTAL} 句。不是只會背，是下次真的用得上。</p><div class="collection-list">`+levels.map((level,n)=>state.solved.includes(n)?`<button class="collection-item" data-action="card" data-card="${n}"><span>${String(n+1).padStart(2,'0')}</span><div><b>${level.answer}</b><small>${level.meaning}</small></div><span>↗</span></button>`:`<div class="collection-item locked"><span>${String(n+1).padStart(2,'0')}</span><div><b>尚未解鎖</b><small>${level.tier} · 答對後自動收藏</small></div><span>○</span></div>`).join('')+'</div>');
  }
  function finish(previous=false){
   cancelSpeech();clock.pause();
@@ -290,8 +295,8 @@
   if(previous&&state.lastResult)result=state.lastResult;
   else{state.run.elapsedMs=clock.elapsedMs;state.run.finished=true;result=run.record(state);persist();}
   resultView={...result};share.release(card);card=null;
-  const best=state.bestMs===null?'完成完整十關，即可留下最佳紀錄。':'本機最佳 '+run.format(state.bestMs)+' · 完整十關';
-  openModal(top(result.complete?'CERTIFIED / LITERAL LEGEND':'CONTINUED / BRAIN IN PROGRESS')+`<div class="result-title"><div><h2 id="modal-title">${result.complete?'腦洞全開。<br>英文也到位。':'這次的腦洞，<br>值得留一張。'}</h2><p>${result.complete?'You’ve got to be KITTING me!':'Keep thinking outside the litter box.'}</p></div><div class="result-cat" aria-hidden="true">${art.catMark()}</div></div><section class="result-ticket" aria-label="本輪挑戰成績"><div class="ticket-cap"><span>${result.complete?'ROUND COMPLETE':'CONTINUED SESSION'}</span><b>${result.solved}<small>/10</small></b></div><div class="result-time"><span>本輪有效遊玩時間</span><strong>${run.format(result.elapsedMs)}</strong><small>${result.complete?'十關全部答對時停表':'接續遊玩 · 非完整十關通關時間'}</small></div><div class="result-stats"><div><b>${result.attempts}</b><span>本輪作答</span></div><div><b>${result.mistakes}</b><span>答錯次數</span></div><div><b>${state.solved.length}<small>/10</small></b><span>永久收藏</span></div></div><p class="best-time">${best}</p></section><p class="timer-rules">首次解謎操作起算；切到背景、失焦及閱讀彈窗暫停。提示免費，不扣次數。僅供本機好友挑戰，非驗證排行榜。</p><div class="share-heading"><h3>把腦洞，傳染出去。</h3><span>YOUR SCORE. THEIR PROBLEM.</span></div><div class="share-actions"><button class="primary-button" data-action="share" id="share-score" disabled>準備分享卡中… <span>↗</span></button><div><button class="secondary-button" data-action="download" id="download-score" disabled>儲存 PNG 成績卡</button><button class="secondary-button" data-action="copy">複製戰績與連結</button></div></div><details class="card-preview"><summary>預覽社群分享卡 <span>＋</span></summary><img id="score-image" width="1080" height="1350" alt="本輪挑戰成績分享卡" hidden><p id="image-status">正在本機製作圖片，不上傳個人成績。</p></details><div id="manual-copy" hidden><label for="share-copy">無法自動複製，請選取下方文案：</label><textarea id="share-copy" readonly rows="5"></textarea></div><div class="modal-actions result-footer"><button class="secondary-button" data-action="replay">再挑戰一次 ↺</button><button class="text-button" data-action="album">複習全部收藏 ↗</button></div><p class="usage">重新挑戰會重設本輪計時及作答次數，不會刪除收藏。分享連結需網站設為 Public，朋友才能免登入開啟。</p>`,'result');
+  const best=state.bestMs===null?'完成完整 '+TOTAL+' 關，即可留下最佳紀錄。':'本機最佳 '+run.format(state.bestMs)+' · 完整 '+(state.bestResult?.total||TOTAL)+' 關';
+  openModal(top(result.complete?'CERTIFIED / LITERAL LEGEND':'CONTINUED / BRAIN IN PROGRESS')+`<div class="result-title"><div><h2 id="modal-title">${result.complete?'腦洞全開。<br>英文也到位。':'這次的腦洞，<br>值得留一張。'}</h2><p>${result.complete?'You’ve got to be KITTING me!':'Keep thinking outside the litter box.'}</p></div><div class="result-cat" aria-hidden="true">${art.catMark()}</div></div><section class="result-ticket" aria-label="本輪挑戰成績"><div class="ticket-cap"><span>${result.complete?'ROUND COMPLETE':'CONTINUED SESSION'}</span><b>${result.solved}<small>/${result.total||10}</small></b></div><div class="result-time"><span>本輪有效遊玩時間</span><strong>${run.format(result.elapsedMs)}</strong><small>${result.complete?(result.total||10)+' 關全部答對時停表':'接續遊玩 · 非完整 '+(result.total||10)+' 關通關時間'}</small></div><div class="result-stats"><div><b>${result.attempts}</b><span>本輪作答</span></div><div><b>${result.mistakes}</b><span>答錯次數</span></div><div><b>${state.solved.length}<small>/${TOTAL}</small></b><span>永久收藏</span></div></div><p class="best-time">${best}</p></section><p class="timer-rules">首次解謎操作起算；切到背景、失焦及閱讀彈窗暫停。提示免費，不扣次數。僅供本機好友挑戰，非驗證排行榜。</p><div class="share-heading"><h3>把腦洞，傳染出去。</h3><span>YOUR SCORE. THEIR PROBLEM.</span></div><div class="share-actions"><button class="primary-button" data-action="share" id="share-score" disabled>準備分享卡中… <span>↗</span></button><div><button class="secondary-button" data-action="download" id="download-score" disabled>儲存 PNG 成績卡</button><button class="secondary-button" data-action="copy">複製戰績與連結</button></div></div><details class="card-preview"><summary>預覽社群分享卡 <span>＋</span></summary><img id="score-image" width="1080" height="1350" alt="本輪挑戰成績分享卡" hidden><p id="image-status">正在本機製作圖片，不上傳個人成績。</p></details><div id="manual-copy" hidden><label for="share-copy">無法自動複製，請選取下方文案：</label><textarea id="share-copy" readonly rows="5"></textarea></div><div class="modal-actions result-footer"><button class="secondary-button" data-action="replay">再挑戰一次 ↺</button><button class="text-button" data-action="album">複習全部收藏 ↗</button></div><p class="usage">重新挑戰會重設本輪計時及作答次數，不會刪除收藏。分享連結需網站設為 Public，朋友才能免登入開啟。</p>`,'result');
   const epoch=modalEpoch;
   share.prepare(result,art.catMark()).then(prepared=>{
    if(epoch!==modalEpoch||!isModalOpen()){share.release(prepared);return;}
@@ -301,14 +306,14 @@
   }).catch(()=>{if(epoch!==modalEpoch||!isModalOpen())return;$('image-status').textContent='此瀏覽器無法製作圖片，仍可分享或複製戰績文字。';$('share-score').disabled=false;$('share-score').innerHTML='分享戰績文字 <span>↗</span>';});
  }
  function next(){
-  cancelSpeech();effects.reset();closeModal();if(index===9||state.run.finished){finish();return;}
+  cancelSpeech();effects.reset();closeModal();if(index===TOTAL-1||state.run.finished){finish();return;}
   index++;render();persist();$('scene-title').scrollIntoView({block:'nearest',behavior:'auto'});
  }
  function settings(){
   const switchRow=(key,title,note)=>`<label class="audio-row" for="audio-${key}"><span><b>${title}</b><small>${note}</small></span><input type="checkbox" role="switch" id="audio-${key}" data-preference="${key}" ${state[key]?'checked':''}></label>`;
   openModal(top('A SOUND DECISION')+'<h2 id="modal-title">好聽，也可以安靜。</h2><p>三種聲音，照你的節奏。設定只保留在這個瀏覽器。</p><div class="audio-settings">'+switchRow('music','背景音樂 BGM','輕巧俏皮的合成旋律，循環陪你拆機關。')+`<label class="volume-row" for="music-volume"><span>BGM 音量 <b id="volume-value">${Math.round(state.musicVolume*100)}%</b></span><input type="range" id="music-volume" min="0" max="100" step="5" value="${Math.round(state.musicVolume*100)}"></label>`+switchRow('sfx','機關與狂歡音效','敲裂、鏘啷、豆子、怪叫與答對的合成音效。')+switchRow('sound','毒舌小姐＋美式英文','答錯中文棒讀；答對朗讀片語與成人例句，收藏卡可重聽。')+'</div><div class="modal-actions"><button class="secondary-button" data-action="test-sfx">試聽音效 ♪</button><button class="primary-button" data-action="close">就這個節奏 <span>↗</span></button></div><p class="usage">第一次操作後才啟用聲音；背景頁面自動靜音，語音時 BGM 自動降音。實際聲線依裝置提供，未必有 Google 語音；若瀏覽器或 LINE 阻擋音訊，字幕與作答照常。</p>');
  }
- function how(){openModal(top('THE RULES ARE QUESTIONABLE')+'<h2 id="modal-title">把英文，想得歪一點。</h2><div class="how-step"><b>01</b><p><strong>先拆機關，別相信第一眼。</strong>連點敲裂、按住左右搖，或拖到標記區。跟著畫布下方指令操作；不方便拖曳時，可用輔助按鈕或聚焦物件按 Enter。紅豆擋住輸入框？拖開、點掉，或全部清掉。</p></div><div class="how-step"><b>02</b><p><strong>答案交出來，小姐有話說。</strong>英文輸入，按 Enter 或送出；大小寫、標點及常見變化都接受。閒聊、中文或亂碼也會接話，連續亂答幾次（每關 2～4 次不定）她可能氣到害羞洩題；第三錯另有慢速走音。送出偶爾躲一次，第二次就乖了。答對立刻灑花、黑貓站起跳舞兩秒再啪聲趴回，並朗讀美式片語與成人例句。</p></div><div class="how-step"><b>03</b><p><strong>十關，留下你的腦洞紀錄。</strong>首次解謎操作起算；背景、失焦及彈窗閱讀暫停。十關全答對停表，結算可儲存或分享成績卡。一般提示免費。字母提示要先輸入 I love you Miss Google 並按 Enter 告白解鎖。部分關卡（隨機抽出）有效思考超過25秒，送出按鈕會下班；輸入 Miss Google is so pretty 並按 Enter，才能召回。暗號會固定顯示，不怕忘記。左邊黑貓只想趴睡，猜錯也不理你。</p></div><p class="usage">進度僅存在此瀏覽器，不跨裝置同步。無儲存權限時可當頁遊玩。舊版接續不捏造歷史時間，可重新挑戰完整十關。右上音符分別開關 BGM、音效與中英文語音；語音受限仍有字幕。</p><div class="modal-actions"><button class="primary-button" data-action="close">懂了，我去拆拆看 <span>↗</span></button></div>');}
+ function how(){openModal(top('THE RULES ARE QUESTIONABLE')+'<h2 id="modal-title">把英文，想得歪一點。</h2><div class="how-step"><b>01</b><p><strong>先拆機關，別相信第一眼。</strong>連點敲裂、按住左右搖，或拖到標記區。跟著畫布下方指令操作；不方便拖曳時，可用輔助按鈕或聚焦物件按 Enter。紅豆擋住輸入框？拖開、點掉，或全部清掉。</p></div><div class="how-step"><b>02</b><p><strong>答案交出來，小姐有話說。</strong>英文輸入，按 Enter 或送出；大小寫、標點及常見變化都接受。閒聊、中文或亂碼也會接話，連續亂答幾次（每關 2～4 次不定）她可能氣到害羞洩題；第三錯另有慢速走音。送出偶爾躲一次，第二次就乖了。答對立刻灑花、黑貓站起跳舞兩秒再啪聲趴回，並朗讀美式片語與成人例句。</p></div><div class="how-step"><b>03</b><p><strong>'+TOTAL+' 關，留下你的腦洞紀錄。</strong>首次解謎操作起算；背景、失焦及彈窗閱讀暫停。全部 '+TOTAL+' 關答對停表，結算可儲存或分享成績卡。一般提示免費。字母提示要先輸入 I love you Miss Google 並按 Enter 告白解鎖。部分關卡（隨機抽出）有效思考超過25秒，送出按鈕會下班；輸入 Miss Google is so pretty 並按 Enter，才能召回。暗號會固定顯示，不怕忘記。左邊黑貓只想趴睡，猜錯也不理你。</p></div><p class="usage">進度僅存在此瀏覽器，不跨裝置同步。無儲存權限時可當頁遊玩。舊版接續不捏造歷史時間，可重新挑戰完整 '+TOTAL+' 關。右上音符分別開關 BGM、音效與中英文語音；語音受限仍有字幕。</p><div class="modal-actions"><button class="primary-button" data-action="close">懂了，我去拆拆看 <span>↗</span></button></div>');}
  $('answer-form').addEventListener('submit',submit);input.addEventListener('focus',beginInteraction);input.addEventListener('input',beginInteraction);
  input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){event.preventDefault();submit(event);}});
  $('cat-surprise').addEventListener('click',()=>mascot.tap());

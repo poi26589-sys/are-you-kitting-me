@@ -3,16 +3,26 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const sceneIds=['cake','leg','beans','bullet','turkey','cost','bush','corners','thunder','tree'];
+// Scene files load in this order; it must match the level order in src/levels.js.
+const sceneIds=['cake','leg','beans','bullet','turkey','cost','bush','corners','thunder','tree','cheetah','slippers','copycat','problems','cheese'];
 export async function build(){
  const read=name=>readFile(path.join(root,'src',name),'utf8');
  const [template,css,levels,core,art,run,audio,share,effects,effectsCss,mechanisms,app,mascot,mascotCss,dialogue]=await Promise.all(['index.html','style.css','levels.js','core.js','art.js','run.js','audio.js','share.js','effects.js','effects.css','mechanisms.js','app.js','mascot.js','mascot.css','dialogue.js'].map(read));
  const sceneSources=await Promise.all(sceneIds.map(id=>read('scenes/'+id+'.js')));
- const sandbox={window:{}};vm.createContext(sandbox);vm.runInContext(art,sandbox);
+ const sandbox={window:{}};vm.createContext(sandbox);vm.runInContext(levels,sandbox);vm.runInContext(art,sandbox);
  vm.runInContext(mascot,sandbox);
  for(const source of sceneSources)vm.runInContext(source,sandbox);
  const defs=sandbox.window.KittingSceneDefs;
- if(!defs||defs.length!==10||defs.some((def,n)=>!def||def.id!==sceneIds[n]||def.stages.length<2))throw new Error('Ten complete mechanism definitions are required');
+ const levelIds=(sandbox.window.KittingLevels||[]).map(level=>level.id);
+ if(levelIds.join()!==sceneIds.join())throw new Error('Level order in src/levels.js ('+levelIds.join()+') must match sceneIds ('+sceneIds.join()+')');
+ if(!defs||defs.length!==sceneIds.length||defs.some((def,n)=>!def||def.id!==sceneIds[n]||def.stages.length<2))throw new Error(sceneIds.length+' complete mechanism definitions are required');
+ for(const [n,def] of defs.entries()){
+  for(const step of def.stages){
+   if(!step.svg.includes('data-mech="'+step.target+'"'))throw new Error(def.id+' stage target '+step.target+' is missing from its SVG');
+   if(step.mode==='drag'&&!step.svg.includes('data-drop="'+step.drop+'"'))throw new Error(def.id+' drag stage drop '+step.drop+' is missing from its SVG');
+  }
+  if(!sandbox.window.KittingArt.scene(n).includes('data-prop='))throw new Error(def.id+' revealed scene needs clickable props');
+ }
  const cat=sandbox.window.KittingArt.catMark();
  const favicon=encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#f9c94e"/>${cat.replace(/<\/?svg[^>]*>/g,'')}</svg>`);
  const script=[levels,core,art,run,audio,share,...sceneSources,effects,mechanisms,mascot,dialogue,app].join('\n').replace(/<\/script/gi,'<\\/script');

@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {parseHTML}=require('linkedom');
-const ids=['cake','leg','beans','bullet','turkey','cost','bush','corners','thunder','tree'];
+const ids=['cake','leg','beans','bullet','turkey','cost','bush','corners','thunder','tree','cheetah','slippers','copycat','problems','cheese'];
 let checks=0;const check=(value,label)=>{assert.ok(value,label);checks++;};
 function setup(){
  const {document,Event,Element}=parseHTML('<html><body><div id="board"><div id="host"></div></div></body></html>');
@@ -14,7 +14,7 @@ function setup(){
  return {ctx,host,board,document,mech,fire,timers,get interactions(){return interactions;},get reveals(){return reveals;}};
 }
 const a=setup();
-for(let n=0;n<10;n++){
+for(let n=0;n<ids.length;n++){
  const def=a.ctx.KittingSceneDefs[n];check(def.id===ids[n],ids[n]+' correct definition');check(def.stages.length>=2,ids[n]+' multiple stages');
  if(n>0)check(!/cake|蛋糕/i.test(def.stages.map(s=>s.svg).join('')+def.winSvg),ids[n]+' no repeated cake decoration');
  else check(!/data-mech="cake"/.test(def.stages[0].svg)&&/data-mech="rock"/.test(def.stages[0].svg),'cake is hidden until rock is opened');
@@ -36,7 +36,7 @@ for(let n=0;n<10;n++){
  a.mech.win();check(!!a.host.querySelector('.scene-win-'+ids[n]),ids[n]+' unique victory scene');
  check(a.document.querySelector('.mechanism-helper').hidden,ids[n]+' helper hidden during victory');
 }
-check(a.reveals===10,'all ten reveal callbacks');
+check(a.reveals===ids.length,'all '+ids.length+' reveal callbacks');
 check(a.interactions>20,'multiple genuine actions, not one-click posters');
 a.mech.mount(0);const rock=a.host.querySelector('[data-mech]');a.fire(rock,'click');check(a.mech.hits===1&&!a.mech.ready,'cake rock first crack');a.fire(rock,'click');check(a.mech.hits===2&&!a.mech.ready,'cake rock second crack');a.fire(rock,'click');check(a.mech.stage===1,'cake rock opens exactly on third tap');
 const drag=a.host.querySelector('[data-mech]');a.fire(drag,'pointerdown',{pointerId:2,clientX:20,clientY:30,button:0});a.fire(drag,'pointermove',{pointerId:2,clientX:50,clientY:45});a.fire(drag,'pointerup',{pointerId:2,clientX:50,clientY:45});check(!a.mech.ready,'missed drag does not reveal');a.fire(drag,'keydown',{key:'Enter'});check(a.mech.ready,'keyboard can replace precise drag');

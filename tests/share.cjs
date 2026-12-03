@@ -10,7 +10,8 @@ Object.defineProperty(global,'navigator',{value:{},configurable:true,writable:tr
 global.File=class extends Blob{constructor(parts,name,options){super(parts,options);this.name=name;}};
 (async()=>{
  check(share.text(result).includes('02:03')&&share.text(result).includes('連破 10 關'),'share uses round time');
- check(!share.text({...result,complete:false,solved:2}).includes('連破 10 關')&&share.text({...result,complete:false,solved:2}).includes('非完整十關'),'partial truth');
+ check(!share.text({...result,complete:false,solved:2}).includes('連破 10 關')&&share.text({...result,complete:false,solved:2}).includes('非完整 10 關'),'partial truth');
+ check(share.text({...result,solved:15,total:15}).includes('連破 15 關')&&share.text({...result,complete:false,solved:12,total:15}).includes('本次解開 12/15 關'),'15-level results report their own total');
  check(!share.text(result).includes('localhost')&&share.text(result).includes(share.GAME_URL),'portable relative entry without hard-coded domain');
  const card=await share.prepare(result,'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>');
  check(card.blob.type==='image/png'&&card.url.startsWith('blob:')&&card.filename.endsWith('.png'),'PNG blob lifecycle');

@@ -6,8 +6,9 @@ const {parseHTML}=require('linkedom');
 let checks=0;function check(v,label){assert.ok(v,label);checks++;}
 // Deterministic prank tuning: leak on the 3rd nonanswer and arm the 25s retirement on every level,
 // unless a test passes its own hooks (hooks:null exercises the real random draws).
-const FIXED_HOOKS={leakThreshold:3,retirePlan:Array(10).fill(true)};
-function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS}={}){
+const N=15; // levels 1-10 idioms + 11-15 puns
+const FIXED_HOOKS={leakThreshold:3,retirePlan:Array(N).fill(true)};
+function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,search=''}={}){
  const {document,Event,HTMLElement}=parseHTML(fs.readFileSync('src/index.html','utf8'));
  const map=new Map(saved?[['kitting-lite-v1',JSON.stringify(saved)]]:[]),timers=new Map(),events=new Map(),intervals=[];
  let now=0,id=0,active=document.body,spoken=0,audioCreated=0,activations=0;
@@ -27,7 +28,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS}={})
   addEventListener(type,fn){if(!events.has(type))events.set(type,[]);events.get(type).push(fn)},
   KittingAudio:{create(){audioCreated++;return audio;}},
   KittingMascot:{create(options){mascotRef.options=options;const poke=()=>{effectCalls.cat++;options.onCue('meow');options.onMeow?.();};return {win(){effectCalls.mascotWin++;},reset(){},poke,tap:poke,think(text){thoughts.push(text);},activity(){effectCalls.activity++;}};}},
-  KittingEffects:{create(){return effects;}},KittingSceneDefs:Array.from({length:10},()=>({})),
+  KittingEffects:{create(){return effects;}},KittingSceneDefs:Array.from({length:N},()=>({})),location:{search},URLSearchParams,
   KittingMechanisms:{create(){return {mount(){},reset(){},win(){},ready:false,stage:0,hits:0};}},
   KittingShare:{release(){},prepare:()=>Promise.resolve({url:'blob:test',blob:{},filename:'score.png'}),nativeShare:()=>Promise.resolve('cancelled'),copy:()=>Promise.resolve(false),download:()=>true,text:()=> 'test-score'},
   SpeechSynthesisUtterance:class{constructor(text){this.text=text}},speechSynthesis:{cancel(){},getVoices:()=>[],speak(line){spoken++;speechLines.push({text:line.text,lang:line.lang,rate:line.rate,pitch:line.pitch});if(line.onstart)line.onstart();if(line.onend)line.onend();}},
@@ -51,20 +52,22 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS}={})
  a.click('[data-action="close"]');a.flush(0);a.addTime(1000);check(a.ctx.Kitting.run.elapsedMs===3000,'closing modal resumes');
  a.lifecycle('blur');a.addTime(5000);check(a.ctx.Kitting.run.elapsedMs===3000,'unfocused excluded');a.lifecycle('focus');
  a.submit('wrong');check(a.ctx.Kitting.run.attempts===1&&a.ctx.Kitting.run.mistakes===1,'wrong counted only once');
- for(let i=0;i<10;i++){
+ check(a.ctx.KittingLevels.length===N,'level data holds '+N+' levels');
+ for(let i=0;i<N;i++){
   a.addTime(1000);a.submit(a.ctx.KittingLevels[i].answer);a.flush(2000);
   check(a.document.querySelector('#modal-title').textContent===a.ctx.KittingLevels[i].answer,'correct example card '+i);
   a.addTime(3000);a.click('[data-action="next"]');a.flush(0);
  }
  await Promise.resolve();await Promise.resolve();
- check(a.ctx.Kitting.run.finished&&a.ctx.Kitting.run.solved.length===10,'all ten freeze');
- const frozen=a.ctx.Kitting.run.elapsedMs;a.addTime(50000);check(a.ctx.Kitting.run.elapsedMs===frozen&&frozen===13000,'animation reading and result time excluded');
+ check(a.ctx.Kitting.run.finished&&a.ctx.Kitting.run.solved.length===N,'all '+N+' freeze');
+ const frozen=a.ctx.Kitting.run.elapsedMs;a.addTime(50000);check(a.ctx.Kitting.run.elapsedMs===frozen&&frozen===3000+N*1000,'animation reading and result time excluded');
  check(a.document.querySelector('#modal-title').textContent.includes('腦洞全開'),'new full result screen');
  check(!a.$('download-score').disabled&&!a.$('score-image').hidden,'delayed previous close does not cancel new PNG');
- check(a.speechLines.filter(x=>x.lang==='en-US').length===10,'en-US speech invoked after all correct answers');
+ check(a.speechLines.filter(x=>x.lang==='en-US').length===N,'en-US speech invoked after all correct answers');
  check(a.speechLines.filter(x=>x.lang==='en-US').every((x,n)=>x.text.includes(a.ctx.KittingLevels[n].example)),'correct voice includes adult example, not just idiom');
- check(a.effectCalls.confetti===10,'every correct answer explodes confetti');
- check(JSON.parse(a.map.get('kitting-lite-v1')).bestMs===13000,'best committed at tenth answer');
+ check(a.effectCalls.confetti===N,'every correct answer explodes confetti');
+ check(JSON.parse(a.map.get('kitting-lite-v1')).bestMs===3000+N*1000,'best committed at last answer');
+ check(JSON.parse(a.map.get('kitting-lite-v1')).bestResult.total===N,'best result records its level total');
  const persisted=JSON.parse(a.map.get('kitting-lite-v1'));const restored=setup(persisted);
  a.click('[data-action="share"]');await Promise.resolve();check(a.$('toast').hidden,'cancelled share gives no success toast');
  a.click('[data-action="copy"]');await Promise.resolve();check(!a.$('manual-copy').hidden&&a.$('share-copy').value==='test-score','manual copy fallback visible');
@@ -77,13 +80,15 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS}={})
  let resolveCopy;restored.ctx.KittingShare.copy=()=>new Promise(resolve=>{resolveCopy=resolve});
  restored.click('[data-action="copy"]');restored.click('[data-action="close"]');resolveCopy(false);await Promise.resolve();
  check(restored.$('manual-copy').hidden&&restored.$('toast').hidden,'closed result ignores deferred copy/focus before close event');
- a.click('[data-action="replay"]');a.flush(0);check(a.ctx.Kitting.run.elapsedMs===0&&a.ctx.Kitting.run.attempts===0&&a.ctx.Kitting.solved.length===10,'replay resets run only');
+ a.click('[data-action="replay"]');a.flush(0);check(a.ctx.Kitting.run.elapsedMs===0&&a.ctx.Kitting.run.attempts===0&&a.ctx.Kitting.solved.length===N,'replay resets run only');
  check(!a.ctx.Kitting.run.started,'replay waits for first interaction');
  a.fire(a.$('answer'),'focus');a.addTime(1234);a.lifecycle('pagehide');
  const reloaded=setup(JSON.parse(a.map.get('kitting-lite-v1')));check(reloaded.ctx.Kitting.run.elapsedMs===1234&&!reloaded.$('answer').disabled,'partial round reload elapsed');
  const legacy=setup({version:1,current:9,solved:Array.from({length:10},(_,i)=>i),attempts:55,sound:false});
  check(legacy.ctx.Kitting.solved.length===10&&legacy.ctx.Kitting.run.solved.length===0,'old album not new timed run');
- legacy.addTime(1000);legacy.submit(legacy.ctx.KittingLevels[9].answer);legacy.flush(2000);legacy.click('[data-action="next"]');legacy.flush(0);await Promise.resolve();
+ legacy.addTime(1000);legacy.submit(legacy.ctx.KittingLevels[9].answer);legacy.flush(2000);legacy.click('[data-action="next"]');legacy.flush(0);
+ check(legacy.ctx.Kitting.current===10&&legacy.$('modal').hasAttribute('open')===false,'old 10-level player continues into level 11');
+ for(let n=10;n<N;n++){legacy.submit(legacy.ctx.KittingLevels[n].answer);legacy.flush(2000);legacy.click('[data-action="next"]');legacy.flush(0);}await Promise.resolve();
  check(legacy.document.querySelector('.ticket-cap>span').textContent==='CONTINUED SESSION','legacy partial clearly marked');
  check(JSON.parse(legacy.map.get('kitting-lite-v1')).bestMs===null,'legacy partial cannot set best');
  const settings=setup();settings.click('#sound-toggle');
@@ -165,7 +170,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS}={})
  calm.submit(calm.ctx.KittingLevels[0].answer);check(calm.ctx.Kitting.solved.length===1,'unarmed level accepts answers without the praise code');
  calm.flush(2000);calm.click('[data-action="next"]');calm.flush(0);calm.addTime(25000);calm.flush(25000);check(calm.ctx.Kitting.pranks.retireArmed&&calm.ctx.Kitting.pranks.buttonAway,'armed level still retires at 25 seconds');
  const real=setup(null,{hooks:null});const plan=real.ctx.Kitting.pranks.retirePlan;
- check(plan.length===10&&plan.every(x=>typeof x==='boolean')&&!plan.some((x,n)=>x&&plan[n+1]&&plan[n+2]),'real random plan never arms three levels in a row');
+ check(plan.length===N&&plan.every(x=>typeof x==='boolean')&&!plan.some((x,n)=>x&&plan[n+1]&&plan[n+2]),'real random plan never arms three levels in a row');
  check([2,3,4].includes(real.ctx.Kitting.pranks.leakThreshold),'real leak threshold is drawn from 2-4');
  // Speech engine drops the second line after a cancel: the 2.5s start watchdog shows its subtitle.
  const dropped=setup();let dropCalls=[];dropped.ctx.speechSynthesis.speak=line=>{dropCalls.push(line);if(dropCalls.length===1){line.onstart();line.onend();}};
@@ -221,6 +226,27 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS}={})
  const syncReject=setup();let queued=0;syncReject.ctx.speechSynthesis.speak=line=>{if(++queued===1){line.onstart();line.onend();}else throw Error('sync reject');};syncReject.submit('hello');syncReject.flush(1800);check(syncReject.$('sass-bubble').textContent.includes('招呼我收到了'),'second utterance synchronous rejection still shows chat follow-up');
  const syncLeak=setup();syncLeak.submit('hello');syncLeak.submit('中文');let leakQueued=0;syncLeak.ctx.speechSynthesis.speak=line=>{if(++leakQueued===1){line.onstart();line.onend();}else throw Error('sync reject');};syncLeak.submit('wtf');syncLeak.flush(1800);check(syncLeak.$('sass-bubble').dataset.mood==='blush'&&syncLeak.$('sass-bubble').textContent.includes('我、我才沒有幫你'),'synchronous failure of shy line cannot suppress pink denial');
  pranks.click('[data-level="0"]');pranks.addTime(25000);pranks.flush(25000);check(pranks.ctx.Kitting.current===0&&pranks.ctx.Kitting.pranks.retiredOnce&&!pranks.ctx.Kitting.pranks.buttonAway,'returning to a previously retired level cannot retire the button again');
- pranks.click('[data-level="1"]');for(let n=1;n<10;n++){pranks.submit(pranks.ctx.KittingLevels[n].answer);pranks.flush(2000);pranks.click('[data-action="next"]');pranks.flush(0);}pranks.click('[data-action="replay"]');pranks.flush(0);check(!pranks.ctx.Kitting.pranks.retiredOnce&&!pranks.ctx.Kitting.run.started,'replay clears prior-level retirement history');pranks.fire(pranks.$('answer'),'focus');pranks.addTime(25000);pranks.flush(25000);check(pranks.ctx.Kitting.pranks.buttonAway,'new round permits its own first retirement');
+ pranks.click('[data-level="1"]');for(let n=1;n<N;n++){pranks.submit(pranks.ctx.KittingLevels[n].answer);pranks.flush(2000);pranks.click('[data-action="next"]');pranks.flush(0);}pranks.click('[data-action="replay"]');pranks.flush(0);check(!pranks.ctx.Kitting.pranks.retiredOnce&&!pranks.ctx.Kitting.run.started,'replay clears prior-level retirement history');pranks.fire(pranks.$('answer'),'focus');pranks.addTime(25000);pranks.flush(25000);check(pranks.ctx.Kitting.pranks.buttonAway,'new round permits its own first retirement');
+ // A 10-level best from before levels 11-15 is retired, not treated as a corrupt save.
+ const oldBest={version:2,current:9,solved:Array.from({length:10},(_,i)=>i),attempts:20,sound:true,sfx:true,music:true,musicVolume:.35,run:{elapsedMs:0,attempts:0,mistakes:0,solved:[],started:false,finished:false},bestMs:60000,bestResult:{elapsedMs:60000,attempts:12,mistakes:2,solved:10,complete:true},lastResult:{elapsedMs:60000,attempts:12,mistakes:2,solved:10,complete:true}};
+ const migrated=setup(oldBest);check(migrated.ctx.Kitting.solved.length===10&&migrated.ctx.Kitting.current===9,'old 10-level album survives the upgrade');
+ check(migrated.$('level-total').textContent==='/ '+N&&migrated.$('solved-counter').textContent==='COLLECTED 10 / '+N,'chrome shows the new level total');
+ check(migrated.ctx.Kitting.persistent,'old save is not flagged corrupt');migrated.submit('nope');const migratedSave=JSON.parse(migrated.map.get('kitting-lite-v1'));check(migratedSave.bestMs===null&&migratedSave.bestResult===null&&migratedSave.solved.length===10,'old 10-level best is retired, not compared with 15-level runs');
+ check(migrated.ctx.KittingCore.validStored(oldBest),'old 10-level best is valid data, not corruption');
+ // ?level=N opens that level directly; out-of-range values are ignored.
+ for(let n=11;n<=N;n++){const jump=setup(null,{search:'?level='+n});check(jump.ctx.Kitting.current===n-1&&jump.ctx.Kitting.solved.length===0,'?level='+n+' opens level '+n+' without granting progress');}
+ const jumpSave={...oldBest,bestMs:null,bestResult:null,lastResult:null};const jumped=setup(jumpSave,{search:'?level=12'});jumped.submit(jumped.ctx.KittingLevels[11].answer);jumped.flush(2000);jumped.click('[data-action="next"]');jumped.flush(0);
+ check(jumped.ctx.Kitting.current===12&&jumped.map.get('kitting-lite-v1')===JSON.stringify(jumpSave),'?level session plays on but never rewrites the real save');
+ check(jumped.ctx.KittingCore.validStored(JSON.parse(jumped.map.get('kitting-lite-v1'))),'save stays valid after an out-of-order ?level solve');
+ check(setup(null,{search:'?level=99'}).ctx.Kitting.current===0&&setup(null,{search:'?level=abc'}).ctx.Kitting.current===0,'invalid ?level falls back to the saved level');
+ // Levels 11-15 carry their own leak, blush and peek lines.
+ for(let n=10;n<N;n++){
+  const lv=setup(null,{search:'?level='+(n+1)}),level=lv.ctx.KittingLevels[n];
+  check(level.leak&&level.blush&&level.peek&&level.hint,level.id+' has hint, leak, blush and peek lines');
+  lv.submit('hello');lv.submit('中文');lv.submit('asdf');
+  check(lv.speechLines.some(x=>x.text===level.leak)&&level.leak.toLowerCase().includes(level.answer.toLowerCase()),level.id+' leak line names the answer');
+  check(lv.speechLines.some(x=>x.text===level.blush)&&/^.、/.test(level.blush),level.id+' stuttering blush line follows the leak');
+  lv.cat.options.onPeek();check(lv.thoughts.at(-1)===level.peek&&level.peek.includes('『'+level.answer[0].toUpperCase()+'』'),level.id+' cat peeks with its own line');
+ }
  console.log(`PASS ${checks} non-browser DOM integration checks (share and audio APIs mocked)`);
 })().catch(error=>{console.error(error);process.exitCode=1});

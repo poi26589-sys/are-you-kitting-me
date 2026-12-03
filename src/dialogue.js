@@ -115,6 +115,13 @@
   return separators>=4?raw.replace(/([㐀-鿿])、(?=[㐀-鿿])/g,'$1'):raw;
  }
 
+ // Level-authored lines are plain text; keep them markup-free and bounded.
+ function customLine(value){
+  if(typeof value!=='string')return null;
+  const clean=String(value).replace(/[\u0000-\u001f\u007f<>]/g,'').trim();
+  return clean?clean.slice(0,200):null;
+ }
+
  function line(value,mood){
   const valueText=String(value);
   return {
@@ -166,7 +173,8 @@
   let guard=0;
   let limit=threshold();
 
-  function respond(guess,answer){
+  // level (optional): a level may carry its own leak/blush lines (levels 11-15).
+  function respond(guess,answer,level){
    const raw=text(guess);
    const normalized=normalize(raw);
    // The parent only sends incorrect nonempty submissions. Being defensive
@@ -180,12 +188,13 @@
    if(streak>=limit){
     streak=0;limit=threshold();
     const answerText=safeAnswer(answer);
-    const first=guard===0
+    const custom=level&&customLine(level.leak);
+    const first=custom||(guard===0
      ? '煩死了！答案就是 '+answerText+' 啦！……咦？我剛剛是不是說出來了？！'
-     : '哼，這次我絕對不會再不小心說出 '+answerText+' 了……啊！又說出來了！';
+     : '哼，這次我絕對不會再不小心說出 '+answerText+' 了……啊！又說出來了！');
     guard++;
     return {
-     lines:[line(first),line(BLUSH_LINE,'blush')],
+     lines:[line(first),line((level&&customLine(level.blush))||BLUSH_LINE,'blush')],
      leaked:true,
      kind:'leak'
     };

@@ -1,6 +1,6 @@
 # CLAUDE.md — Are You KITTING Me?
 
-十關英文俚語看圖打字解謎網頁遊戲。純 HTML / CSS / Vanilla JS + 內嵌 SVG，無後端、無 runtime 相依。從 Manus 匯出（來源版本 `1a0f8e3`，見 `export-info.json`）。
+十五關看圖打字解謎網頁遊戲（第 1–10 關英文俚語、第 11–15 關英文諧音冷笑話）。純 HTML / CSS / Vanilla JS + 內嵌 SVG，無後端、無 runtime 相依。從 Manus 匯出（來源版本 `1a0f8e3`，見 `export-info.json`）。
 
 ## 啟動與建置
 
@@ -16,8 +16,8 @@
 ## 建置流程（tools/build.mjs）
 
 1. 讀取 `src/` 下的模組與 `src/scenes/{id}.js`。
-2. 在 `node:vm` 沙箱執行 `art.js`、`mascot.js` 與 10 個 scene，取得 `window.KittingSceneDefs`；**驗證必須剛好 10 個、id 順序吻合、每個至少 2 個 stage**，否則丟錯。
-3. 串接 JS 順序：`levels, core, art, run, audio, share, scenes×10, effects, mechanisms, mascot, dialogue, app`（`app.js` 最後，依賴前面掛在 `window.Kitting*` 的全域）。
+2. 在 `node:vm` 沙箱執行 `levels.js`、`art.js`、`mascot.js` 與所有 scene，取得 `window.KittingSceneDefs`。驗證（不符就丟錯）：`levels.js` 的 id 順序必須等於 `sceneIds`；定義數量等於 `sceneIds.length`、id 順序吻合、每個至少 2 個 stage；每個 stage 的 `data-mech`（拖曳關還有 `data-drop`）必須出現在它的 SVG 裡；`KittingArt.scene(n)` 揭曉畫面必須有 `data-prop`。
+3. 串接 JS 順序：`levels, core, art, run, audio, share, scenes×15, effects, mechanisms, mascot, dialogue, app`（`app.js` 最後，依賴前面掛在 `window.Kitting*` 的全域）。
 4. CSS：`style.css + effects.css + mascot.css + 各 scene 的 def.css`。
 5. 用 `vm.Script` 語法檢查後寫入 `public/index.html`，並複製 favicon、`assets/logo.svg`、產生 `manus-routes.json`。
 
@@ -27,8 +27,8 @@
 |---|---|
 | `index.html` | 建置模板 |
 | `app.js` | 主控：作答流程、提示、Modal、計時同步、按鈕下班/召回、語音字幕 |
-| `levels.js` | **十關資料** `window.KittingLevels` |
-| `scenes/*.js` | 十關各自的 SVG 場景、多階段機關、勝利反轉動畫（`window.KittingSceneDefs`） |
+| `levels.js` | **關卡資料** `window.KittingLevels`（目前 15 關） |
+| `scenes/*.js` | 每關各自的 SVG 場景、多階段機關、勝利反轉動畫（`window.KittingSceneDefs`） |
 | `core.js` | 答案正規化/判定 (`accepts`)、資料驗證、localStorage 存檔、按鈕下班關卡抽籤 (`retirementPlan`) |
 | `dialogue.js` | Google 小姐對話狀態機 `window.KittingDialogue`（純本機關鍵字比對） |
 | `mechanisms.js` | 拖曳/搖晃/連點/鍵盤機關 |
@@ -42,17 +42,21 @@
 ## 關卡資料位置
 
 - 文字內容：`src/levels.js`，陣列順序即關卡順序：
-  `cake, leg, beans, bullet, turkey, cost, bush, corners, thunder, tree`
+  `cake, leg, beans, bullet, turkey, cost, bush, corners, thunder, tree, cheetah, slippers, copycat, problems, cheese`
   每關欄位：`id, answer, aliases[], tier, tag, sceneTitle, sceneNote, objects[], egg, win, meaning, literal, hint, keywords, example, translation, usage`。
+  選填（第 11–15 關有）：`leak`（Google 小姐洩題台詞，取代預設洩題句）、`blush`（結巴害羞台詞，取代預設）、`peek`（黑貓雙擊偷看的整句台詞，取代「『X』開頭」預設句）。
 - 視覺/互動：`src/scenes/<id>.js`（每關一檔，含 `stages[].svg` 與 `css`）。
-- **新增/改關卡時**：`levels.js` 的 id 順序、`tools/build.mjs` 的 `sceneIds`、`src/scenes/` 檔名三者必須一致；數量寫死為 10（build.mjs、`app.js` 的 `Array(10)`、測試）。
+- 揭曉畫面在 `src/art.js`：`renderers` 陣列與 `sceneIds` 也要依同樣順序加一筆。
+- **新增/改關卡時**：`levels.js` 的 id 順序、`tools/build.mjs` 的 `sceneIds`、`src/art.js` 的 `sceneIds`/`renderers`、`src/scenes/` 檔名必須一致（build 會檢查）。關卡數量不再寫死：`app.js` 用 `TOTAL=levels.length`，`core.levelCount()` / `run.js` 讀 `window.KittingLevels.length`（沒有資料時退回 10）。測試裡的數量（`tests/integration.cjs` 的 `N`、`bundle.cjs`、`mechanisms.cjs` 的 `ids`）要手動更新。
+- **直接跳關**：`?level=N`（1～總關數）直接開第 N 關，方便測試。這種連線是**預覽模式**：讀取存檔但絕不寫入，所以不會給進度，也不會留下不連續的存檔。超出範圍或非數字就忽略。
+- **存檔與舊版相容**：成績（`bestResult`/`lastResult`）會記 `total`（關卡數）；舊存檔沒有 `total` 視為 10 關。舊的 10 關最佳紀錄會在載入時被淘汰（`bestMs` 歸零），但不算壞檔（`validStored` 的 `retiredBest` 例外），已解的 10 關收藏保留，玩家可以接著玩第 11 關。
 
 ## Google 小姐互動機制
 
 所有判斷都在本機（`src/dialogue.js` + `src/app.js` 的 `submit()`），無任何 API。語音用瀏覽器 `speechSynthesis`（zh-TW），並同步顯示字幕。
 
 - **字母提示解鎖**：每關提示預設鎖住。輸入含 `google` 且含完整片語 `love you` 的句子（如 `I love you Miss Google`）→ `isLove()` → 解鎖字母提示。
-- **按鈕下班（隨機關卡）**：每局開始時 `core.retirementPlan()` 為 10 關各抽一次（`Math.random()<0.4`），且**不會連續 3 關都抽中**（平均約 3.7 關/局，重新挑戰時重抽）。只有抽中的關卡在有效計時 25 秒未答對時，送出按鈕才會「下班」消失（每關最多一次，`retiredOnce`）。此時：
+- **按鈕下班（隨機關卡）**：每局開始時 `core.retirementPlan()` 為每一關（目前 15 關）各抽一次（`Math.random()<0.4`），且**不會連續 3 關都抽中**（平均約 5.4 關/局，重新挑戰時重抽）。只有抽中的關卡在有效計時 25 秒未答對時，送出按鈕才會「下班」消失（每關最多一次，`retiredOnce`）。此時：
   - 輸入含 `google` + (`pretty|beautiful|gorgeous|cute`) → `isPraise()` → 召回按鈕（「哼，算你識相」）。
   - 按鈕不在時即使打對答案也不收，要先哄小姐。
   - 沒抽中的關卡超過 25 秒按鈕也不會消失。
