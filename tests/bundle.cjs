@@ -23,7 +23,7 @@ const ctx={document,console,Event,performance:{now:()=>now},innerWidth:1280,inne
  speechSynthesis:{cancel(){},getVoices:()=>[{name:'Microsoft Zhiwei',lang:'zh-TW'},{name:'Microsoft HsiaoChen Online (Natural) - Chinese (Taiwan)',lang:'zh-TW'}],speak(line){spoken.push(line);line.onstart?.();line.onend?.();}}};
 const spoken=[];
 // Fixed prank tuning so this smoke test is deterministic (3rd-chat leak, every level armed).
-ctx.KittingTestHooks={leakThreshold:3,retirePlan:Array(10).fill(true)};
+ctx.KittingTestHooks={leakThreshold:3,retirePlan:Array(15).fill(true)};
 ctx.window=ctx;vm.createContext(ctx);
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 vm.runInContext(script,ctx,{filename:'built-inline-game.js'});
@@ -31,8 +31,8 @@ const $=id=>document.getElementById(id);
 const click=element=>element.dispatchEvent(new Event('click',{bubbles:true,cancelable:true}));
 const submit=value=>{$('answer').value=value;const e=new Event('keydown',{bubbles:true,cancelable:true});Object.defineProperty(e,'key',{value:'Enter'});$('answer').dispatchEvent(e);};
 function advance(ms){const target=now+ms;for(;;){let next=null;for(const [n,t]of timers)if(t.at<=target&&(!next||t.at<next.t.at))next={n,t};if(!next)break;timers.delete(next.n);now=next.t.at;next.t.fn();}now=target;}
-check(ctx.Kitting.current===0&&ctx.KittingSceneDefs.length===10,'built game initializes all ten real mechanism definitions');
-check(document.querySelectorAll('.level-dot').length===10&&document.querySelector('#scene-art [data-mech]'),'real mechanism controller mounts interactive first scene');
+check(ctx.Kitting.current===0&&ctx.KittingSceneDefs.length===15,'built game initializes all 15 real mechanism definitions');
+check(document.querySelectorAll('.level-dot').length===15&&document.querySelector('#scene-art [data-mech]'),'real mechanism controller mounts interactive first scene');
 const cat=document.querySelector('.editorial-art .blackcat-svg');
 check(cat&&cat.dataset.pose==='lying','built sidebar mounts actual lazy black cat');
 check(!document.querySelector('.cat-hotspot-nose'),'old orange-cat controller is not instantiated');

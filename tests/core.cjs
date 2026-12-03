@@ -31,9 +31,9 @@ check(core.store({getItem(k){return data.get(k);}}).state.current===4,'saved pro
 const sources=['src/app.js','src/core.js','src/art.js','src/index.html'].map(p=>fs.readFileSync(p,'utf8')).join('\n');
 check(!/serviceWorker|caches\.|\.wasm|new AudioContext|Godot|<progress|id="loading"/.test(sources),'no engine worker boot audio or loader');
 // Button-retirement plan: ~40% per level, never three armed levels in a row.
-{let armed=0,longest=0;for(let r=0;r<5000;r++){const plan=core.retirementPlan();check(plan.length===10,'plan covers ten levels');let run=0;for(const x of plan){run=x?run+1:0;longest=Math.max(longest,run);}armed+=plan.filter(Boolean).length;}
+{let armed=0,longest=0;for(let r=0;r<5000;r++){const plan=core.retirementPlan();check(plan.length===10,'plan covers ten levels (core loaded without level data falls back to 10)');let run=0;for(const x of plan){run=x?run+1:0;longest=Math.max(longest,run);}armed+=plan.filter(Boolean).length;}
 check(longest<=2,'never more than two consecutive armed levels');const rate=armed/50000;check(rate>.3&&rate<.45,'armed rate is about 40% (got '+rate.toFixed(3)+')');}
 check(core.retirementPlan(()=>0).join()===[true,true,false,true,true,false,true,true,false,true].join(),'always-hit roll still breaks every third level');
 check(core.retirementPlan(()=>.4).every(x=>!x)&&core.retirementPlan(()=>.39).filter(Boolean).length===7,'threshold is strictly below .4');
 check(core.retirementPlan(()=>{throw Error('x')}).every(x=>!x)&&core.retirementPlan(()=>NaN).every(x=>!x),'broken random arms nothing');
-console.log(`PASS ${checks} core/content/SVG checks across all 10 levels`);
+console.log(`PASS ${checks} core/content/SVG checks across all ${levels.length} levels`);

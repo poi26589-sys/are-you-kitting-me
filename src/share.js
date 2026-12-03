@@ -8,8 +8,9 @@
  }
  const time=ms=>root.KittingRun.format(ms);
  function text(result){
-  const achievement=result.complete?'連破 10 關':'本次解開 '+result.solved+'/10 關（接續紀錄，非完整十關計時）';
-  return '我在《'+TITLE+'》'+achievement+'！有效遊玩時間 '+time(result.elapsedMs)+'，作答 '+result.attempts+' 次、答錯 '+result.mistakes+' 次。\n十個荒謬畫面，你敢來挑戰嗎？\n'+destination();
+  const total=result.total||10;
+  const achievement=result.complete?'連破 '+total+' 關':'本次解開 '+result.solved+'/'+total+' 關（接續紀錄，非完整 '+total+' 關計時）';
+  return '我在《'+TITLE+'》'+achievement+'！有效遊玩時間 '+time(result.elapsedMs)+'，作答 '+result.attempts+' 次、答錯 '+result.mistakes+' 次。\n'+total+' 個荒謬畫面，你敢來挑戰嗎？\n'+destination();
  }
  function rounded(ctx,x,y,w,h,r,fill){
   ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fillStyle=fill;ctx.fill();
@@ -38,8 +39,9 @@
   const mark=await loadMark(svg);
   rounded(ctx,688,150,278,224,36,'#f9c94e');if(mark)ctx.drawImage(mark,720,156,208,208);
   rounded(ctx,92,405,896,82,13,result.complete?'#dfe8d5':'#f4e7bc');
-  ctx.textAlign='center';label(ctx,result.complete?'10 / 10 — LITERAL LEGEND':result.solved+' / 10 — KEEP THE BRAINWAVE',540,458,31);
-  label(ctx,result.complete?'腦洞全開，十關全破。':'接續遊玩紀錄 · 非完整十關計時',540,553,31);
+  const total=result.total||10;
+  ctx.textAlign='center';label(ctx,result.complete?total+' / '+total+' — LITERAL LEGEND':result.solved+' / '+total+' — KEEP THE BRAINWAVE',540,458,31);
+  label(ctx,result.complete?'腦洞全開，'+total+' 關全破。':'接續遊玩紀錄 · 非完整 '+total+' 關計時',540,553,31);
   label(ctx,time(result.elapsedMs),540,739,result.elapsedMs>=3600000?124:156,'#e87447',900);
   label(ctx,'有效遊玩時間 / ACTIVE PLAY TIME',540,795,27,'#73776c',400);
   ctx.strokeStyle='#d9dacd';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(132,853);ctx.lineTo(948,853);ctx.stroke();

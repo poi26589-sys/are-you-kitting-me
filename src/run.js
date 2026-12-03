@@ -16,7 +16,9 @@
   const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=seconds%60;
   return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
  }
- function snapshot(run){return {elapsedMs:run.elapsedMs,attempts:run.attempts,mistakes:run.mistakes,solved:run.solved.length,complete:run.solved.length===10};}
+ // Results remember how many levels the run had, so old 10-level results stay readable.
+ function levelCount(){const list=root.KittingLevels;return Array.isArray(list)&&list.length?list.length:10;}
+ function snapshot(run,total=levelCount()){return {elapsedMs:run.elapsedMs,attempts:run.attempts,mistakes:run.mistakes,solved:run.solved.length,complete:run.solved.length===total,total};}
  function record(state){
   const result=snapshot(state.run);state.lastResult=result;
   if(result.complete&&(state.bestMs===null||result.elapsedMs<state.bestMs)){state.bestMs=result.elapsedMs;state.bestResult={...result};}

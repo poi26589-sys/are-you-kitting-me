@@ -15,11 +15,17 @@
   return level.id==='thunder' && /^(steal|steals|stealing|stole) (someones|somebodys|my|your|his|her|their|our|[a-z]+s) thunder$/.test(answer);
  }
  const MAX_MS=100*60*60*1000-1;
+ // The level count comes from the loaded level data; saves and results written
+ // before levels 11-15 existed carry no total and were 10-level runs.
+ const LEGACY_TOTAL=10;
+ function levelCount(){const list=root.KittingLevels;return Array.isArray(list)&&list.length?list.length:LEGACY_TOTAL;}
+ function resultTotal(r){return r&&r.total!==undefined?r.total:LEGACY_TOTAL;}
  const bounded=(n,max)=>Number.isFinite(n)?Math.max(0,Math.min(max,Math.floor(n))):0;
  function blankRun(){return {elapsedMs:0,attempts:0,mistakes:0,solved:[],started:false,finished:false};}
  function cleanRun(value){
   const run=blankRun();if(!value||typeof value!=='object')return run;
-  run.solved=Array.isArray(value.solved)?[...new Set(value.solved.filter(n=>Number.isInteger(n)&&n>=0&&n<10))].sort((a,b)=>a-b):[];
+  const total=levelCount();
+  run.solved=Array.isArray(value.solved)?[...new Set(value.solved.filter(n=>Number.isInteger(n)&&n>=0&&n<total))].sort((a,b)=>a-b):[];
   run.elapsedMs=bounded(value.elapsedMs,MAX_MS);
   run.attempts=Math.max(run.solved.length,bounded(value.attempts,99999));
   run.mistakes=Math.min(run.attempts-run.solved.length,bounded(value.mistakes,99999));
@@ -28,17 +34,21 @@
   return run;
  }
  function validResult(r){
-  return !!r&&typeof r==='object'&&Number.isInteger(r.elapsedMs)&&r.elapsedMs>=0&&r.elapsedMs<=MAX_MS&&Number.isInteger(r.solved)&&r.solved>=0&&r.solved<=10&&Number.isInteger(r.attempts)&&r.attempts>=r.solved&&r.attempts<=99999&&Number.isInteger(r.mistakes)&&r.mistakes>=0&&r.mistakes<=r.attempts-r.solved&&r.complete===(r.solved===10);
+  if(!r||typeof r!=='object')return false;
+  const total=resultTotal(r);
+  return Number.isInteger(total)&&total>=1&&total<=levelCount()&&Number.isInteger(r.elapsedMs)&&r.elapsedMs>=0&&r.elapsedMs<=MAX_MS&&Number.isInteger(r.solved)&&r.solved>=0&&r.solved<=total&&Number.isInteger(r.attempts)&&r.attempts>=r.solved&&r.attempts<=99999&&Number.isInteger(r.mistakes)&&r.mistakes>=0&&r.mistakes<=r.attempts-r.solved&&r.complete===(r.solved===total);
  }
+ function copyResult(r){return {elapsedMs:r.elapsedMs,attempts:r.attempts,mistakes:r.mistakes,solved:r.solved,complete:r.complete,total:resultTotal(r)};}
  function blank(){return {version:2,current:0,solved:[],attempts:0,sound:true,sfx:true,music:true,musicVolume:.35,run:blankRun(),bestMs:null,bestResult:null,lastResult:null};}
  function clean(value){
   const next=blank();
   if(!value||typeof value!=='object'||Array.isArray(value))return next;
+  const total=levelCount();
   if(Array.isArray(value.solved)){
-   const solved=new Set(value.solved.filter(n=>Number.isInteger(n)&&n>=0&&n<10));
-   for(let n=0;n<10&&solved.has(n);n++)next.solved.push(n);
+   const solved=new Set(value.solved.filter(n=>Number.isInteger(n)&&n>=0&&n<total));
+   for(let n=0;n<total&&solved.has(n);n++)next.solved.push(n);
   }
-  if(Number.isInteger(value.current))next.current=Math.max(0,Math.min(9,next.solved.length,value.current));
+  if(Number.isInteger(value.current))next.current=Math.max(0,Math.min(total-1,next.solved.length,value.current));
   if(Number.isInteger(value.attempts))next.attempts=Math.max(0,Math.min(99999,value.attempts));
   if(typeof value.sound==='boolean')next.sound=value.sound;
   // A v1 speech mute also defaults newly introduced channels to muted.
@@ -46,17 +56,17 @@
   next.music=typeof value.music==='boolean'?value.music:next.sound;
   if(typeof value.musicVolume==='number'&&Number.isFinite(value.musicVolume))next.musicVolume=Math.max(0,Math.min(1,value.musicVolume));
   next.run=cleanRun(value.run);
-  if(validResult(value.bestResult)&&value.bestResult.complete&&value.bestMs===value.bestResult.elapsedMs&&next.solved.length===10){
-   const r=value.bestResult;next.bestMs=r.elapsedMs;next.bestResult={elapsedMs:r.elapsedMs,attempts:r.attempts,mistakes:r.mistakes,solved:r.solved,complete:true};
+  // A best time only counts for a full run of the current level set; an older
+  // 10-level best is not comparable with a 15-level run and is retired.
+  if(validResult(value.bestResult)&&value.bestResult.complete&&resultTotal(value.bestResult)===total&&value.bestMs===value.bestResult.elapsedMs&&next.solved.length===total){
+   next.bestMs=value.bestResult.elapsedMs;next.bestResult=copyResult(value.bestResult);
   }
-  if(validResult(value.lastResult)){
-   const r=value.lastResult;next.lastResult={elapsedMs:r.elapsedMs,attempts:r.attempts,mistakes:r.mistakes,solved:r.solved,complete:r.complete};
-  }
+  if(validResult(value.lastResult))next.lastResult=copyResult(value.lastResult);
   return next;
  }
  function validStored(value){
   if(!value||typeof value!=='object'||Array.isArray(value)||![1,2].includes(value.version))return false;
-  if(!Number.isInteger(value.current)||value.current<0||value.current>9||!Array.isArray(value.solved))return false;
+  if(!Number.isInteger(value.current)||value.current<0||value.current>levelCount()-1||!Array.isArray(value.solved))return false;
   if(!Number.isInteger(value.attempts)||value.attempts<0||value.attempts>99999||typeof value.sound!=='boolean')return false;
   const safe=clean(value);
   if(safe.current!==value.current||safe.solved.length!==value.solved.length||!safe.solved.every((n,i)=>n===value.solved[i]))return false;
@@ -64,7 +74,9 @@
   if(typeof value.sfx!=='boolean'||typeof value.music!=='boolean'||typeof value.musicVolume!=='number'||value.musicVolume<0||value.musicVolume>1||!Number.isFinite(value.musicVolume))return false;
   if(!value.run||Object.keys(safe.run).some(k=>JSON.stringify(safe.run[k])!==JSON.stringify(value.run[k])))return false;
   if(!safe.run.solved.every(n=>safe.solved.includes(n)))return false;
-  if(value.bestMs!==safe.bestMs||(value.bestMs===null?value.bestResult!==null:!validResult(value.bestResult)||!value.bestResult.complete))return false;
+  // A genuine best from an older, smaller level set is valid data; clean() retires it.
+  const retiredBest=value.bestMs!==null&&validResult(value.bestResult)&&value.bestResult.complete&&value.bestMs===value.bestResult.elapsedMs&&resultTotal(value.bestResult)!==levelCount();
+  if(!retiredBest&&(value.bestMs!==safe.bestMs||(value.bestMs===null?value.bestResult!==null:!validResult(value.bestResult)||!value.bestResult.complete)))return false;
   return value.lastResult===null||(validResult(value.lastResult)&&value.lastResult.solved<=safe.solved.length);
  }
  function store(storage){
@@ -77,7 +89,7 @@
  }
  // Which levels arm the 25-second "button goes off duty" prank this round:
  // each level ~40%, never three armed levels in a row.
- function retirementPlan(random=Math.random,count=10,chance=.4){
+ function retirementPlan(random=Math.random,count=levelCount(),chance=.4){
   const plan=[];
   for(let n=0;n<count;n++){
    let roll=1;try{roll=Number(random());}catch(_){}
@@ -85,6 +97,6 @@
   }
   return plan;
  }
- const api={normalize,accepts,clean,validStored,store,blank,blankRun,retirementPlan,MAX_MS,KEY};
+ const api={normalize,accepts,clean,validStored,store,blank,blankRun,retirementPlan,levelCount,MAX_MS,KEY};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.KittingCore=api;
 })(typeof window==='undefined'?globalThis:window);
