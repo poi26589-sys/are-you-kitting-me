@@ -1,0 +1,319 @@
+(function(){
+ 'use strict';
+ const levels=window.KittingLevels,core=window.KittingCore,art=window.KittingArt;
+ const run=window.KittingRun,share=window.KittingShare,$=id=>document.getElementById(id);
+ let storage;
+ try{storage=window.localStorage;}catch(_){storage={getItem(){throw Error('Storage unavailable');},setItem(){throw Error('Storage unavailable');}};}
+ const local=core.store(storage);
+ let state=local.state,index=state.current,won=false,solving=false,animationTimer=0,eggTimer=0,toastTimer=0,returnFocus=null,speech=null;
+ let sessionActive=false,focused=true,speechEpoch=0,speechTimer=0,modalEpoch=0,card=null,resultView=null;
+ let sassTimer=0,slowSubtitleTimer=0,dodgeTimer=0,dodgeUsed=false,skipDodgeClick=false;
+ let retirementTimer=0,returnButtonTimer=0,levelTimeBase=0,buttonAway=false,retiredOnce=false,lettersUnlocked=false;
+ const subtitleTimers=new Set(),retiredLevels=new Set(),dialogue=window.KittingDialogue.create();
+ const praiseCode='（請輸入: Miss Google is so pretty 並按 Enter）';
+ const loveCode='（請輸入: I love you Miss Google 並按 Enter）';
+ const retirementText='想太久了，按鈕下班了。想叫它回來？在輸入框用英文誇獎 Google 小姐超漂亮試試看。';
+ const mistakesByLevel=Array(10).fill(0);
+ const clock=run.clock(state.run.elapsedMs),audio=window.KittingAudio.create({music:state.music,sfx:state.sfx,volume:state.musicVolume});
+ const modal=$('modal'),board=$('scene-board'),input=$('answer');
+ const mascot=window.KittingMascot.create({host:document.querySelector('.editorial-art'),onCue:name=>audio.cue(name),onBubble:message=>bubble(message,'THE CAT IS OFF DUTY')});
+ const effects=window.KittingEffects.create({board,input,form:$('answer-form'),onCue:name=>{audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT HAS OPINIONS'),onInteract:()=>audio.activate()});
+ const mechanisms=window.KittingMechanisms.create({host:$('scene-art'),board,onInteract:beginInteraction,onCue:name=>audio.cue(name),onBubble:message=>bubble(message,'EVIDENCE IS MISBEHAVING'),onReveal:def=>{if(def?.spillOnReveal)effects.spill();}});
+ function isModalOpen(){return modal.hasAttribute('open');}
+ function persist(){state.run.elapsedMs=clock.elapsedMs;state=local.save(state);updateChrome();}
+ function syncClock(){
+  if(sessionActive&&state.run.started&&!state.run.finished&&!won&&!solving&&!isModalOpen()&&!document.hidden&&focused)clock.start();else clock.pause();
+  updateTimer();syncRetirement();
+ }
+ function syncRetirement(){
+  clearTimeout(retirementTimer);retirementTimer=0;
+  if(!clock.running||won||solving||retiredOnce||state.run.finished)return;
+  const remaining=Math.max(0,25000-(clock.elapsedMs-levelTimeBase));
+  if(remaining===0){retireButton();return;}
+  retirementTimer=setTimeout(()=>{retirementTimer=0;syncRetirement();},remaining);
+ }
+ function retireButton(){
+  retiredLevels.add(index);retiredOnce=true;buttonAway=true;clearTimeout(dodgeTimer);skipDodgeClick=false;
+  const button=$('submit-answer');button.classList.remove('dodged','button-returning');button.classList.add('button-retired');
+  button.setAttribute('aria-hidden','true');button.tabIndex=-1;
+  if(document.activeElement===button)input.focus({preventScroll:true});
+  $('button-code').hidden=false;$('button-code').textContent=retirementText+' '+praiseCode;
+  audio.cue('whoosh');presentLines([{text:retirementText,subtitle:retirementText+' '+praiseCode}]);
+ }
+ function summonButton(){
+  buttonAway=false;const button=$('submit-answer');button.classList.remove('button-retired');button.classList.add('button-returning');
+  button.removeAttribute('aria-hidden');button.removeAttribute('tabindex');$('button-code').hidden=true;input.value='';
+  presentLines([{text:'哼，算你識相',mood:'blush'}]);
+  clearTimeout(returnButtonTimer);returnButtonTimer=setTimeout(()=>button.classList.remove('button-returning'),850);
+  feedback('按鈕回來了。現在輸入真正的英文俚語。');input.setAttribute('aria-invalid','false');input.focus();
+ }
+ function updateTimer(){
+  $('run-time').textContent=run.format(clock.elapsedMs);
+  $('run-status').textContent=state.run.finished?'本輪已結算':clock.running?'解謎中':state.run.started?'已暫停':'首次操作起算';
+  $('run-time').closest('.run-strip').dataset.running=String(clock.running);
+ }
+ function beginInteraction(){
+  if(!document.hidden&&!focused){focused=true;audio.setPaused(false);}
+  sessionActive=true;if(!state.run.finished)state.run.started=true;
+  audio.activate();syncClock();
+ }
+ function updateChrome(){
+  $('collection-count').textContent=state.solved.length+'/10';
+  $('solved-counter').textContent='COLLECTED '+String(state.solved.length).padStart(2,'0')+' / 10';
+  $('storage-status').textContent=local.persistent?'本機自動存檔':'暫存模式 · 關頁可能遺失';
+  $('storage-status').classList.toggle('memory',!local.persistent);
+  const dot=document.createElement('i');$('storage-status').prepend(dot);
+  $('sound-icon').textContent=state.sound||state.music||state.sfx?'♪':'×';
+  $('collection-open').setAttribute('aria-label','開啟收藏圖鑑，已收藏 '+state.solved.length+'／10');
+  $('result-open').hidden=!state.lastResult;
+  $('result-open').textContent=state.run.finished?'本輪成績卡 ↗':'上次成績卡 ↗';
+  updateTimer();
+ }
+ function toast(message){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,3500);}
+ function bubble(message,kicker='毒舌小姐 / 翻譯你的勇氣',mood='normal'){
+  clearTimeout(sassTimer);const box=$('sass-bubble');box.replaceChildren();
+  box.dataset.mood=mood;
+  const caption=document.createElement('b');caption.textContent=kicker;box.append(caption,document.createTextNode(message));box.hidden=false;
+  sassTimer=setTimeout(()=>box.hidden=true,6500);
+ }
+ function cancelSpeech(){speechEpoch++;clearTimeout(speechTimer);clearTimeout(slowSubtitleTimer);for(const id of subtitleTimers)clearTimeout(id);subtitleTimers.clear();audio.duck(false);if(speech)try{speech.cancel();}catch(_){} }
+ function fallbackLines(lines,start,epoch){
+  lines.slice(start).forEach((item,offset)=>{
+   if(item.started||item.fallbackScheduled)return;item.fallbackScheduled=true;
+   const id=setTimeout(()=>{subtitleTimers.delete(id);if(epoch===speechEpoch&&!item.started&&!won&&!isModalOpen()&&!document.hidden)bubble(item.subtitle||item.text,'毒舌小姐 / 翻譯你的勇氣',item.mood||'normal');},1800*(offset+1));subtitleTimers.add(id);
+  });
+ }
+ function speakLines(lines){
+  if(!state.sound||document.hidden)return;
+  let epoch=0,queuedIndex=0;
+  // Optional browser getters are never read during startup.
+  try{
+   cancelSpeech();audio.activate();speech=window.speechSynthesis;
+   if(!speech||typeof window.SpeechSynthesisUtterance!=='function'){toast('裝置沒有可用語音，文字解析照常提供。');return;}
+   epoch=++speechEpoch;
+   let voices=[];try{voices=speech.getVoices();}catch(_){}
+   const adults=voices.filter(v=>/^en[-_]US$/i.test(v.lang)&&!/(child|kid|cartoon|novelty)/i.test(v.name));
+   const taiwan=voices.filter(v=>/^zh[-_]TW$/i.test(v.lang));
+   const release=()=>{if(epoch!==speechEpoch)return;clearTimeout(speechTimer);audio.duck(false);};
+   audio.duck(true);speechTimer=setTimeout(release,45000);
+   lines.forEach((item,n)=>{
+    queuedIndex=n;
+    const line=new SpeechSynthesisUtterance(item.text);line.lang=item.lang||'en-US';line.rate=item.rate??.9;line.pitch=item.pitch??1;line.volume=1;
+    line.voice=line.lang==='zh-TW'?(taiwan.find(v=>/Google|Mei|Hanhan|曉臻|雅婷/i.test(v.name))||taiwan[0]||null):(adults.find(v=>/Samantha|Alex|Aria|Jenny|Google US|Aaron|David/i.test(v.name))||adults[0]||null);
+    line.onstart=()=>{if(epoch!==speechEpoch)return;item.started=true;audio.duck(true);if(item.subtitle)bubble(item.subtitle,'毒舌小姐 / 翻譯你的勇氣',item.mood||'normal');};
+    line.onend=()=>{if(n===lines.length-1)release();};
+    line.onerror=event=>{
+     if(epoch!==speechEpoch)return;release();if(['canceled','interrupted'].includes(event.error))return;
+     toast('語音暫不可用；不影響作答與收藏。');
+     if(item.subtitle)bubble(item.subtitle,'毒舌小姐 / 翻譯你的勇氣',item.mood||'normal');
+     fallbackLines(lines,n+1,epoch);
+    };
+    speech.speak(line);
+   });
+  }catch(_){clearTimeout(speechTimer);audio.duck(false);fallbackLines(lines,Math.max(1,queuedIndex),epoch||speechEpoch);toast('這個瀏覽器暫時擋住語音，仍可正常遊玩。');}
+ }
+ function say(value){speakLines([{text:value,lang:'en-US',rate:.9,pitch:1}]);}
+ function presentLines(items){
+  cancelSpeech();
+  const lines=items.map(item=>({lang:'zh-TW',rate:.95,pitch:1.15,...item,subtitle:item.subtitle||item.text}));
+  bubble(lines[0].subtitle,'毒舌小姐 / 翻譯你的勇氣',lines[0].mood||'normal');speakLines(lines);
+  // Muted/unsupported speech still gets the complete reply, including the shy second line.
+  for(let n=1;n<lines.length;n++){
+   if(lines[n].fallbackScheduled)continue;
+   const id=setTimeout(()=>{subtitleTimers.delete(id);if(!lines[n].fallbackScheduled&&!lines.some(line=>line.started)&&!won&&!isModalOpen()&&!document.hidden){lines[n].fallbackScheduled=true;bubble(lines[n].subtitle,'毒舌小姐 / 翻譯你的勇氣',lines[n].mood||'normal');}},1800*n);
+   subtitleTimers.add(id);
+  }
+ }
+ function roast(guess){
+  const response=dialogue.respond(guess,levels[index].answer),lines=response.lines;
+  if(mistakesByLevel[index]===3)lines.push({text:'還、沒、猜、到、嗎？',lang:'zh-TW',rate:.6,pitch:.7,subtitle:'還、沒、猜、到、嗎？（慢速羞辱模式）',mood:response.leaked?'blush':'normal'});
+  presentLines(lines);
+ }
+ function render(){
+  clearTimeout(animationTimer);clearTimeout(eggTimer);won=false;solving=false;
+  cancelSpeech();clearTimeout(sassTimer);clearTimeout(dodgeTimer);clearTimeout(retirementTimer);clearTimeout(returnButtonTimer);$('sass-bubble').hidden=true;effects.reset();mascot.reset();dodgeUsed=false;skipDodgeClick=false;
+  retirementTimer=0;buttonAway=false;retiredOnce=retiredLevels.has(index);lettersUnlocked=false;levelTimeBase=clock.elapsedMs;dialogue.resetLevel();
+  $('submit-answer').classList.remove('dodged','button-retired','button-returning');$('submit-answer').removeAttribute('aria-hidden');$('submit-answer').removeAttribute('tabindex');
+  $('button-code').hidden=true;$('love-code').hidden=false;$('love-code').textContent='字母提示待解鎖。'+loveCode;
+  const level=levels[index];state.current=index;
+  $('level-number').textContent=String(index+1).padStart(2,'0');$('tier').textContent=level.tier;
+  $('scene-title').textContent=window.KittingSceneDefs[index]?.title||level.sceneTitle;$('scene-note').textContent=window.KittingSceneDefs[index]?.note||level.sceneNote;
+  $('evidence-letter').textContent=String.fromCharCode(65+index);$('scene-tag').textContent=level.tag;
+  board.classList.remove('solved');mechanisms.mount(index);
+  $('egg-message').classList.remove('visible');$('egg-message').textContent='';
+  $('letters').hidden=true;$('letter-hint').setAttribute('aria-expanded','false');
+  $('letter-hint').dataset.locked='true';$('letter-hint').innerHTML='🔤 字母提示 · 告白解鎖 <span aria-hidden="true">＋</span>';
+  input.value='';input.disabled=state.run.finished;input.setAttribute('aria-invalid','false');
+  $('submit-answer').disabled=false;$('submit-answer').querySelector('span').textContent=state.run.finished?'查看戰績':'送出答案';
+  feedback(state.run.finished?'本輪已結算。可查看成績，或從第一關開始全新計時。':'大小寫、標點不計較。腦洞，才是重點。');
+  $('level-map').innerHTML=levels.map((_,n)=>`<button type="button" class="level-dot${state.solved.includes(n)?' done':''}${n===index?' current':''}" data-level="${n}" aria-label="第 ${n+1} 關${state.solved.includes(n)?'，已通關':n===index?'，目前關卡':'，尚未解鎖'}" ${n===index?'aria-current="step"':''}></button>`).join('');
+  updateChrome();syncClock();
+ }
+ function feedback(message,status=''){$('answer-feedback').textContent=message;$('answer-feedback').className='answer-feedback '+status;}
+ function openModal(content,mode='info'){
+  modalEpoch++;if(!isModalOpen())returnFocus=document.activeElement;input.blur();
+  $('modal-content').innerHTML=content;modal.classList.toggle('result-dialog',mode==='result');
+  if(!isModalOpen()){if(typeof modal.showModal==='function')modal.showModal();else modal.setAttribute('open','');}
+  modal.scrollTop=0;syncClock();persist();
+ }
+ function closeModal(){if(typeof modal.close==='function')modal.close();else{modal.removeAttribute('open');onModalClosed();}}
+ const top=kicker=>`<div class="modal-top"><span class="modal-kicker">${kicker}</span><button class="close-modal" data-action="close" aria-label="關閉視窗">×</button></div>`;
+ function showHintWithAd(){
+  // Future rewarded-ad integration point; playtest has no ad SDK or fake ad reward.
+  beginInteraction();audio.cue('hint');const level=levels[index];
+  openModal(top('A LITTLE NUDGE. NOT A SPOILER.')+`<h2 id="modal-title">給腦洞一點方向。</h2><p>${level.hint}</p><div class="hint-keywords">${level.keywords}</div><p class="usage">測試版免費看提示。不必看廣告，也不會扣除任何次數。</p><div class="modal-actions"><button class="primary-button" data-action="close">我有靈感了，回去作答 <span>↗</span></button></div>`);
+ }
+ window.showHintWithAd=showHintWithAd;
+ function letters(){
+  beginInteraction();
+  if(!lettersUnlocked){presentLines([{text:'想要提示？先在輸入框用英文對我說「我愛你」再說。',subtitle:'想要提示？先在輸入框用英文對我說「我愛你」再說。 '+loveCode}]);return;}
+  audio.cue('hint');const show=$('letters').hidden;
+  $('letters').hidden=!show;$('letter-hint').setAttribute('aria-expanded',String(show));
+  $('letter-hint').innerHTML=(show?'🔤 收起字母提示':'🔤 顯示字母數與首字母提示')+' <span aria-hidden="true">'+(show?'−':'＋')+'</span>';
+  if(show){const words=levels[index].answer.split(' ');$('letters').innerHTML=words.map(word=>{const chars=word.replace(/[^a-z]/gi,'');return `<span class="letter-word">${chars[0].toUpperCase()}${' _'.repeat(chars.length-1)}<small>${chars.length} 個字母</small></span>`;}).join('');}
+ }
+ function egg(target){
+  beginInteraction();audio.cue('tap');const level=levels[index];target.classList.remove('poked');void target.getBoundingClientRect();target.classList.add('poked');
+  $('egg-message').textContent=level.egg;$('egg-message').classList.add('visible');
+  clearTimeout(eggTimer);eggTimer=setTimeout(()=>$('egg-message').classList.remove('visible'),3600);
+  if(index===0&&target.classList.contains('cake'))say('Easy!');
+  if(index===1&&target.classList.contains('cast')){const clap=document.createElement('div');clap.className='applause';clap.setAttribute('aria-hidden','true');clap.innerHTML='<span>CLAP!</span><span>CLAP!</span><span>BRAVO!</span>';board.append(clap);setTimeout(()=>clap.remove(),1300);}
+ }
+ function cardContent(n,fromAlbum=false){
+  const level=levels[n];
+  return top(fromAlbum?'THE COLLECTION / '+String(n+1).padStart(2,'0'):'IDIOM UNLOCKED / '+String(n+1).padStart(2,'0'))+(fromAlbum?'':`<div class="win-banner">${level.win}</div>`)+`<h2 id="modal-title">${level.answer}</h2><p class="modal-meaning">${level.meaning}</p><p>${level.literal}</p><div class="example-card"><span class="eyebrow">IN REAL LIFE / 成人實戰</span><blockquote lang="en">“${level.example}”</blockquote><p>${level.translation}</p></div><p class="usage"><strong>道地用法</strong> · ${level.usage}</p><div class="modal-actions"><button class="secondary-button" data-action="speak" data-card="${n}">美式重聽 ♪</button>${fromAlbum?'<button class="primary-button" data-action="album">回收藏圖鑑 <span>↗</span></button>':`<button class="primary-button" data-action="next">${index===9||state.run.finished?'看看我的戰績':'下一個腦洞'} <span>↗</span></button>`}</div>`;
+ }
+ function showCard(n,fromAlbum=false){openModal(cardContent(n,fromAlbum));}
+ function submit(event){
+  event.preventDefault();if(solving)return;
+  if(state.run.finished){finish(true);return;}
+  if(won){showCard(index);return;}
+  beginInteraction();const guess=input.value;
+  if(effects.hasBeans){bubble('紅豆正在霸佔鍵盤。先撥開它們，或按「全部清掉」。','TOP SECRET / BEAN INVASION');return;}
+  if(!guess.trim()){feedback('先輸入一句英文，再把腦洞交出來。','error');input.setAttribute('aria-invalid','true');input.focus();return;}
+  if(buttonAway&&window.KittingDialogue.isPraise(guess)){summonButton();return;}
+  if(window.KittingDialogue.isLove(guess)){
+   lettersUnlocked=true;$('love-code').hidden=true;$('letter-hint').dataset.locked='false';$('letters').hidden=true;input.value='';input.setAttribute('aria-invalid','false');
+   letters();presentLines([{text:'我、我才沒有期待你說這句！好啦，提示給你。',mood:'blush'}]);feedback('字母提示已解鎖。現在輸入真正的英文俚語。');return;
+  }
+  if(buttonAway&&core.accepts(levels[index],guess)){presentLines([{text:'按鈕還沒上班，先把我哄好再交答案。',subtitle:'按鈕還沒上班，先把我哄好再交答案。 '+praiseCode}]);return;}
+  state.attempts++;state.run.attempts++;
+  if(!core.accepts(levels[index],guess)){
+   state.run.mistakes++;mistakesByLevel[index]++;audio.cue('wrong');persist();input.setAttribute('aria-invalid','true');feedback('你的答案被拒收了。小姐有話要說。','error');roast(guess);
+   if(index===0&&core.normalize(guess)==='easy'){effects.spit(guess);feedback('easy 被吐出來了。要的是俚語，不是偷懶的形容詞。','error');}
+   $('answer-form').classList.remove('shake');void input.offsetWidth;$('answer-form').classList.add('shake');return;
+  }
+  solving=true;won=true;syncClock();input.setAttribute('aria-invalid','false');input.blur();input.disabled=true;$('submit-answer').disabled=true;
+  if(!state.solved.includes(index))state.solved.push(index);
+  if(!state.run.solved.includes(index))state.run.solved.push(index);
+  state.run.elapsedMs=clock.elapsedMs;
+  if(state.run.solved.length===10){state.run.finished=true;run.record(state);}
+  persist();clearTimeout(sassTimer);$('sass-bubble').hidden=true;effects.clearBeans();mechanisms.win();effects.confetti();mascot.win();audio.cue('victory');board.classList.add('solved');$('egg-message').classList.remove('visible');
+  feedback('BINGO! '+levels[index].win,'success');say(levels[index].answer+'. '+levels[index].example);
+  const current=index;
+  scheduleVictoryCard(current);
+ }
+ function scheduleVictoryCard(current=index){
+  clearTimeout(animationTimer);
+  animationTimer=setTimeout(()=>{animationTimer=0;if(current!==index||document.hidden||!focused)return;solving=false;$('submit-answer').disabled=false;$('submit-answer').querySelector('span').textContent='查看解析';showCard(index);},2000);
+ }
+ function album(){
+  openModal(top('THE COLLECTION')+`<h2 id="modal-title">腦洞收藏室<span class="orange">.</span></h2><p>已解鎖 ${state.solved.length} / 10 句。不是只會背，是下次真的用得上。</p><div class="collection-list">`+levels.map((level,n)=>state.solved.includes(n)?`<button class="collection-item" data-action="card" data-card="${n}"><span>${String(n+1).padStart(2,'0')}</span><div><b>${level.answer}</b><small>${level.meaning}</small></div><span>↗</span></button>`:`<div class="collection-item locked"><span>${String(n+1).padStart(2,'0')}</span><div><b>尚未解鎖</b><small>${level.tier} · 答對後自動收藏</small></div><span>○</span></div>`).join('')+'</div>');
+ }
+ function finish(previous=false){
+  cancelSpeech();clock.pause();
+  let result;
+  if(previous&&state.lastResult)result=state.lastResult;
+  else{state.run.elapsedMs=clock.elapsedMs;state.run.finished=true;result=run.record(state);persist();}
+  resultView={...result};share.release(card);card=null;
+  const best=state.bestMs===null?'完成完整十關，即可留下最佳紀錄。':'本機最佳 '+run.format(state.bestMs)+' · 完整十關';
+  openModal(top(result.complete?'CERTIFIED / LITERAL LEGEND':'CONTINUED / BRAIN IN PROGRESS')+`<div class="result-title"><div><h2 id="modal-title">${result.complete?'腦洞全開。<br>英文也到位。':'這次的腦洞，<br>值得留一張。'}</h2><p>${result.complete?'You’ve got to be KITTING me!':'Keep thinking outside the litter box.'}</p></div><div class="result-cat" aria-hidden="true">${art.catMark()}</div></div><section class="result-ticket" aria-label="本輪挑戰成績"><div class="ticket-cap"><span>${result.complete?'ROUND COMPLETE':'CONTINUED SESSION'}</span><b>${result.solved}<small>/10</small></b></div><div class="result-time"><span>本輪有效遊玩時間</span><strong>${run.format(result.elapsedMs)}</strong><small>${result.complete?'十關全部答對時停表':'接續遊玩 · 非完整十關通關時間'}</small></div><div class="result-stats"><div><b>${result.attempts}</b><span>本輪作答</span></div><div><b>${result.mistakes}</b><span>答錯次數</span></div><div><b>${state.solved.length}<small>/10</small></b><span>永久收藏</span></div></div><p class="best-time">${best}</p></section><p class="timer-rules">首次解謎操作起算；切到背景、失焦及閱讀彈窗暫停。提示免費，不扣次數。僅供本機好友挑戰，非驗證排行榜。</p><div class="share-heading"><h3>把腦洞，傳染出去。</h3><span>YOUR SCORE. THEIR PROBLEM.</span></div><div class="share-actions"><button class="primary-button" data-action="share" id="share-score" disabled>準備分享卡中… <span>↗</span></button><div><button class="secondary-button" data-action="download" id="download-score" disabled>儲存 PNG 成績卡</button><button class="secondary-button" data-action="copy">複製戰績與連結</button></div></div><details class="card-preview"><summary>預覽社群分享卡 <span>＋</span></summary><img id="score-image" width="1080" height="1350" alt="本輪挑戰成績分享卡" hidden><p id="image-status">正在本機製作圖片，不上傳個人成績。</p></details><div id="manual-copy" hidden><label for="share-copy">無法自動複製，請選取下方文案：</label><textarea id="share-copy" readonly rows="5"></textarea></div><div class="modal-actions result-footer"><button class="secondary-button" data-action="replay">再挑戰一次 ↺</button><button class="text-button" data-action="album">複習全部收藏 ↗</button></div><p class="usage">重新挑戰會重設本輪計時及作答次數，不會刪除收藏。分享連結需網站設為 Public，朋友才能免登入開啟。</p>`,'result');
+  const epoch=modalEpoch;
+  share.prepare(result,art.catMark()).then(prepared=>{
+   if(epoch!==modalEpoch||!isModalOpen()){share.release(prepared);return;}
+   card=prepared;$('score-image').src=card.url;$('score-image').hidden=false;
+   $('image-status').textContent='1080 × 1350 PNG · Safari／LINE 可長按圖片儲存，再貼到社群。';
+   $('download-score').disabled=false;$('share-score').disabled=false;$('share-score').innerHTML='分享我的腦洞成績 <span>↗</span>';
+  }).catch(()=>{if(epoch!==modalEpoch||!isModalOpen())return;$('image-status').textContent='此瀏覽器無法製作圖片，仍可分享或複製戰績文字。';$('share-score').disabled=false;$('share-score').innerHTML='分享戰績文字 <span>↗</span>';});
+ }
+ function next(){
+  cancelSpeech();effects.reset();closeModal();if(index===9||state.run.finished){finish();return;}
+  index++;render();persist();$('scene-title').scrollIntoView({block:'nearest',behavior:'auto'});
+ }
+ function settings(){
+  const switchRow=(key,title,note)=>`<label class="audio-row" for="audio-${key}"><span><b>${title}</b><small>${note}</small></span><input type="checkbox" role="switch" id="audio-${key}" data-preference="${key}" ${state[key]?'checked':''}></label>`;
+  openModal(top('A SOUND DECISION')+'<h2 id="modal-title">好聽，也可以安靜。</h2><p>三種聲音，照你的節奏。設定只保留在這個瀏覽器。</p><div class="audio-settings">'+switchRow('music','背景音樂 BGM','輕巧俏皮的合成旋律，循環陪你拆機關。')+`<label class="volume-row" for="music-volume"><span>BGM 音量 <b id="volume-value">${Math.round(state.musicVolume*100)}%</b></span><input type="range" id="music-volume" min="0" max="100" step="5" value="${Math.round(state.musicVolume*100)}"></label>`+switchRow('sfx','機關與狂歡音效','敲裂、鏘啷、豆子、怪叫與答對的合成音效。')+switchRow('sound','毒舌小姐＋美式英文','答錯中文棒讀；答對朗讀片語與成人例句，收藏卡可重聽。')+'</div><div class="modal-actions"><button class="secondary-button" data-action="test-sfx">試聽音效 ♪</button><button class="primary-button" data-action="close">就這個節奏 <span>↗</span></button></div><p class="usage">第一次操作後才啟用聲音；背景頁面自動靜音，語音時 BGM 自動降音。實際聲線依裝置提供，未必有 Google 語音；若瀏覽器或 LINE 阻擋音訊，字幕與作答照常。</p>');
+ }
+ function how(){openModal(top('THE RULES ARE QUESTIONABLE')+'<h2 id="modal-title">把英文，想得歪一點。</h2><div class="how-step"><b>01</b><p><strong>先拆機關，別相信第一眼。</strong>連點敲裂、按住左右搖，或拖到標記區。跟著畫布下方指令操作；不方便拖曳時，可用輔助按鈕或聚焦物件按 Enter。紅豆擋住輸入框？拖開、點掉，或全部清掉。</p></div><div class="how-step"><b>02</b><p><strong>答案交出來，小姐有話說。</strong>英文輸入，按 Enter 或送出；大小寫、標點及常見變化都接受。閒聊、中文或亂碼也會接話，連錯三次可能害羞洩題；第三錯另有慢速走音。送出偶爾躲一次，第二次就乖了。答對立刻灑花、黑貓站起跳舞兩秒再啪聲趴回，並朗讀美式片語與成人例句。</p></div><div class="how-step"><b>03</b><p><strong>十關，留下你的腦洞紀錄。</strong>首次解謎操作起算；背景、失焦及彈窗閱讀暫停。十關全答對停表，結算可儲存或分享成績卡。一般提示免費。字母提示要先輸入 I love you Miss Google 並按 Enter 告白解鎖。每關有效思考超過25秒，送出按鈕會下班；輸入 Miss Google is so pretty 並按 Enter，才能召回。暗號會固定顯示，不怕忘記。左邊黑貓只想趴睡，猜錯也不理你。</p></div><p class="usage">進度僅存在此瀏覽器，不跨裝置同步。無儲存權限時可當頁遊玩。舊版接續不捏造歷史時間，可重新挑戰完整十關。右上音符分別開關 BGM、音效與中英文語音；語音受限仍有字幕。</p><div class="modal-actions"><button class="primary-button" data-action="close">懂了，我去拆拆看 <span>↗</span></button></div>');}
+ $('answer-form').addEventListener('submit',submit);input.addEventListener('focus',beginInteraction);input.addEventListener('input',beginInteraction);
+ input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){event.preventDefault();submit(event);}});
+ $('cat-surprise').addEventListener('click',()=>mascot.poke());
+ $('submit-answer').addEventListener('pointerdown',event=>{
+  if(dodgeUsed){skipDodgeClick=false;return;}
+  let reduced=false;try{reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(_){}
+  if(reduced||dodgeUsed||buttonAway||solving||won||state.run.finished||effects.hasBeans||!input.value.trim()||event.button>0||Math.random()>=.16)return;
+  dodgeUsed=true;skipDodgeClick=true;event.preventDefault();audio.activate();audio.cue('pop');$('submit-answer').classList.add('dodged');bubble('抓不到我吧。好啦，第二次讓你按。','THE BUTTON HAS LEFT THE CHAT');
+  clearTimeout(dodgeTimer);dodgeTimer=setTimeout(()=>{$('submit-answer').classList.remove('dodged');skipDodgeClick=false;},600);
+ });
+ $('submit-answer').addEventListener('click',event=>{if(skipDodgeClick&&event.detail!==0){event.preventDefault();event.stopImmediatePropagation();skipDodgeClick=false;}},true);
+ $('letter-hint').addEventListener('click',letters);$('hint-open').addEventListener('click',showHintWithAd);
+ $('collection-open').addEventListener('click',album);$('how-open').addEventListener('click',how);$('mobile-how').addEventListener('click',how);
+ $('sound-toggle').addEventListener('click',settings);$('result-open').addEventListener('click',()=>finish(true));
+ board.addEventListener('click',event=>{const target=event.target.closest('[data-prop]');if(target)egg(target);});
+ board.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){const target=event.target.closest('[data-prop]');if(target){event.preventDefault();egg(target);}}});
+ $('level-map').addEventListener('click',event=>{
+  const button=event.target.closest('[data-level]');if(!button||solving)return;
+  const n=Number(button.dataset.level);if(n===index)return;
+  if(!state.solved.includes(n)&&!(n>0&&state.solved.includes(n-1))){toast('先解開前面的腦洞，下一關才會開門。');return;}
+  cancelSpeech();index=n;render();persist();
+ });
+ modal.addEventListener('change',event=>{
+  const key=event.target.dataset.preference;
+  if(!['music','sfx','sound'].includes(key))return;
+  state[key]=event.target.checked;if(key==='sound'&&!state.sound)cancelSpeech();
+  audio.configure({music:state.music,sfx:state.sfx,volume:state.musicVolume});audio.activate();persist();
+ });
+ modal.addEventListener('input',event=>{
+  if(event.target.id!=='music-volume')return;
+  state.musicVolume=Number(event.target.value)/100;$('volume-value').textContent=Math.round(state.musicVolume*100)+'%';
+  audio.configure({volume:state.musicVolume});audio.activate();
+ });
+ modal.addEventListener('change',event=>{if(event.target.id==='music-volume')persist();});
+ modal.addEventListener('click',event=>{
+  const button=event.target.closest('[data-action]');if(!button)return;
+  switch(button.dataset.action){
+   case 'close':closeModal();break;
+   case 'next':next();break;
+   case 'album':album();break;
+   case 'card':showCard(Number(button.dataset.card),true);break;
+   case 'speak':{const level=levels[Number(button.dataset.card)];say(level.answer+'. '+level.example);break;}
+   case 'test-sfx':if(!state.sfx){toast('先開啟遊戲音效，就能試聽。');break;}audio.activate();audio.cue('correct');break;
+   case 'share':if(resultView){const epoch=modalEpoch;share.nativeShare(card,resultView).then(status=>{if(epoch!==modalEpoch||!isModalOpen())return;if(status==='shared-image')toast('已交給裝置分享工具。');else if(status==='shared-text')toast('已交給裝置分享工具；圖片可另行儲存。');else if(status!=='cancelled')toast('此環境無法開啟分享；請儲存圖片或複製文案。');});}break;
+   case 'download':toast(share.download(card)?'已啟動圖片下載。若另開圖片，請長按儲存。':'請展開分享卡，長按圖片儲存。');break;
+   case 'copy':if(resultView){const result={...resultView},epoch=modalEpoch;share.copy(result).then(ok=>{if(epoch!==modalEpoch||!isModalOpen())return;if(ok)toast('已複製戰績與連結！貼到 LINE，換朋友動腦。');else{$('manual-copy').hidden=false;$('share-copy').value=share.text(result);$('share-copy').focus();$('share-copy').select();toast('瀏覽器限制自動複製，請手動選取複製。');}});}break;
+   case 'replay':cancelSpeech();effects.reset();dialogue.reset();retiredLevels.clear();mistakesByLevel.fill(0);closeModal();state.run=core.blankRun();clock.reset();sessionActive=false;share.release(card);card=null;index=0;render();persist();break;
+  }
+ });
+ function onModalClosed(){
+  if(isModalOpen())return;modalEpoch++;syncClock();persist();
+  const active=document.activeElement;
+  // Native close is queued: do not steal focus from a new puzzle interaction.
+  if((active===document.body||modal.contains(active))&&returnFocus&&returnFocus.isConnected&&returnFocus!==input)try{returnFocus.focus({preventScroll:true});}catch(_){}
+ }
+ modal.addEventListener('close',onModalClosed);
+ function background(){
+  const paused=document.hidden||!focused;audio.setPaused(paused);
+  if(paused){cancelSpeech();clearTimeout(animationTimer);animationTimer=0;effects.reset();mascot.reset();mechanisms.reset();board.classList.add('mechanism-paused');}
+  else{board.classList.remove('mechanism-paused');if(solving&&!animationTimer){mechanisms.win();effects.confetti();mascot.win();scheduleVictoryCard();}}
+  syncClock();persist();
+ }
+ document.addEventListener('visibilitychange',background);
+ window.addEventListener('blur',()=>{focused=false;background();});window.addEventListener('focus',()=>{focused=true;background();});
+ window.addEventListener('pagehide',event=>{focused=false;background();if(!event.persisted)audio.destroy();});
+ window.addEventListener('pageshow',()=>{focused=true;background();});
+ // Only the small text timer ticks; music loops in the audio engine, never a JS PCM feeder.
+ setInterval(()=>{if(clock.running)updateTimer();},500);
+ setInterval(()=>{if(clock.running)persist();},5000);
+ render();
+ window.Kitting={get current(){return index;},get solved(){return state.solved.slice();},get persistent(){return local.persistent;},get run(){return {...state.run,solved:state.run.solved.slice(),elapsedMs:clock.elapsedMs};},get audioStatus(){return audio.status;},get mechanism(){return {ready:mechanisms.ready,stage:mechanisms.stage,hits:mechanisms.hits};},get beansBlocking(){return effects.hasBeans;},get pranks(){return {buttonAway,retiredOnce,lettersUnlocked,guard:dialogue.guard};}};
+})();

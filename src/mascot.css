@@ -1,0 +1,127 @@
+/* Editorial mascot: all selectors are scoped to the blackcat component. */
+.editorial-art>svg{
+ position:absolute;
+ width:92%;
+ left:4%;
+ height:auto;
+ max-height:270px;
+ bottom:0;
+ transform:none;
+}
+.editorial-art>svg.blackcat-svg{
+ display:block;
+ overflow:visible;
+ z-index:0;
+}
+.blackcat-svg{
+ color:#070807;
+ isolation:isolate;
+}
+.blackcat-svg .blackcat-backdrop{
+ fill:#dfe8d5;
+ stroke:#f6f3e9;
+ stroke-width:2;
+}
+.blackcat-svg .blackcat-ground{
+ fill:#f6f3e9;
+ stroke:#252722;
+ stroke-width:2;
+}
+.blackcat-svg .blackcat-lazy-pose,
+.blackcat-svg .blackcat-upright-pose{
+ transform-box:view-box;
+ transform-origin:center bottom;
+}
+.blackcat-svg .blackcat-upright-pose{display:none}
+.blackcat-svg.blackcat-celebrating .blackcat-lazy-pose{display:none}
+.blackcat-svg.blackcat-celebrating .blackcat-upright-pose{display:inline;animation:blackcat-dance .46s ease-in-out infinite alternate}
+.blackcat-svg.blackcat-celebrating .blackcat-paw-raised{
+ transform-box:fill-box;
+ transform-origin:50% 85%;
+ animation:blackcat-paw-wave .24s ease-in-out infinite alternate;
+}
+.blackcat-svg.blackcat-celebrating .blackcat-paw-left{animation-delay:-.12s}
+.blackcat-svg.blackcat-flopping .blackcat-lazy-pose{animation:blackcat-flop .15s ease-out both}
+.blackcat-svg .blackcat-tail{
+ transform-box:fill-box;
+ transform-origin:15% 55%;
+ animation:blackcat-tail-flick 7.5s ease-in-out 2.5s infinite;
+}
+.blackcat-svg .blackcat-star{
+ transform-box:fill-box;
+ transform-origin:center;
+ animation:blackcat-star-twinkle 4.8s ease-in-out 1.5s infinite;
+}
+.blackcat-svg .blackcat-confetti{
+ opacity:0;
+ pointer-events:none;
+}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti{opacity:1}
+.blackcat-svg .blackcat-confetti .blackcat-confetti-piece{
+ opacity:0;
+ transform-box:fill-box;
+ transform-origin:center;
+}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece{
+ animation:blackcat-confetti-pop 1.15s cubic-bezier(.18,.75,.25,1) both;
+}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece:nth-child(1){--blackcat-dx:-24px;--blackcat-dy:-29px;animation-delay:0ms}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece:nth-child(2){--blackcat-dx:-16px;--blackcat-dy:-47px;animation-delay:35ms}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece:nth-child(3){--blackcat-dx:-9px;--blackcat-dy:-33px;animation-delay:70ms}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece:nth-child(4){--blackcat-dx:0px;--blackcat-dy:-54px;animation-delay:105ms}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece:nth-child(5){--blackcat-dx:10px;--blackcat-dy:-63px;animation-delay:140ms}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece:nth-child(6){--blackcat-dx:18px;--blackcat-dy:-44px;animation-delay:175ms}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece:nth-child(7){--blackcat-dx:28px;--blackcat-dy:-31px;animation-delay:210ms}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece:nth-child(8){--blackcat-dx:38px;--blackcat-dy:-51px;animation-delay:245ms}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece:nth-child(9){--blackcat-dx:42px;--blackcat-dy:-24px;animation-delay:280ms}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece:nth-child(10){--blackcat-dx:-39px;--blackcat-dy:-21px;animation-delay:315ms}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece:nth-child(11){--blackcat-dx:23px;--blackcat-dy:-14px;animation-delay:350ms}
+.blackcat-svg.blackcat-celebrating .blackcat-confetti-piece:nth-child(12){--blackcat-dx:-31px;--blackcat-dy:-11px;animation-delay:385ms}
+.blackcat-svg.blackcat-poked .blackcat-star{animation:blackcat-star-nod .32s ease}
+.blackcat-svg.blackcat-paused *{animation-play-state:paused!important}
+
+@keyframes blackcat-tail-flick{
+ 0%,88%,100%{transform:rotate(0)}
+ 91%{transform:rotate(8deg)}
+ 95%{transform:rotate(-7deg)}
+}
+@keyframes blackcat-star-twinkle{
+ 0%,72%,100%{opacity:1;transform:scale(1) rotate(0)}
+ 78%{opacity:.6;transform:scale(.8) rotate(8deg)}
+ 84%{opacity:1;transform:scale(1.08) rotate(-5deg)}
+}
+@keyframes blackcat-star-nod{
+ 50%{transform:rotate(-8deg) scale(.9)}
+}
+@keyframes blackcat-dance{
+ 0%{transform:translateY(0) rotate(-2deg)}
+ 100%{transform:translateY(-5px) rotate(2deg)}
+}
+@keyframes blackcat-paw-wave{
+ 0%{transform:rotate(-7deg) translateY(1px)}
+ 100%{transform:rotate(9deg) translateY(-2px)}
+}
+@keyframes blackcat-flop{
+ 0%{transform:translateY(-7px) rotate(4deg)}
+ 55%{transform:translateY(2px) rotate(-3deg)}
+ 100%{transform:none}
+}
+@keyframes blackcat-confetti-pop{
+ 0%{opacity:0;transform:translate(0,0) rotate(0) scale(.35)}
+ 18%{opacity:1}
+ 72%{opacity:1}
+ 100%{opacity:0;transform:translate(var(--blackcat-dx),var(--blackcat-dy)) rotate(145deg) scale(1)}
+}
+
+@media(max-width:700px){
+ .editorial-art>svg.blackcat-svg{max-height:230px}
+}
+@media(prefers-reduced-motion:reduce){
+ .blackcat-svg .blackcat-tail,
+ .blackcat-svg .blackcat-star,
+ .blackcat-svg .blackcat-confetti-piece,
+ .blackcat-svg.blackcat-celebrating .blackcat-upright-pose,
+ .blackcat-svg.blackcat-celebrating .blackcat-paw-raised,
+ .blackcat-svg.blackcat-flopping .blackcat-lazy-pose{animation:none!important}
+ .blackcat-svg.blackcat-celebrating .blackcat-confetti-piece{opacity:.9;transform:none}
+}

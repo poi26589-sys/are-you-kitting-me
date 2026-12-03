@@ -1,0 +1,22 @@
+{
+  "name": "kittinglite",
+  "entry": "./public/index.html",
+  "sourceTemplate": "./src/index.html",
+  "build": {
+    "command": "node tools/build.mjs",
+    "outputDirectory": "public"
+  },
+  "development": {
+    "command": "node tools/server.mjs",
+    "defaultPort": 3000,
+    "portEnvironmentVariable": "PORT"
+  },
+  "features": {
+    "database": false,
+    "backendApi": false,
+    "login": false,
+    "requiredApiKeys": false,
+    "runtimeNpmDependencies": false
+  },
+  "logo": "./assets/logo.svg"
+}

@@ -1,0 +1,30 @@
+{
+  "project": "Are You KITTING Me?",
+  "exportDate": "2026-12-03",
+  "sourceCommit": "1a0f8e3ea0ae7f1c24ffad616b0416a74b27dff5",
+  "confirmedLiveCommit": "1a0f8e3ea0ae7f1c24ffad616b0416a74b27dff5",
+  "confirmedLivePublishedAtUtc": "2026-12-02T17:44:44.390394805Z",
+  "sourceMatchesLiveVersion": true,
+  "changesInExportOnly": [
+    "Replace fixed share domain with relative entry and runtime current-location resolution",
+    "Avoid passing a file URL to the native sharing API",
+    "Replace share-card fixed-domain footer with brand text",
+    "Include branding SVG locally and use a relative metadata reference",
+    "Copy and serve the local branding SVG during builds",
+    "Add local README, configuration, asset inventory and portability regression checks",
+    "Adapt share tests to portable URL behavior",
+    "Use ./index.html homepage link and support its local HTTP alias"
+  ],
+  "excluded": [
+    "node_modules",
+    ".git",
+    "checks",
+    "__pycache__",
+    "cache",
+    "credentials",
+    ".env secrets",
+    "player browser data"
+  ],
+  "productionModified": false,
+  "requiredRuntimeNetworkAssets": []
+}

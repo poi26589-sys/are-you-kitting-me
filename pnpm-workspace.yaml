@@ -1,0 +1,4 @@
+packages:
+  - '.'
+# The DOM test library and its dependencies require no build/install scripts.
+allowBuilds: {}

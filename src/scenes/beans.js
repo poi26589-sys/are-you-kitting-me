@@ -1,0 +1,42 @@
+(function(root){
+ const ink='#252722',paper='#f6f3e9',yellow='#f9c94e',orange='#ed764a',mint='#9fbea0';
+ const line=`stroke="${ink}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"`;
+ const tx=(x,y,value,size=16,extra='')=>`<text x="${x}" y="${y}" font-size="${size}" fill="${ink}" stroke="none" ${extra}>${value}</text>`;
+ const frame=(label,body)=>`<svg class="scene mech-beans" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="${label}"><g ${line}><rect width="480" height="350" fill="${paper}" stroke="none"/><path d="M0 258h480v92H0Z" fill="${mint}" opacity=".2" stroke="none"/><ellipse cx="240" cy="302" rx="202" ry="13" fill="${mint}" opacity=".34" stroke="none"/>${body}<path d="m30 70 8-8m-1 16h13M440 275l7-8m-1 16h12" fill="none" stroke-width="2.4"/></g></svg>`;
+ const face=(x,y)=>`<ellipse cx="${x-10}" cy="${y}" rx="2.5" ry="4" fill="${ink}" stroke="none"/><ellipse cx="${x+10}" cy="${y}" rx="2.5" ry="4" fill="${ink}" stroke="none"/><path d="M${x-9} ${y+12}q9 10 18 0" fill="none"/>`;
+ const closedCan=()=>`<g class="beans-can-shell" transform="translate(240 177) rotate(-4)"><path d="M-90-78h180v151q-90 28-180 0Z" fill="${mint}"/><ellipse cy="-78" rx="90" ry="23" fill="${paper}"/><ellipse cy="-78" rx="70" ry="13" fill="${mint}"/><path d="M-72-56h144v95H-72Z" fill="${paper}"/><path d="M-65-57h130M-68 41h136" fill="none" stroke="${orange}"/><rect x="-48" y="-22" width="96" height="42" rx="4" fill="${yellow}"/><path d="M-38-13h76M-38 7h76" fill="none" stroke-width="2.4"/>${tx(0,-1,'CLASSIFIED',14,'text-anchor="middle" font-weight="900"')}<path d="M-63-69h126M-58-88h116" fill="none" stroke="${orange}"/><rect x="-12" y="-91" width="24" height="23" rx="4" fill="${orange}"/><path d="M-6-91v-8q0-11 6-11t6 11v8" fill="none"/><circle cy="-79" r="3.5" fill="${ink}" stroke="none"/>${tx(0,62,'ARCHIVE 07',10,'text-anchor="middle" font-weight="900"')}</g>`;
+ const looseCan=()=>`<g class="beans-can-shell" transform="translate(205 188) rotate(-3)"><path d="M-78-75h156v139q-78 26-156 0Z" fill="${mint}"/><ellipse cy="-75" rx="78" ry="20" fill="${paper}"/><path d="M-63-53h126v78H-63Z" fill="${paper}"/><path d="M-61-54h122M-62 27h124" fill="none" stroke="${orange}"/><rect x="-43" y="-22" width="86" height="39" rx="4" fill="${yellow}"/>${tx(0,2,'CLASSIFIED',12,'text-anchor="middle" font-weight="900"')}<path d="M-50-68h100" fill="none" stroke="${orange}"/>${tx(0,52,'ARCHIVE 07',9,'text-anchor="middle" font-weight="900"')}</g>`;
+ const stageShake=frame('封存中的最高機密罐，請搖動封條',`<path d="M42 245h396" fill="none" stroke="${mint}" stroke-width="5"/><g data-mech="can" tabindex="0" role="button" aria-label="搖動機密罐"><title>搖動機密罐，讓封條鬆開</title>${closedCan()}</g><g transform="translate(84 105) rotate(-8)"><path d="M-38 0q38-22 76 0" fill="none" stroke="${orange}"/><path d="M-22-7 0-21 22-7" fill="none"/>${tx(0,24,'封印中',15,'text-anchor="middle" font-weight="900"')}</g>${tx(240,322,'左右搖三次，或連點三下。',14,'text-anchor="middle" font-weight="900"')}`);
+ const stageDrag=frame('機密罐已鬆蓋，請把罐蓋拖到右側放置區',`${looseCan()}<g data-mech="lid" tabindex="0" role="button" aria-label="拖走鬆開的罐蓋"><title>按住罐蓋，拖到右側放置區</title><g transform="translate(205 113) rotate(-5)"><path d="M-82-9h164v26q-82 20-164 0Z" fill="${mint}"/><ellipse cy="-9" rx="82" ry="20" fill="${paper}"/><ellipse cy="-9" rx="62" ry="11" fill="${mint}"/><path d="M-45-11h90" fill="none" stroke="${orange}"/><path d="M-10-20v-11q0-8 10-8t10 8v11" fill="none"/><circle cy="-21" r="3.5" fill="${ink}" stroke="none"/></g></g><g data-drop="off" aria-label="罐蓋放置區"><title>把罐蓋放這裡</title><rect x="355" y="123" width="103" height="111" rx="16" fill="${yellow}" opacity=".25" stroke="${orange}" stroke-dasharray="8 8"/><path d="M374 178h54m-19-19 19 19-19 19" fill="none" stroke="${orange}"/>${tx(406,215,'放這裡',15,'text-anchor="middle" font-weight="900"')}</g>${tx(205,321,'拖走蓋子，秘密才有出口。',14,'text-anchor="middle" font-weight="900"')}`);
+ const winBean=(x,y,color,scale,cls)=>`<g class="beans-win-bean ${cls||''}" transform="translate(${x} ${y}) scale(${scale})"><path d="M0-38q-29-20-48 8-17 26 4 52 24 29 51 5 25-23 8-47 11-14-15-18Z" fill="${color}"/>${face(0,-4)}<path d="M-17-30q9-15 23-12" fill="none" stroke="${paper}" stroke-width="2.4"/></g>`;
+ const winSvg=`<svg class="scene scene-win-beans" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="豆子召開爆料記者會"><g ${line}><rect width="480" height="350" fill="${paper}" stroke="none"/><path d="M0 0h480v80H0Z" fill="${mint}" opacity=".28" stroke="none"/><path d="M0 284h480v66H0Z" fill="${mint}" opacity=".42" stroke="none"/><rect x="37" y="25" width="406" height="58" rx="12" fill="${yellow}"/><path d="M57 83h366" fill="none" stroke="${orange}"/><text x="240" y="63" font-size="27" fill="${ink}" stroke="none" text-anchor="middle" font-weight="900">重大新聞！</text>${winBean(151,184,orange,.72,'bean-left')}${winBean(240,159,mint,.9,'bean-center')}${winBean(329,184,yellow,.72,'bean-right')}<g class="beans-win-banner"><path d="M116 113q124-24 248 0l-8 27q-120-21-232 0Z" fill="${paper}"/><text x="240" y="128" font-size="14" fill="${ink}" stroke="none" text-anchor="middle" font-weight="900">保密？不存在的。</text></g><g class="beans-win-podium"><rect x="73" y="238" width="334" height="65" rx="13" fill="${mint}"/><path d="M61 238h358l-17-18H78Z" fill="${orange}"/><path d="M105 259h270M105 279h270" fill="none" stroke="${paper}"/><text x="240" y="294" font-size="16" fill="${ink}" stroke="none" text-anchor="middle" font-weight="900">豆子新聞會</text></g><g class="beans-win-mic" transform="translate(240 218)"><path d="M0 0v-38" fill="none"/><rect x="-11" y="-60" width="22" height="29" rx="11" fill="${paper}"/><path d="M-20-31q0 20 20 20t20-20M0-11v13m-14 0h28" fill="none"/></g><g class="beans-win-flash"><path d="M31 277h27v20H31Z" fill="${ink}"/><path d="m26 272 4-15m13 15v-18m13 18 8-14" fill="none" stroke="${yellow}"/><path d="M423 277h27v20H423Z" fill="${ink}"/><path d="m418 272 4-15m13 15v-18m13 18 8-14" fill="none" stroke="${yellow}"/></g><g class="beans-win-paper"><path d="M22 218h55l-9 56H13Z" fill="${paper}"/><path d="M404 218h55l9 56h-55Z" fill="${paper}"/><path d="M30 233h31m-34 12h31m350-12h31m-34 12h31" fill="none" stroke="${orange}" stroke-width="2.4"/>${tx(50,264,'BREAKING',11,'text-anchor="middle" font-weight="900" transform="rotate(-8 50 264)"')}${tx(432,264,'喀喀',13,'text-anchor="middle" font-weight="900" transform="rotate(8 432 264)"')}</g></g></svg>`;
+ const css=`
+.scene-win-beans .beans-win-bean{transform-box:fill-box;transform-origin:center bottom;animation:mech-beans-bounce 2s cubic-bezier(.2,.75,.25,1) both}
+.scene-win-beans .bean-left{animation-delay:.08s}.scene-win-beans .bean-right{animation-delay:.18s}
+.scene-win-beans .beans-win-banner{transform-origin:240px 128px;animation:mech-beans-banner 2s ease-out both}
+.scene-win-beans .beans-win-mic{transform-origin:240px 218px;animation:mech-beans-mic 2s ease-in-out both}
+.scene-win-beans .beans-win-flash{animation:mech-beans-flash 2s steps(2,end) both}
+.scene-win-beans .beans-win-paper{animation:mech-beans-paper 2s ease-out both}
+@keyframes mech-beans-bounce{0%{transform:translateY(18px) scale(.88)}45%{transform:translateY(-6px) scale(1.03)}75%,100%{transform:translateY(0) scale(1)}}
+@keyframes mech-beans-banner{0%{opacity:0;transform:rotate(-4deg) scale(.8)}55%,100%{opacity:1;transform:rotate(0) scale(1)}}
+@keyframes mech-beans-mic{0%,100%{transform:translate(240px 218px) rotate(0)}45%{transform:translate(240px 218px) rotate(-5deg)}75%{transform:translate(240px 218px) rotate(5deg)}}
+@keyframes mech-beans-flash{0%,35%,70%,100%{opacity:1}36%,71%{opacity:.18}}
+@keyframes mech-beans-paper{0%{transform:translateY(16px) rotate(-2deg);opacity:0}100%{transform:translateY(0) rotate(0);opacity:1}}
+@media (prefers-reduced-motion:reduce){.mech-beans .beans-can-shell,.scene-win-beans .beans-win-bean,.scene-win-beans .beans-win-banner,.scene-win-beans .beans-win-mic,.scene-win-beans .beans-win-flash,.scene-win-beans .beans-win-paper{animation:none;transition:none}}
+`;
+ root.KittingSceneDefs=root.KittingSceneDefs||[];
+ root.KittingSceneDefs[2]={
+  id:'beans',
+  title:'保密罐頭今日宣布：什麼都沒有',
+  note:'先搖鬆封條，再把蓋子拖走；右側有個很可疑的放置區。',
+  stages:[
+   {mode:'shake',target:'can',count:3,instruction:'左右搖動機密罐三次；也可以連點三下，讓封條鬆開。',cue:'crack',svg:stageShake},
+   {mode:'drag',target:'lid',count:1,instruction:'按住鬆開的罐蓋，拖到右側「放這裡」圓框。',cue:'clang',drop:'off',svg:stageDrag}
+  ],
+  revealMessage:'原來秘密沒有鎖好，現在全場都知道了！',
+  revealCue:'spill',
+  spillOnReveal:true,
+  winSvg,
+  css
+ };
+})(window);

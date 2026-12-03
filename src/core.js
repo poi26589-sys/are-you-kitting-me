@@ -1,0 +1,80 @@
+(function(root){
+ 'use strict';
+ const KEY='kitting-lite-v1';
+ function normalize(value){
+  return String(value).normalize('NFKC').toLowerCase().replace(/[’'`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
+ }
+ function accepts(level,value){
+  const answer=normalize(value);
+  if(!answer)return false;
+  if([level.answer,...level.aliases].some(x=>normalize(x)===answer))return true;
+  const inflections={beans:['spills the beans'],bullet:['bites the bullet'],turkey:['goes cold turkey','quitting cold turkey'],bush:['beats around the bush','beats about the bush'],tree:['barks up the wrong tree']};
+  if((inflections[level.id]||[]).includes(answer))return true;
+  if(level.id==='cost'&&/^costs? (me|you|him|her|us|them) an arm and a leg$/.test(answer))return true;
+  // Possessive is an open slot, not a different idiom (e.g. Maya's thunder).
+  return level.id==='thunder' && /^(steal|steals|stealing|stole) (someones|somebodys|my|your|his|her|their|our|[a-z]+s) thunder$/.test(answer);
+ }
+ const MAX_MS=100*60*60*1000-1;
+ const bounded=(n,max)=>Number.isFinite(n)?Math.max(0,Math.min(max,Math.floor(n))):0;
+ function blankRun(){return {elapsedMs:0,attempts:0,mistakes:0,solved:[],started:false,finished:false};}
+ function cleanRun(value){
+  const run=blankRun();if(!value||typeof value!=='object')return run;
+  run.solved=Array.isArray(value.solved)?[...new Set(value.solved.filter(n=>Number.isInteger(n)&&n>=0&&n<10))].sort((a,b)=>a-b):[];
+  run.elapsedMs=bounded(value.elapsedMs,MAX_MS);
+  run.attempts=Math.max(run.solved.length,bounded(value.attempts,99999));
+  run.mistakes=Math.min(run.attempts-run.solved.length,bounded(value.mistakes,99999));
+  run.started=value.started===true||run.attempts>0||run.elapsedMs>0;
+  run.finished=value.finished===true&&run.started&&run.solved.length>0;
+  return run;
+ }
+ function validResult(r){
+  return !!r&&typeof r==='object'&&Number.isInteger(r.elapsedMs)&&r.elapsedMs>=0&&r.elapsedMs<=MAX_MS&&Number.isInteger(r.solved)&&r.solved>=0&&r.solved<=10&&Number.isInteger(r.attempts)&&r.attempts>=r.solved&&r.attempts<=99999&&Number.isInteger(r.mistakes)&&r.mistakes>=0&&r.mistakes<=r.attempts-r.solved&&r.complete===(r.solved===10);
+ }
+ function blank(){return {version:2,current:0,solved:[],attempts:0,sound:true,sfx:true,music:true,musicVolume:.35,run:blankRun(),bestMs:null,bestResult:null,lastResult:null};}
+ function clean(value){
+  const next=blank();
+  if(!value||typeof value!=='object'||Array.isArray(value))return next;
+  if(Array.isArray(value.solved)){
+   const solved=new Set(value.solved.filter(n=>Number.isInteger(n)&&n>=0&&n<10));
+   for(let n=0;n<10&&solved.has(n);n++)next.solved.push(n);
+  }
+  if(Number.isInteger(value.current))next.current=Math.max(0,Math.min(9,next.solved.length,value.current));
+  if(Number.isInteger(value.attempts))next.attempts=Math.max(0,Math.min(99999,value.attempts));
+  if(typeof value.sound==='boolean')next.sound=value.sound;
+  // A v1 speech mute also defaults newly introduced channels to muted.
+  next.sfx=typeof value.sfx==='boolean'?value.sfx:next.sound;
+  next.music=typeof value.music==='boolean'?value.music:next.sound;
+  if(typeof value.musicVolume==='number'&&Number.isFinite(value.musicVolume))next.musicVolume=Math.max(0,Math.min(1,value.musicVolume));
+  next.run=cleanRun(value.run);
+  if(validResult(value.bestResult)&&value.bestResult.complete&&value.bestMs===value.bestResult.elapsedMs&&next.solved.length===10){
+   const r=value.bestResult;next.bestMs=r.elapsedMs;next.bestResult={elapsedMs:r.elapsedMs,attempts:r.attempts,mistakes:r.mistakes,solved:r.solved,complete:true};
+  }
+  if(validResult(value.lastResult)){
+   const r=value.lastResult;next.lastResult={elapsedMs:r.elapsedMs,attempts:r.attempts,mistakes:r.mistakes,solved:r.solved,complete:r.complete};
+  }
+  return next;
+ }
+ function validStored(value){
+  if(!value||typeof value!=='object'||Array.isArray(value)||![1,2].includes(value.version))return false;
+  if(!Number.isInteger(value.current)||value.current<0||value.current>9||!Array.isArray(value.solved))return false;
+  if(!Number.isInteger(value.attempts)||value.attempts<0||value.attempts>99999||typeof value.sound!=='boolean')return false;
+  const safe=clean(value);
+  if(safe.current!==value.current||safe.solved.length!==value.solved.length||!safe.solved.every((n,i)=>n===value.solved[i]))return false;
+  if(value.version===1)return true;
+  if(typeof value.sfx!=='boolean'||typeof value.music!=='boolean'||typeof value.musicVolume!=='number'||value.musicVolume<0||value.musicVolume>1||!Number.isFinite(value.musicVolume))return false;
+  if(!value.run||Object.keys(safe.run).some(k=>JSON.stringify(safe.run[k])!==JSON.stringify(value.run[k])))return false;
+  if(!safe.run.solved.every(n=>safe.solved.includes(n)))return false;
+  if(value.bestMs!==safe.bestMs||(value.bestMs===null?value.bestResult!==null:!validResult(value.bestResult)||!value.bestResult.complete))return false;
+  return value.lastResult===null||(validResult(value.lastResult)&&value.lastResult.solved<=safe.solved.length);
+ }
+ function store(storage){
+  let state=blank(),persistent=true,memoryOnly=false;
+  try{const raw=storage.getItem(KEY);if(raw){const parsed=JSON.parse(raw);if(!validStored(parsed)){persistent=false;memoryOnly=true;}else state=clean(parsed);}}catch(_){persistent=false;memoryOnly=true;}
+  return {
+   get state(){return state;},get persistent(){return persistent;},
+   save(next){state=clean(next);if(memoryOnly)return state;try{storage.setItem(KEY,JSON.stringify(state));persistent=true;}catch(_){persistent=false;}return state;}
+  };
+ }
+ const api={normalize,accepts,clean,validStored,store,blank,blankRun,MAX_MS,KEY};
+ if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.KittingCore=api;
+})(typeof window==='undefined'?globalThis:window);

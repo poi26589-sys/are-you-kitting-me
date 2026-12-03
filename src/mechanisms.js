@@ -1,0 +1,141 @@
+/* Pointer-driven stage machines. No engine, content API or global touch lock. */
+(function(root){
+ 'use strict';
+ function create(options){
+  const {host,board,onInteract,onCue,onBubble,onReveal}=options;
+  const defs=root.KittingSceneDefs||[];
+  let index=0,stageIndex=0,hits=0,ready=false,winning=false,gesture=null,suppressClickUntil=0;
+  let helper=null,status=null,destroyed=false;
+  const timers=new Set();
+  const later=(fn,ms)=>{const id=setTimeout(()=>{timers.delete(id);if(!destroyed)fn();},ms);timers.add(id);return id;};
+  const call=(fn,...args)=>{if(typeof fn==='function')fn(...args);};
+  function definition(){return defs[index];}
+  function stage(){return definition()?.stages[stageIndex];}
+  function ensureChrome(){
+   if(!status){status=document.createElement('div');status.className='mechanism-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');board.after(status);}
+   if(!helper){helper=document.createElement('button');helper.type='button';helper.className='mechanism-helper';helper.addEventListener('click',assist);status.after(helper);}
+  }
+  function draw(){
+   const def=definition();ensureChrome();
+   board.dataset.mechanism=def?.id||'';board.classList.toggle('mechanism-ready',ready);
+   if(ready){
+    host.innerHTML=root.KittingArt.scene(index);
+    status.textContent='機關拆開了。現在，把荒謬翻成英文。';helper.hidden=true;return;
+   }
+   const step=stage();
+   if(!step){ready=true;draw();return;}
+   host.innerHTML=step.svg;
+   board.dataset.stage=String(stageIndex);board.dataset.hits=String(hits);
+   for(const target of host.querySelectorAll('[data-mech]')){
+    if(typeof target.getBBox!=='function')continue;
+    try{const box=target.getBBox(),hit=document.createElementNS('http://www.w3.org/2000/svg','rect');
+     for(const [key,value] of Object.entries({x:box.x,y:box.y,width:Math.max(1,box.width),height:Math.max(1,box.height),fill:'transparent',stroke:'none','pointer-events':'all','aria-hidden':'true'}))hit.setAttribute(key,String(value));
+     target.insertBefore(hit,target.firstChild);
+    }catch(_){}
+   }
+   const svg=host.querySelector('svg');if(svg)svg.classList.add('mech-hit-'+Math.min(hits,3));
+   status.textContent='機關 '+(stageIndex+1)+' / '+def.stages.length+' · '+step.instruction+(step.count>1?' ['+hits+'/'+step.count+']':'');
+   helper.hidden=false;
+   helper.textContent=step.mode==='tap'?'敲一下／Enter 也可以':step.mode==='shake'?'不方便搖？點這裡連敲':'不方便拖？點這裡完成組合';
+  }
+  function releaseGesture(){
+   if(gesture){try{gesture.target.releasePointerCapture(gesture.id);}catch(_){}gesture.target.style.transform='';gesture=null;}
+   board.classList.remove('mechanism-dragging');
+  }
+  function reset(){
+   releaseGesture();for(const id of timers)clearTimeout(id);timers.clear();
+   suppressClickUntil=0;winning=false;board.classList.remove('mechanism-reveal','mechanism-winning','mechanism-dragging');
+  }
+  function mount(n,{revealed=false}={}){reset();index=n;stageIndex=0;hits=0;ready=revealed;draw();}
+  function reveal(){
+   if(ready||winning)return;
+   ready=true;releaseGesture();draw();board.classList.add('mechanism-reveal');
+   call(onCue,definition()?.revealCue||'clang');
+   call(onBubble,definition()?.revealMessage||'原來，線索一直在裡面。');
+   call(onReveal,definition());later(()=>board.classList.remove('mechanism-reveal'),1000);
+  }
+  function advance(){
+   if(ready||winning)return;
+   const step=stage();call(onInteract);call(onCue,step.mode==='tap'&&hits+1<(step.count||1)?'crack':step.cue||'tap');hits++;
+   const svg=host.querySelector('svg');
+   if(svg){for(let n=0;n<4;n++)svg.classList.remove('mech-hit-'+n);svg.classList.add('mech-hit-'+Math.min(hits,3));}
+   board.dataset.hits=String(hits);
+   if(hits<Math.max(1,step.count||1)){
+    status.textContent='機關 '+(stageIndex+1)+' / '+definition().stages.length+' · '+step.instruction+' ['+hits+'/'+step.count+']';
+    board.classList.remove('mechanism-bump');void board.offsetWidth;board.classList.add('mechanism-bump');return;
+   }
+   stageIndex++;hits=0;
+   if(stageIndex>=definition().stages.length)reveal();
+   else{
+    draw();board.classList.remove('mechanism-bump');void board.offsetWidth;board.classList.add('mechanism-bump');
+    call(onBubble,stage().instruction);
+   }
+  }
+  function assist(){
+   if(ready||winning)return;const step=stage();
+   if(step.mode==='drag')hits=Math.max(0,(step.count||1)-1);
+   advance();
+  }
+  function click(event){
+   if(ready||winning||Date.now()<suppressClickUntil)return;
+   const decoy=event.target.closest('[data-decoy]');
+   if(decoy){call(onInteract);call(onCue,'pop');call(onBubble,decoy.getAttribute('aria-label')||'這個看起來很重要，但它只是來上班的。');return;}
+   const target=event.target.closest('[data-mech]');
+   if(!target||target.dataset.mech!==stage()?.target)return;
+   if(stage().mode==='drag'){call(onInteract);call(onBubble,'拖到圖上的目標位置；也可以按下方組合按鈕。');return;}
+   advance();
+  }
+  function key(event){
+   if(ready||winning||!['Enter',' '].includes(event.key))return;
+   const target=event.target.closest('[data-mech]');
+   if(!target||target.dataset.mech!==stage()?.target)return;
+   event.preventDefault();assist();
+  }
+  function down(event){
+   if(ready||winning||event.button>0||gesture||event.isPrimary===false)return;
+   const step=stage(),target=event.target.closest('[data-mech]');
+   if(!target||target.dataset.mech!==step?.target||step.mode==='tap')return;
+   call(onInteract);
+   gesture={target,id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,direction:0,reversals:0,travel:0,moved:false};
+   try{target.setPointerCapture(event.pointerId);}catch(_){}
+   board.classList.add('mechanism-dragging');
+  }
+  function move(event){
+   if(!gesture||gesture.id!==event.pointerId)return;
+   const g=gesture,dx=event.clientX-g.x,dy=event.clientY-g.y,delta=event.clientX-g.lastX;
+   if(Math.abs(dx)+Math.abs(dy)>8)g.moved=true;
+   g.lastX=event.clientX;g.travel+=Math.abs(delta);
+   if(Math.abs(delta)>5){const dir=Math.sign(delta);if(g.direction&&dir!==g.direction)g.reversals++;g.direction=dir;}
+   const svg=host.querySelector('svg'),rect=svg?.getBoundingClientRect();
+   const scale=rect?.width?480/rect.width:1;
+   g.target.style.transform='translate('+Math.max(-200,Math.min(200,dx*scale))+'px,'+Math.max(-150,Math.min(150,dy*scale))+'px)';
+   if(stage()?.mode==='shake'&&g.reversals>=2&&g.travel>70){
+    g.reversals=0;g.travel=0;suppressClickUntil=Date.now()+350;
+    const before=stageIndex;advance();
+    if(stageIndex!==before||ready)releaseGesture();
+   }
+  }
+  function end(event){
+   if(!gesture||gesture.id!==event.pointerId)return;
+   const g=gesture,step=stage(),moved=g.moved;
+   if(step?.mode==='drag'&&moved){
+    const drop=host.querySelector('[data-drop="'+step.drop+'"]'),rect=drop?.getBoundingClientRect();
+    const inside=rect&&event.clientX>=rect.left-12&&event.clientX<=rect.right+12&&event.clientY>=rect.top-12&&event.clientY<=rect.bottom+12;
+    releaseGesture();suppressClickUntil=Date.now()+350;
+    if(inside)advance();else{call(onCue,'pop');call(onBubble,'差一點。把它拖到虛線／標記的目標裡。');}
+   }else{releaseGesture();if(moved)suppressClickUntil=Date.now()+350;}
+  }
+  function cancelled(){releaseGesture();suppressClickUntil=Date.now()+350;}
+  function win(){
+   reset();ready=true;winning=true;
+   ensureChrome();helper.hidden=true;status.textContent='BINGO! 現在請欣賞兩秒鐘的胡鬧。';
+   host.innerHTML=definition()?.winSvg||root.KittingArt.scene(index);
+   board.classList.add('mechanism-winning','mechanism-ready');
+  }
+  const listeners=[['click',click],['keydown',key],['pointerdown',down],['pointermove',move],['pointerup',end],['pointercancel',cancelled]];
+  for(const [name,fn] of listeners)host.addEventListener(name,fn);
+  function destroy(){reset();destroyed=true;for(const [name,fn] of listeners)host.removeEventListener(name,fn);helper?.remove();status?.remove();}
+  return {mount,reveal,win,reset,destroy,get ready(){return ready;},get stage(){return stageIndex;},get hits(){return hits;},get definition(){return definition();}};
+ }
+ root.KittingMechanisms={create};
+})(window);

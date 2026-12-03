@@ -1,0 +1,163 @@
+// Non-browser DOM integration. linkedom is a locked development-only dependency.
+// pnpm install --frozen-lockfile
+// npm run check:integration
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {parseHTML}=require('linkedom');
+let checks=0;function check(v,label){assert.ok(v,label);checks++;}
+function setup(saved=null,{denied=false,nativeDialog=true}={}){
+ const {document,Event,HTMLElement}=parseHTML(fs.readFileSync('src/index.html','utf8'));
+ const map=new Map(saved?[['kitting-lite-v1',JSON.stringify(saved)]]:[]),timers=new Map(),events=new Map(),intervals=[];
+ let now=0,id=0,active=document.body,spoken=0,audioCreated=0,activations=0;
+ Object.defineProperty(document,'activeElement',{get:()=>active,configurable:true});
+ HTMLElement.prototype.focus=function(){active=this;this.dispatchEvent(new Event('focus'));};
+ HTMLElement.prototype.blur=function(){if(active===this)active=document.body;};
+ HTMLElement.prototype.scrollIntoView=function(){};
+ HTMLElement.prototype.select=function(){};
+ const modal=document.getElementById('modal');
+ if(nativeDialog){
+  Object.defineProperty(modal,'open',{get(){return this.hasAttribute('open')}});
+  modal.showModal=function(){this.setAttribute('open','')};modal.close=function(){this.removeAttribute('open');ctx.setTimeout(()=>this.dispatchEvent(new Event('close')),0)};
+ }
+ const audio={activate(){activations++;},configure(){},cue(){},duck(){},setPaused(){},destroy(){},status:'ready'};
+ const speechLines=[],effectCalls={confetti:0,spit:0,cat:0,mascotWin:0},effects={hasBeans:false,confetti(){effectCalls.confetti++;},spill(){this.hasBeans=true;},clearBeans(){this.hasBeans=false;},spit(){effectCalls.spit++;document.getElementById('answer').value='';},cat(){effectCalls.cat++;},reset(){this.hasBeans=false;}};
+ const ctx={document,Event,console,performance:{now:()=>now},setTimeout(fn,ms){const n=++id;timers.set(n,{fn,ms});return n;},clearTimeout(n){timers.delete(n)},setInterval(fn){intervals.push(fn)},
+  addEventListener(type,fn){if(!events.has(type))events.set(type,[]);events.get(type).push(fn)},
+  KittingAudio:{create(){audioCreated++;return audio;}},
+  KittingMascot:{create(){return {win(){effectCalls.mascotWin++;},reset(){},poke(){effectCalls.cat++;}};}},
+  KittingEffects:{create(){return effects;}},KittingSceneDefs:Array.from({length:10},()=>({})),
+  KittingMechanisms:{create(){return {mount(){},reset(){},win(){},ready:false,stage:0,hits:0};}},
+  KittingShare:{release(){},prepare:()=>Promise.resolve({url:'blob:test',blob:{},filename:'score.png'}),nativeShare:()=>Promise.resolve('cancelled'),copy:()=>Promise.resolve(false),download:()=>true,text:()=> 'test-score'},
+  SpeechSynthesisUtterance:class{constructor(text){this.text=text}},speechSynthesis:{cancel(){},getVoices:()=>[],speak(line){spoken++;speechLines.push({text:line.text,lang:line.lang,rate:line.rate,pitch:line.pitch});if(line.onstart)line.onstart();if(line.onend)line.onend();}},
+  localStorage:{getItem(k){if(denied)throw Error('denied');return map.get(k)||null},setItem(k,v){if(denied)throw Error('denied');map.set(k,v)}}};
+ if(denied)Object.defineProperty(ctx,'speechSynthesis',{get(){throw Error('denied')}});
+ ctx.window=ctx;vm.createContext(ctx);
+ for(const source of ['levels.js','core.js','art.js','run.js','dialogue.js','app.js'])vm.runInContext(fs.readFileSync('src/'+source,'utf8'),ctx,{filename:source});
+ const $=x=>document.getElementById(x);
+ const fire=(element,type)=>element.dispatchEvent(new Event(type,{bubbles:true,cancelable:true}));
+ const click=selector=>{const el=document.querySelector(selector);assert.ok(el,'exists '+selector);fire(el,'click')};
+ const flush=ms=>{for(const [n,t]of [...timers])if(t.ms===ms){timers.delete(n);t.fn();}};
+ const submit=text=>{$('answer').value=text;fire($('answer-form'),'submit')};
+ const lifecycle=type=>{for(const fn of events.get(type)||[])fn({persisted:false})};
+ return {ctx,document,$,click,fire,flush,submit,lifecycle,map,intervals,effects,effectCalls,speechLines,addTime:ms=>now+=ms,get spoken(){return spoken},get activations(){return activations},get audioCreated(){return audioCreated}};
+}
+(async()=>{
+ const a=setup();check(a.ctx.Kitting.run.elapsedMs===0&&!a.ctx.Kitting.run.started&&a.activations===0,'boot does not start time or optional audio');
+ a.fire(a.$('answer'),'focus');a.addTime(2000);check(a.ctx.Kitting.run.elapsedMs===2000,'first puzzle action starts timer');
+ a.click('#collection-open');a.addTime(10000);check(a.ctx.Kitting.run.elapsedMs===2000,'collection reading excluded');
+ a.click('[data-action="close"]');a.flush(0);a.addTime(1000);check(a.ctx.Kitting.run.elapsedMs===3000,'closing modal resumes');
+ a.lifecycle('blur');a.addTime(5000);check(a.ctx.Kitting.run.elapsedMs===3000,'unfocused excluded');a.lifecycle('focus');
+ a.submit('wrong');check(a.ctx.Kitting.run.attempts===1&&a.ctx.Kitting.run.mistakes===1,'wrong counted only once');
+ for(let i=0;i<10;i++){
+  a.addTime(1000);a.submit(a.ctx.KittingLevels[i].answer);a.flush(2000);
+  check(a.document.querySelector('#modal-title').textContent===a.ctx.KittingLevels[i].answer,'correct example card '+i);
+  a.addTime(3000);a.click('[data-action="next"]');a.flush(0);
+ }
+ await Promise.resolve();await Promise.resolve();
+ check(a.ctx.Kitting.run.finished&&a.ctx.Kitting.run.solved.length===10,'all ten freeze');
+ const frozen=a.ctx.Kitting.run.elapsedMs;a.addTime(50000);check(a.ctx.Kitting.run.elapsedMs===frozen&&frozen===13000,'animation reading and result time excluded');
+ check(a.document.querySelector('#modal-title').textContent.includes('腦洞全開'),'new full result screen');
+ check(!a.$('download-score').disabled&&!a.$('score-image').hidden,'delayed previous close does not cancel new PNG');
+ check(a.speechLines.filter(x=>x.lang==='en-US').length===10,'en-US speech invoked after all correct answers');
+ check(a.speechLines.filter(x=>x.lang==='en-US').every((x,n)=>x.text.includes(a.ctx.KittingLevels[n].example)),'correct voice includes adult example, not just idiom');
+ check(a.effectCalls.confetti===10,'every correct answer explodes confetti');
+ check(JSON.parse(a.map.get('kitting-lite-v1')).bestMs===13000,'best committed at tenth answer');
+ const persisted=JSON.parse(a.map.get('kitting-lite-v1'));const restored=setup(persisted);
+ a.click('[data-action="share"]');await Promise.resolve();check(a.$('toast').hidden,'cancelled share gives no success toast');
+ a.click('[data-action="copy"]');await Promise.resolve();check(!a.$('manual-copy').hidden&&a.$('share-copy').value==='test-score','manual copy fallback visible');
+ check(restored.ctx.Kitting.run.finished&&restored.ctx.Kitting.run.elapsedMs===frozen&&restored.$('answer').disabled,'reload preserves frozen run');
+ restored.click('#result-open');await Promise.resolve();check(restored.document.querySelector('#modal-title').textContent.includes('腦洞全開'),'result reopens after reload');
+ let resolveShare;restored.ctx.KittingShare.nativeShare=()=>new Promise(resolve=>{resolveShare=resolve});
+ restored.click('[data-action="share"]');restored.click('[data-action="close"]');resolveShare('shared-text');await Promise.resolve();
+ check(!restored.$('modal').open&&restored.$('toast').hidden,'closed result ignores deferred share before close event');
+ restored.flush(0);restored.click('#result-open');await Promise.resolve();
+ let resolveCopy;restored.ctx.KittingShare.copy=()=>new Promise(resolve=>{resolveCopy=resolve});
+ restored.click('[data-action="copy"]');restored.click('[data-action="close"]');resolveCopy(false);await Promise.resolve();
+ check(restored.$('manual-copy').hidden&&restored.$('toast').hidden,'closed result ignores deferred copy/focus before close event');
+ a.click('[data-action="replay"]');a.flush(0);check(a.ctx.Kitting.run.elapsedMs===0&&a.ctx.Kitting.run.attempts===0&&a.ctx.Kitting.solved.length===10,'replay resets run only');
+ check(!a.ctx.Kitting.run.started,'replay waits for first interaction');
+ a.fire(a.$('answer'),'focus');a.addTime(1234);a.lifecycle('pagehide');
+ const reloaded=setup(JSON.parse(a.map.get('kitting-lite-v1')));check(reloaded.ctx.Kitting.run.elapsedMs===1234&&!reloaded.$('answer').disabled,'partial round reload elapsed');
+ const legacy=setup({version:1,current:9,solved:Array.from({length:10},(_,i)=>i),attempts:55,sound:false});
+ check(legacy.ctx.Kitting.solved.length===10&&legacy.ctx.Kitting.run.solved.length===0,'old album not new timed run');
+ legacy.addTime(1000);legacy.submit(legacy.ctx.KittingLevels[9].answer);legacy.flush(2000);legacy.click('[data-action="next"]');legacy.flush(0);await Promise.resolve();
+ check(legacy.document.querySelector('.ticket-cap>span').textContent==='CONTINUED SESSION','legacy partial clearly marked');
+ check(JSON.parse(legacy.map.get('kitting-lite-v1')).bestMs===null,'legacy partial cannot set best');
+ const settings=setup();settings.click('#sound-toggle');
+ settings.$('audio-music').checked=false;settings.fire(settings.$('audio-music'),'change');
+ settings.$('audio-sound').checked=false;settings.fire(settings.$('audio-sound'),'change');
+ let preferences=JSON.parse(settings.map.get('kitting-lite-v1'));
+ check(!preferences.music&&!preferences.sound&&preferences.sfx,'voice/BGM/SFX independent saved preferences');
+ settings.$('music-volume').value='0';settings.fire(settings.$('music-volume'),'input');settings.fire(settings.$('music-volume'),'change');
+ preferences=JSON.parse(settings.map.get('kitting-lite-v1'));check(preferences.musicVolume===0&&preferences.sfx,'BGM slider leaves SFX preference untouched');
+ const blocked=setup(null,{denied:true});blocked.submit(blocked.ctx.KittingLevels[0].answer);blocked.flush(2000);
+ check(blocked.ctx.Kitting.solved.length===1&&!blocked.ctx.Kitting.persistent,'blocked speech/storage not gameplay failure');
+ const fallback=setup(null,{nativeDialog:false});
+ fallback.fire(fallback.$('answer'),'focus');fallback.addTime(1000);
+ fallback.$('collection-open').focus();fallback.click('#collection-open');fallback.addTime(9000);
+ check(fallback.$('modal').hasAttribute('open')&&fallback.ctx.Kitting.run.elapsedMs===1000,'fallback dialog pauses timer without .open property');
+ fallback.click('[data-action="close"]');fallback.addTime(500);
+ check(!fallback.$('modal').hasAttribute('open')&&fallback.ctx.Kitting.run.elapsedMs===1500,'fallback close resumes timer');
+ check(fallback.document.activeElement===fallback.$('collection-open'),'fallback close restores focus');
+ check(JSON.parse(fallback.map.get('kitting-lite-v1')).run.elapsedMs===1000,'fallback close persists elapsed state');
+ const fallbackResult=setup(persisted,{nativeDialog:false});fallbackResult.click('#result-open');
+ await Promise.resolve();await Promise.resolve();
+ check(!fallbackResult.$('download-score').disabled&&!fallbackResult.$('score-image').hidden,'fallback result receives asynchronous image');
+ let fallbackCopy;fallbackResult.ctx.KittingShare.copy=()=>new Promise(resolve=>{fallbackCopy=resolve});
+ fallbackResult.click('[data-action="copy"]');fallbackResult.click('[data-action="close"]');fallbackCopy(false);await Promise.resolve();
+ check(fallbackResult.$('manual-copy').hidden&&fallbackResult.$('toast').hidden,'fallback close invalidates deferred copy UI');
+ const focusRace=setup();focusRace.$('sound-toggle').focus();focusRace.click('#sound-toggle');
+ focusRace.click('[data-action="close"]');focusRace.$('collection-open').focus();focusRace.flush(0);
+ check(focusRace.document.activeElement===focusRace.$('collection-open'),'queued native close does not steal a newer focus target');
+ const sass=setup();sass.submit('easy');check(sass.effectCalls.spit===1&&sass.$('answer').value==='','easy is physically ejected');
+ check(sass.speechLines[0].lang==='zh-TW'&&sass.speechLines[0].pitch===1.15&&sass.speechLines[0].rate===.95,'Google-style roast uses exact requested voice parameters');
+ sass.submit('wrong');sass.submit('still wrong');
+ check(sass.speechLines.length===5&&sass.speechLines.at(-1).text==='還、沒、猜、到、嗎？'&&sass.speechLines.at(-1).rate===.6,'third error keeps slow replay after accidental leak and blush');
+ check(!sass.$('sass-bubble').hidden,'wrong answers have bubble subtitles');
+ sass.submit(sass.ctx.KittingLevels[0].answer);check(!sass.$('modal').open&&sass.effectCalls.confetti===1,'victory fires immediately before card');sass.flush(1250);check(!sass.$('modal').open,'gag is not cut short at old 1250ms');sass.flush(2000);check(sass.$('modal').open,'gag card opens after 2 seconds');
+ const bean=setup();bean.effects.spill();bean.submit(bean.ctx.KittingLevels[0].answer);check(bean.ctx.Kitting.solved.length===0&&bean.ctx.Kitting.run.attempts===0,'beans actually block answer submission without counting errors');bean.effects.clearBeans();bean.submit(bean.ctx.KittingLevels[0].answer);check(bean.ctx.Kitting.solved.length===1,'cleared beans restore solving');
+ const cat=setup();cat.click('#cat-surprise');check(cat.effectCalls.cat===1&&!cat.ctx.Kitting.run.started,'one-second cat entry does not start puzzle clock');
+ const dodge=setup();vm.runInContext('Math.random=()=>0',dodge.ctx);dodge.$('answer').value='wrong';
+ function pointer(type,detail=1){const e=new dodge.ctx.Event(type,{bubbles:true,cancelable:true});Object.defineProperty(e,'detail',{value:detail});dodge.$('submit-answer').dispatchEvent(e);return e;}
+ pointer('pointerdown');check(dodge.$('submit-answer').classList.contains('dodged'),'forced pointer evasion happens once');
+ pointer('pointerdown');check(!pointer('click').defaultPrevented,'second pointer works even without first compatibility click');
+ pointer('pointerdown');check(!pointer('click').defaultPrevented,'later clicks never dodge again');
+ const pausedWin=setup();pausedWin.submit(pausedWin.ctx.KittingLevels[0].answer);pausedWin.lifecycle('blur');pausedWin.flush(2000);
+ check(!pausedWin.$('modal').open,'background never skips gag into hidden card');pausedWin.lifecycle('focus');
+ check(pausedWin.effectCalls.confetti===2&&!pausedWin.$('modal').open,'return replays visible victory before card');pausedWin.flush(2000);check(pausedWin.$('modal').open,'card follows complete replayed two-second gag');
+ const pranks=setup();check(!pranks.ctx.Kitting.pranks.lettersUnlocked&&pranks.$('letters').hidden,'letters start locked per level');
+ check(pranks.$('love-code').textContent.includes('I love you Miss Google')&&!pranks.$('love-code').hidden,'love safety code is always readable while locked');
+ pranks.click('#letter-hint');check(pranks.$('sass-bubble').textContent.includes('I love you Miss Google')&&pranks.speechLines.at(-1).text.includes('想要提示'),'locked hint responds with spoken condition and explicit code');
+ pranks.submit('I LOVE YOU MISS GOOGLE!');check(pranks.ctx.Kitting.pranks.lettersUnlocked&&!pranks.$('letters').hidden&&pranks.document.querySelectorAll('.letter-word').length===3,'case-insensitive love unlocks and expands current answer initials');
+ check(pranks.ctx.Kitting.run.attempts===0&&pranks.$('answer').value===''&&pranks.$('sass-bubble').dataset.mood==='blush','love is a shy command, not a wrong answer');
+ pranks.click('#letter-hint');check(pranks.$('letters').hidden,'unlocked letters collapse');pranks.click('#letter-hint');check(!pranks.$('letters').hidden,'unlocked letters reopen');
+ pranks.addTime(24999);check(!pranks.ctx.Kitting.pranks.buttonAway,'button remains before 25 seconds');pranks.addTime(1);pranks.flush(25000);
+ check(pranks.ctx.Kitting.pranks.buttonAway&&pranks.$('submit-answer').classList.contains('button-retired')&&pranks.$('submit-answer').getAttribute('aria-hidden')==='true','at25s button leaves visually and accessibility focus');
+ check(pranks.$('button-code').textContent.includes('Miss Google is so pretty')&&!pranks.$('button-code').hidden,'retirement code persists independently of bubble');
+ pranks.submit('pretty');check(pranks.ctx.Kitting.pranks.buttonAway,'compliment without google cannot summon');
+ pranks.submit(pranks.ctx.KittingLevels[0].answer);check(pranks.ctx.Kitting.solved.length===0&&pranks.ctx.Kitting.pranks.buttonAway,'retired button requires bargain before actual answer');
+ const beforeSummon=pranks.ctx.Kitting.run.attempts;pranks.$('answer').value='please, MISS GOOGLE is SO GORGEOUS!';
+ const enter=new pranks.ctx.Event('keydown',{bubbles:true,cancelable:true});Object.defineProperty(enter,'key',{value:'Enter'});pranks.$('answer').dispatchEvent(enter);
+ check(enter.defaultPrevented&&!pranks.ctx.Kitting.pranks.buttonAway&&pranks.$('answer').value==='','explicit Enter summons even when submit button is invisible');
+ check(pranks.$('submit-answer').classList.contains('button-returning')&&pranks.$('submit-answer').getAttribute('aria-hidden')===null&&pranks.speechLines.at(-1).text==='哼，算你識相','summoned button fades in with exact acknowledgement');
+ check(pranks.ctx.Kitting.run.attempts===beforeSummon,'summon command does not count as mistake');pranks.addTime(60000);pranks.flush(25000);check(!pranks.ctx.Kitting.pranks.buttonAway,'button retires at most once per level');
+ pranks.submit(pranks.ctx.KittingLevels[0].answer);check(pranks.effectCalls.mascotWin===1,'only correct idiom wakes mascot');pranks.flush(2000);pranks.click('[data-action="next"]');pranks.flush(0);
+ check(!pranks.ctx.Kitting.pranks.lettersUnlocked&&!pranks.ctx.Kitting.pranks.retiredOnce&&pranks.$('letters').hidden,'next level re-locks hint and resets25s bargain');
+ const pausedPrank=setup();pausedPrank.fire(pausedPrank.$('answer'),'focus');pausedPrank.addTime(10000);pausedPrank.lifecycle('blur');pausedPrank.addTime(60000);pausedPrank.flush(25000);check(!pausedPrank.ctx.Kitting.pranks.buttonAway,'background60s never retires button');pausedPrank.lifecycle('focus');pausedPrank.addTime(15000);pausedPrank.flush(15000);check(pausedPrank.ctx.Kitting.pranks.buttonAway,'retirement resumes only remaining active15s');
+ const chat=setup();chat.submit('hello');check(chat.speechLines[0].text==='別、想、套、近、乎，這、題、還、是、算、你、錯。'&&chat.effectCalls.mascotWin===0,'greeting replies without waking cat');chat.submit('你在嗎');chat.submit('asdfgh');check(chat.speechLines.some(line=>line.text.includes(chat.ctx.KittingLevels[0].answer))&&chat.ctx.Kitting.solved.length===0,'third chatter leaks exact answer but does not auto-win');
+ check(chat.speechLines.some(line=>line.text==='我、我才沒有幫你！剛剛那句不算！'),'leak is followed by shy spoken denial');
+ const muted=setup(null,{denied:true});muted.submit('hello');muted.submit('亂打');muted.submit('wtf');muted.flush(1800);check(muted.$('sass-bubble').dataset.mood==='blush'&&muted.$('sass-bubble').textContent.includes('我、我才沒有幫你'),'denied speech still gets pink shy second subtitle');
+ muted.addTime(25000);muted.flush(25000);muted.submit('Miss Google is so cute');check(!muted.ctx.Kitting.pranks.buttonAway,'denied speech cannot block summon command');muted.submit('love you google');check(!muted.$('letters').hidden,'denied speech cannot block love unlock');
+ const idle=setup();idle.addTime(30000);idle.flush(25000);check(!idle.ctx.Kitting.pranks.buttonAway&&!idle.ctx.Kitting.run.started,'opening page alone cannot retire button');
+ const compose=setup();compose.$('answer').value='中文';const composingEnter=new compose.ctx.Event('keydown',{bubbles:true,cancelable:true});Object.defineProperties(composingEnter,{key:{value:'Enter'},isComposing:{value:true}});compose.$('answer').dispatchEvent(composingEnter);check(!composingEnter.defaultPrevented&&compose.ctx.Kitting.run.attempts===0,'IME composing Enter is not submitted');
+ const oneEnter=new compose.ctx.Event('keydown',{bubbles:true,cancelable:true});Object.defineProperty(oneEnter,'key',{value:'Enter'});compose.$('answer').dispatchEvent(oneEnter);check(oneEnter.defaultPrevented&&compose.ctx.Kitting.run.attempts===1,'non-composing Enter submits Chinese exactly once');
+ const focusRetire=setup();focusRetire.fire(focusRetire.$('answer'),'focus');focusRetire.$('submit-answer').focus();focusRetire.addTime(25000);focusRetire.flush(25000);check(focusRetire.document.activeElement===focusRetire.$('answer'),'retirement returns hidden-button focus to usable input');
+ const modalPrank=setup();modalPrank.fire(modalPrank.$('answer'),'focus');modalPrank.addTime(5000);modalPrank.click('#hint-open');modalPrank.addTime(50000);modalPrank.flush(25000);check(!modalPrank.ctx.Kitting.pranks.buttonAway,'reading hint cannot retire submit');modalPrank.click('[data-action="close"]');modalPrank.flush(0);modalPrank.addTime(20000);modalPrank.flush(20000);check(modalPrank.ctx.Kitting.pranks.buttonAway,'modal resumes remaining effective twenty seconds');
+ const hidePrank=setup();hidePrank.fire(hidePrank.$('answer'),'focus');hidePrank.addTime(10000);hidePrank.lifecycle('pagehide');hidePrank.addTime(60000);hidePrank.flush(25000);check(!hidePrank.ctx.Kitting.pranks.buttonAway&&hidePrank.ctx.Kitting.run.elapsedMs===10000,'pagehide cancels prank timer and pauses without relying on blur');hidePrank.lifecycle('pageshow');hidePrank.addTime(15000);hidePrank.flush(15000);check(hidePrank.ctx.Kitting.pranks.buttonAway,'pageshow safely resumes active remaining duration');
+ chat.submit(chat.ctx.KittingLevels[0].answer);chat.flush(2000);chat.click('[data-action="next"]');chat.flush(0);chat.submit('hello');chat.submit('中文');chat.submit('!!!');check(chat.ctx.Kitting.pranks.guard===2&&chat.speechLines.some(line=>line.text.includes('這次我絕對不會')&&line.text.includes(chat.ctx.KittingLevels[1].answer)),'guard persists across levels while Chinese and symbols count toward second leak');
+ const partialSpeech=setup();partialSpeech.submit('hello');partialSpeech.submit('中文');let failedOnce=false;partialSpeech.ctx.speechSynthesis.speak=line=>{if(!failedOnce){failedOnce=true;line.onstart();line.onerror({error:'synthesis-failed'});}};partialSpeech.submit('wtf');partialSpeech.flush(1800);check(partialSpeech.$('sass-bubble').dataset.mood==='blush'&&partialSpeech.$('sass-bubble').textContent.includes('我、我才沒有幫你'),'voice failure after onstart still shows pending shy denial subtitle');
+ const syncReject=setup();let queued=0;syncReject.ctx.speechSynthesis.speak=line=>{if(++queued===1){line.onstart();line.onend();}else throw Error('sync reject');};syncReject.submit('hello');syncReject.flush(1800);check(syncReject.$('sass-bubble').textContent.includes('招呼我收到了'),'second utterance synchronous rejection still shows chat follow-up');
+ const syncLeak=setup();syncLeak.submit('hello');syncLeak.submit('中文');let leakQueued=0;syncLeak.ctx.speechSynthesis.speak=line=>{if(++leakQueued===1){line.onstart();line.onend();}else throw Error('sync reject');};syncLeak.submit('wtf');syncLeak.flush(1800);check(syncLeak.$('sass-bubble').dataset.mood==='blush'&&syncLeak.$('sass-bubble').textContent.includes('我、我才沒有幫你'),'synchronous failure of shy line cannot suppress pink denial');
+ pranks.click('[data-level="0"]');pranks.addTime(25000);pranks.flush(25000);check(pranks.ctx.Kitting.current===0&&pranks.ctx.Kitting.pranks.retiredOnce&&!pranks.ctx.Kitting.pranks.buttonAway,'returning to a previously retired level cannot retire the button again');
+ pranks.click('[data-level="1"]');for(let n=1;n<10;n++){pranks.submit(pranks.ctx.KittingLevels[n].answer);pranks.flush(2000);pranks.click('[data-action="next"]');pranks.flush(0);}pranks.click('[data-action="replay"]');pranks.flush(0);check(!pranks.ctx.Kitting.pranks.retiredOnce&&!pranks.ctx.Kitting.run.started,'replay clears prior-level retirement history');pranks.fire(pranks.$('answer'),'focus');pranks.addTime(25000);pranks.flush(25000);check(pranks.ctx.Kitting.pranks.buttonAway,'new round permits its own first retirement');
+ console.log(`PASS ${checks} non-browser DOM integration checks (share and audio APIs mocked)`);
+})().catch(error=>{console.error(error);process.exitCode=1});

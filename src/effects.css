@@ -1,0 +1,79 @@
+/* Kitting Effects: deliberately isolated from the game's authored styles. */
+.kfx-confetti-layer,.kfx-spill-layer,.kfx-spit-layer{position:fixed;inset:0;pointer-events:none;overflow:visible}
+.kfx-confetti-layer{z-index:70}
+.kfx-spill-layer{z-index:60;background:transparent}
+.kfx-spit-layer{z-index:71}
+.kfx-confetti-piece{position:absolute;top:-14px;width:10px;height:15px;border:1px solid #252722;border-radius:2px;opacity:0;will-change:transform,opacity;animation:kfx-confetti-fall 2.15s cubic-bezier(.2,.7,.4,1) var(--kfx-delay) forwards}
+.kfx-confetti-piece:nth-child(3n){width:7px;height:7px;border-radius:50%}
+.kfx-confetti-piece:nth-child(4n){height:11px;transform-origin:center}
+.kfx-confetti-layer.kfx-reduced .kfx-confetti-piece{top:auto;opacity:.88;animation:none;transform:rotate(0)}
+.kfx-bean{position:fixed;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:transparent;pointer-events:auto;touch-action:none;cursor:grab;transform:rotate(var(--kfx-tilt));filter:drop-shadow(2px 3px 0 #25272226)}
+.kfx-bean:active{cursor:grabbing}
+.kfx-bean svg{display:block;width:100%;height:100%;overflow:visible}
+.kfx-bean:focus-visible{outline:3px solid #f9c94e;outline-offset:3px}
+.kfx-clear-button{display:block;width:100%;margin-top:8px;padding:8px 10px;border:1px dashed #b57a54;border-radius:5px;background:#f3ead0;color:#7e472e;font-size:10px;font-weight:700;text-align:left;cursor:pointer}
+.kfx-clear-button:hover{background:#f9dfb9}
+.kfx-clear-button:focus-visible{outline:3px solid #ed764a;outline-offset:3px}
+.kfx-spit{position:fixed;display:block;max-width:min(72vw,310px);padding:7px 11px;border:1.5px solid #252722;border-radius:6px;background:#fffcf2;color:#ed764a;box-shadow:3px 3px 0 #252722;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;font-size:13px;font-weight:900;transform:translate(-50%,-50%) rotate(-7deg);animation:kfx-spit-away .9s ease-out forwards}
+.kfx-shake{animation:kfx-input-shake .38s ease}
+
+.cat-interactive{isolation:isolate}
+.cat-hotspot{position:absolute;z-index:6;width:76px;height:94px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;touch-action:manipulation;transform:translate(-50%,-50%)}
+.cat-hotspot-nose{z-index:7;width:48px;height:42px}
+.cat-hotspot:hover{background:#f9c94e18}
+.cat-hotspot:focus-visible{outline:3px solid #f9c94e;outline-offset:3px;background:#f9c94e24}
+.cat-mug{position:absolute;z-index:3;right:8%;bottom:7%;width:56px;height:46px;pointer-events:none;transform:rotate(5deg);transform-origin:bottom center;transition:transform .16s ease}
+.cat-mug svg{display:block;width:100%;height:100%;overflow:visible}
+.cat-surprise-label,.cat-bubble,.cat-eye-overlay,.cat-weird-overlay{position:absolute;z-index:8;pointer-events:none;opacity:0;transition:opacity .14s ease,transform .14s ease}
+.cat-surprise-label{left:51%;top:18%;padding:4px 6px;background:#f9c94e;border:1px solid #252722;border-radius:3px;color:#252722;font:900 8px/1 monospace;letter-spacing:.5px;transform:rotate(-7deg) scale(.85)}
+.cat-bubble{left:55%;top:28%;width:min(45%,180px);padding:8px 10px;background:#fffcf2;border:1.5px solid #252722;border-radius:8px;color:#252722;font-size:10px;line-height:1.45;box-shadow:3px 3px 0 #252722;transform:translateY(6px) rotate(2deg)}
+.cat-bubble::after{content:"";position:absolute;left:15px;bottom:-9px;border:5px solid transparent;border-top-color:#252722;transform:rotate(12deg)}
+.cat-eye-overlay{left:49%;top:39%;color:#f9c94e;font:900 19px/1 Arial;letter-spacing:-5px;transform:rotate(-13deg) scale(.7)}
+.cat-weird-overlay{left:60%;top:44%;color:#ed764a;font:900 17px/1 monospace;transform:rotate(12deg) scale(.7)}
+.cat-reacting .cat-surprise-label,.cat-reacting .cat-bubble{opacity:1;transform:translateY(0) rotate(0) scale(1)}
+.cat-reacting.cat-eye .cat-eye-overlay,.cat-reacting.cat-weird .cat-weird-overlay{opacity:1;transform:rotate(-13deg) scale(1)}
+.cat-reacting.cat-weird .cat-weird-overlay{transform:rotate(12deg) scale(1)}
+.cat-reacting.cat-coffee .cat-mug{transform:rotate(-8deg) translateY(-5px)}
+
+@keyframes kfx-confetti-fall{0%{opacity:0;transform:translate3d(0,-2vh,0) rotate(0)}12%{opacity:1}78%{opacity:1}100%{opacity:0;transform:translate3d(var(--kfx-drift),105vh,0) rotate(var(--kfx-spin))}}
+@keyframes kfx-spit-away{0%{opacity:0;transform:translate(-50%,-25%) rotate(-7deg) scale(.75)}18%{opacity:1;transform:translate(-50%,-50%) rotate(-7deg) scale(1)}100%{opacity:0;transform:translate(-50%,-125%) rotate(8deg) scale(.9)}}
+@keyframes kfx-input-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+
+@media(prefers-reduced-motion:reduce){
+ .kfx-confetti-piece{animation:none!important}
+ .kfx-spit,.kfx-shake{animation:none!important}
+ .cat-mug,.cat-surprise-label,.cat-bubble,.cat-eye-overlay,.cat-weird-overlay{transition:none!important}
+}
+@media(max-width:700px){
+ .kfx-clear-button{font-size:9px;padding:7px 9px}
+ .cat-hotspot{width:68px;height:82px}
+ .cat-bubble{font-size:9px}
+}
+
+/* Physical cat hotspots travel with the original SVG at every breakpoint. */
+.kfx-confetti-layer,.kfx-spill-layer,.kfx-spit-layer{overflow:hidden}
+.cat-svg-hotspot{cursor:pointer;pointer-events:all;stroke:none}
+.cat-svg-hotspot:hover{fill:#f9c94e22}
+.cat-svg-hotspot:focus-visible{outline:none;stroke:#f9c94e;stroke-width:1.5;stroke-dasharray:3 2}
+.cat-eye-visual{opacity:0;pointer-events:none}
+.cat-eye .cat-eye-visual{opacity:1}
+.cat-invitation{position:absolute;left:32px;top:64px;font-size:9px;line-height:1.5;color:#d1d5c6;letter-spacing:.3px}
+.cat-reacting.cat-coffee .cat-mug{transform:rotate(-80deg) translate(-8px,14px)}
+.cat-mug::after{content:"";position:absolute;width:60px;height:12px;background:#a07850;border-radius:50%;left:-20px;bottom:-4px;opacity:0;transform:rotate(80deg)}
+.cat-coffee .cat-mug::after{opacity:1}
+.cat-coffee>svg{animation:cat-paw-swipe .75s ease}
+@keyframes cat-paw-swipe{50%{transform:rotate(8deg) translateX(9px)}100%{transform:rotate(-10deg)}}
+@media(prefers-reduced-motion:reduce){.cat-coffee>svg{animation:none}}
+
+.kfx-confetti-piece{animation-name:kfx-confetti-burst;animation-timing-function:cubic-bezier(.18,.75,.25,1)}
+@keyframes kfx-confetti-burst{0%{opacity:1;transform:translate3d(0,0,0) scale(.5) rotate(0)}35%{opacity:1;transform:translate3d(var(--kfx-peak-x),var(--kfx-peak-y),0) rotate(var(--kfx-spin))}80%{opacity:1}100%{opacity:0;transform:translate3d(var(--kfx-end-x),70vh,0) rotate(var(--kfx-spin))}}
+.mech-cake [data-mech="cake"]{animation:mech-cake-drop-out .6s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes mech-cake-drop-out{from{transform:translateY(-90px) rotate(-12deg);opacity:0}70%{transform:translateY(8px) rotate(4deg);opacity:1}to{transform:none;opacity:1}}
+.mechanism-dragging [data-mech]{animation:none!important}
+@media(prefers-reduced-motion:reduce){.mech-cake [data-mech="cake"]{animation:none}}
+
+/* Cross-cutting overrides also cover scene CSS appended by the build. */
+.mechanism-paused .scene,.mechanism-paused .scene *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){
+ .scene,.scene *,.answer-form.shake{animation:none!important;transition:none!important}
+}

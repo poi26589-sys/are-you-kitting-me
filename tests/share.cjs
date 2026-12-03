@@ -1,0 +1,34 @@
+const assert=require('node:assert/strict');
+global.KittingRun=require('../src/run.js');const share=require('../src/share.js');
+let checks=0;function check(v,label){assert.ok(v,label);checks++;}
+const result={elapsedMs:123456,attempts:13,mistakes:3,solved:10,complete:true};
+const messages=[],draws=[],links=[];
+const ctx={beginPath(){},moveTo(){},arcTo(){},lineTo(){},closePath(){},fill(){},stroke(){},fillRect(){},drawImage(...a){draws.push(a)},fillText(...a){messages.push(a)}};
+global.document={createElement(name){if(name==='canvas')return {getContext:()=>ctx,toBlob(cb){cb(new Blob(['png'],{type:'image/png'}))}};if(name==='a'){const a={click(){links.push(a)},remove(){}};return a;}throw Error(name);},body:{append(){}}};
+global.Image=class{set src(v){this.value=v;queueMicrotask(()=>this.onload());}};
+Object.defineProperty(global,'navigator',{value:{},configurable:true,writable:true});
+global.File=class extends Blob{constructor(parts,name,options){super(parts,options);this.name=name;}};
+(async()=>{
+ check(share.text(result).includes('02:03')&&share.text(result).includes('連破 10 關'),'share uses round time');
+ check(!share.text({...result,complete:false,solved:2}).includes('連破 10 關')&&share.text({...result,complete:false,solved:2}).includes('非完整十關'),'partial truth');
+ check(!share.text(result).includes('localhost')&&share.text(result).includes(share.GAME_URL),'portable relative entry without hard-coded domain');
+ const card=await share.prepare(result,'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>');
+ check(card.blob.type==='image/png'&&card.url.startsWith('blob:')&&card.filename.endsWith('.png'),'PNG blob lifecycle');
+ check(messages.some(a=>a[0]==='02:03')&&messages.some(a=>a[0]==='13')&&messages.some(a=>a[0]==='3'),'canvas embeds exact run metrics');
+ check(draws.length===1,'existing original cat reused');
+ check(share.download(card)&&links.length===1&&links[0].download===card.filename,'download uses prepared blob');
+ check(await share.nativeShare(card,result)==='unsupported','native API optional');
+ let payload;navigator.canShare=()=>true;navigator.share=p=>{payload=p;return Promise.resolve()};
+ check(await share.nativeShare(card,result)==='shared-image'&&payload.files.length===1&&payload.files[0].type==='image/png','native file sharing');
+ navigator.canShare=()=>false;
+ check(await share.nativeShare(card,result)==='shared-text'&&!payload.url&&!payload.files,'text fallback');
+ navigator.share=()=>Promise.reject(Object.assign(Error('cancel'),{name:'AbortError'}));
+ check(await share.nativeShare(card,result)==='cancelled','cancel never success');
+ navigator.share=()=>{throw Error('blocked')};check(await share.nativeShare(card,result)==='failed','throw caught');
+ check(!await share.copy(result),'clipboard missing');
+ let copied;navigator.clipboard={writeText:t=>{copied=t;return Promise.resolve()}};
+ check(await share.copy(result)&&copied.includes('02:03'),'clipboard success');
+ navigator.clipboard.writeText=()=>Promise.reject(Error('denied'));check(!await share.copy(result),'clipboard denied');
+ share.release(card);share.release(null);check(!share.download(null),'no false download success');
+ console.log(`PASS ${checks} PNG/share/copy/download branch checks (DOM and share APIs mocked)`);
+})().catch(error=>{console.error(error);process.exitCode=1});
