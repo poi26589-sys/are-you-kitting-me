@@ -87,6 +87,41 @@
 .blackcat-svg.blackcat-startled .blackcat-eye-lid,
 .blackcat-svg.blackcat-startled .blackcat-sleep-line{opacity:0}
 .blackcat-svg.blackcat-startled .blackcat-pupil{transform-box:fill-box;transform-origin:center;transform:scale(2.2)}
+/* Hidden expression layers, revealed per mood. */
+.blackcat-svg .blackcat-yawn-mouth,
+.blackcat-svg .blackcat-happy-eyes,
+.blackcat-svg .blackcat-smile,
+.blackcat-svg .blackcat-hearts{opacity:0}
+.blackcat-svg .blackcat-yawn-mouth{transform-box:fill-box;transform-origin:center top;transform:scaleY(0)}
+.blackcat-svg .blackcat-ear-inner,
+.blackcat-svg .blackcat-pupil{transform-box:fill-box;transform-origin:center}
+/* Idle yawn (2.5s): mouth opens wide, ears flick, body stretches a little. */
+.blackcat-svg.blackcat-yawning .blackcat-yawn-mouth{animation:blackcat-yawn 2.5s ease-in-out both}
+.blackcat-svg.blackcat-yawning .blackcat-mouth{opacity:0}
+.blackcat-svg.blackcat-yawning .blackcat-ear-inner{animation:blackcat-ear-twitch .5s ease-in-out 3 .35s}
+.blackcat-svg.blackcat-yawning .blackcat-lazy-pose{animation:blackcat-stretch 2.5s ease-in-out both}
+/* Purr (4 taps): happy squint, smile, belly-up wiggle and floating hearts. */
+.blackcat-svg.blackcat-purring .blackcat-eye,
+.blackcat-svg.blackcat-purring .blackcat-pupil,
+.blackcat-svg.blackcat-purring .blackcat-eye-lid,
+.blackcat-svg.blackcat-purring .blackcat-mouth,
+.blackcat-svg.blackcat-purring .blackcat-sleep-line{opacity:0}
+.blackcat-svg.blackcat-purring .blackcat-happy-eyes,
+.blackcat-svg.blackcat-purring .blackcat-smile,
+.blackcat-svg.blackcat-purring .blackcat-hearts{opacity:1}
+.blackcat-svg.blackcat-purring .blackcat-lazy-pose{animation:blackcat-belly-roll 1.8s ease-in-out both}
+.blackcat-svg.blackcat-purring .blackcat-heart{transform-box:fill-box;transform-origin:center;animation:blackcat-heart-float 1.6s ease-out both}
+.blackcat-svg.blackcat-purring .blackcat-hearts g:nth-child(2) .blackcat-heart{animation-delay:.18s}
+.blackcat-svg.blackcat-purring .blackcat-hearts g:nth-child(3) .blackcat-heart{animation-delay:.36s}
+.blackcat-svg.blackcat-purring .blackcat-hearts g:nth-child(4) .blackcat-heart{animation-delay:.54s}
+/* Peek (double tap): curious head tilt with eyes wide open, glancing right. */
+.blackcat-svg.blackcat-peeking .blackcat-lazy-pose{animation:blackcat-tilt 1.6s ease-in-out both}
+.blackcat-svg.blackcat-peeking .blackcat-eye-lid,
+.blackcat-svg.blackcat-peeking .blackcat-sleep-line{opacity:0}
+.blackcat-svg.blackcat-peeking .blackcat-pupil{transform:translateX(3px) scale(1.6)}
+/* Thought bubble above the cat's head. */
+.blackcat-thought{position:absolute;left:7%;bottom:47%;z-index:2;max-width:min(240px,62%);padding:7px 11px;border-radius:14px;background:rgba(246,243,233,.82);color:#252722;font-size:11px;line-height:1.55;font-weight:700;box-shadow:2px 2px 0 rgba(0,0,0,.35);pointer-events:none;animation:blackcat-thought-pop .22s ease-out}
+.blackcat-thought::after{content:"";position:absolute;left:30px;bottom:-11px;width:9px;height:9px;border-radius:50%;background:rgba(246,243,233,.82);box-shadow:-9px 8px 0 -2px rgba(246,243,233,.7)}
 
 @keyframes blackcat-tail-flick{
  0%,88%,100%{transform:rotate(0)}
@@ -122,6 +157,41 @@
  78%{transform:translateY(1px) scale(1.02,.97)}
  100%{transform:none}
 }
+@keyframes blackcat-yawn{
+ 0%,100%{opacity:0;transform:scaleY(0)}
+ 15%{opacity:1;transform:scaleY(.4)}
+ 45%,70%{opacity:1;transform:scaleY(1.35)}
+ 88%{opacity:1;transform:scaleY(.3)}
+}
+@keyframes blackcat-ear-twitch{
+ 0%,100%{transform:none}
+ 30%{transform:rotate(-14deg) translateY(-1px)}
+ 60%{transform:rotate(10deg)}
+}
+@keyframes blackcat-stretch{
+ 0%,100%{transform:none}
+ 40%,70%{transform:scale(1.04,.97) rotate(-1.5deg)}
+}
+@keyframes blackcat-belly-roll{
+ 0%,100%{transform:none}
+ 18%{transform:rotate(-7deg) translateY(-3px)}
+ 36%{transform:rotate(6deg) translateY(-2px)}
+ 54%{transform:rotate(-5deg) translateY(-3px)}
+ 72%{transform:rotate(4deg)}
+}
+@keyframes blackcat-heart-float{
+ 0%{opacity:0;transform:translateY(6px) scale(.4)}
+ 25%{opacity:1;transform:translateY(-4px) scale(1.1)}
+ 100%{opacity:0;transform:translateY(-30px) scale(.9)}
+}
+@keyframes blackcat-tilt{
+ 0%,100%{transform:none}
+ 20%,80%{transform:rotate(-6deg) translate(-3px,-4px)}
+}
+@keyframes blackcat-thought-pop{
+ from{opacity:0;transform:translateY(5px) scale(.92)}
+ to{opacity:1;transform:none}
+}
 @keyframes blackcat-confetti-pop{
  0%{opacity:0;transform:translate(0,0) rotate(0) scale(.35)}
  18%{opacity:1}
@@ -139,6 +209,14 @@
  .blackcat-svg.blackcat-celebrating .blackcat-upright-pose,
  .blackcat-svg.blackcat-celebrating .blackcat-paw-raised,
  .blackcat-svg.blackcat-flopping .blackcat-lazy-pose,
- .blackcat-svg.blackcat-startled .blackcat-lazy-pose{animation:none!important}
+ .blackcat-svg.blackcat-startled .blackcat-lazy-pose,
+ .blackcat-svg.blackcat-yawning .blackcat-lazy-pose,
+ .blackcat-svg.blackcat-yawning .blackcat-ear-inner,
+ .blackcat-svg.blackcat-purring .blackcat-lazy-pose,
+ .blackcat-svg.blackcat-peeking .blackcat-lazy-pose,
+ .blackcat-thought{animation:none!important}
+ /* Without motion the expressions still read: open mouth, visible hearts. */
+ .blackcat-svg.blackcat-yawning .blackcat-yawn-mouth{animation:none!important;opacity:1;transform:none}
+ .blackcat-svg.blackcat-purring .blackcat-heart{animation:none!important;opacity:1}
  .blackcat-svg.blackcat-celebrating .blackcat-confetti-piece{opacity:.9;transform:none}
 }

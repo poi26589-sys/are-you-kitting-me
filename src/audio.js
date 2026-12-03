@@ -42,6 +42,9 @@
    {at:.28,frequency:1110,slide:-260,duration:.16},
    {at:.43,frequency:850,slide:-230,duration:.15}
   ]},
+  // Warm ~1.5s purr: a low buzzy tone, slowly wandering in pitch, whose
+  // loudness pulses ~22 times a second like a cat's rumble.
+  purr:{frequency:72,slide:-10,duration:1.5,volume:.2,type:'sawtooth',vibrato:3,vibratoRate:1.4,tremolo:.85,tremoloRate:22},
   victory:{duration:.75,volume:.23,type:'triangle',sequence:[
    {at:0,frequency:523.25,slide:15,duration:.18},
    {at:.18,frequency:659.25,slide:18,duration:.18},
@@ -180,6 +183,24 @@
   scheduleRamp(param,peak,attackEnd,context);
   scheduleValue(param,peak,releaseStart,context);
   scheduleRamp(param,0,end,context);
+ }
+ // Amplitude pulsing (tremolo) for purr-like cues: alternate between the
+ // peak and a dip within the normal envelope.
+ function scheduleTremolo(node,tone,start,end,context){
+  var param=node&&node.gain;
+  if(!param||!tone||!tone.tremolo)return false;
+  var peak=Math.max(0,finite(tone.volume,.1)),depth=Math.max(0,Math.min(1,finite(tone.tremolo,.5)));
+  var rate=Math.max(1,finite(tone.tremoloRate,20)),low=peak*(1-depth);
+  var attackEnd=Math.min(end,start+.04),releaseStart=Math.max(attackEnd,end-.12);
+  cancelScheduled(param,start);
+  safe(function(){param.value=0;});
+  scheduleValue(param,0,start,context);
+  scheduleRamp(param,peak,attackEnd,context);
+  var half=1/(rate*2),t=attackEnd,high=false;
+  while(t+half<releaseStart){t+=half;scheduleRamp(param,high?peak:low,t,context);high=!high;}
+  scheduleRamp(param,low,releaseStart,context);
+  scheduleRamp(param,0,end,context);
+  return true;
  }
  function audioConstructor(root){
   var Ctor=null;
@@ -373,7 +394,7 @@
     voices.push(voice);
     var start=now(context),end=start+tone.duration;
     scheduleToneFrequency(osc,tone,start,end,context);
-    scheduleVoiceEnvelope(gain,tone.volume,start,end,context);
+    if(!scheduleTremolo(gain,tone,start,end,context))scheduleVoiceEnvelope(gain,tone.volume,start,end,context);
     if(typeof osc.start!=='function'||typeof osc.stop!=='function')throw Error('oscillator unavailable');
     osc.start(start);
     osc.stop(end);

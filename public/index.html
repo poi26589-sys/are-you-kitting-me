@@ -242,6 +242,41 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 .blackcat-svg.blackcat-startled .blackcat-eye-lid,
 .blackcat-svg.blackcat-startled .blackcat-sleep-line{opacity:0}
 .blackcat-svg.blackcat-startled .blackcat-pupil{transform-box:fill-box;transform-origin:center;transform:scale(2.2)}
+/* Hidden expression layers, revealed per mood. */
+.blackcat-svg .blackcat-yawn-mouth,
+.blackcat-svg .blackcat-happy-eyes,
+.blackcat-svg .blackcat-smile,
+.blackcat-svg .blackcat-hearts{opacity:0}
+.blackcat-svg .blackcat-yawn-mouth{transform-box:fill-box;transform-origin:center top;transform:scaleY(0)}
+.blackcat-svg .blackcat-ear-inner,
+.blackcat-svg .blackcat-pupil{transform-box:fill-box;transform-origin:center}
+/* Idle yawn (2.5s): mouth opens wide, ears flick, body stretches a little. */
+.blackcat-svg.blackcat-yawning .blackcat-yawn-mouth{animation:blackcat-yawn 2.5s ease-in-out both}
+.blackcat-svg.blackcat-yawning .blackcat-mouth{opacity:0}
+.blackcat-svg.blackcat-yawning .blackcat-ear-inner{animation:blackcat-ear-twitch .5s ease-in-out 3 .35s}
+.blackcat-svg.blackcat-yawning .blackcat-lazy-pose{animation:blackcat-stretch 2.5s ease-in-out both}
+/* Purr (4 taps): happy squint, smile, belly-up wiggle and floating hearts. */
+.blackcat-svg.blackcat-purring .blackcat-eye,
+.blackcat-svg.blackcat-purring .blackcat-pupil,
+.blackcat-svg.blackcat-purring .blackcat-eye-lid,
+.blackcat-svg.blackcat-purring .blackcat-mouth,
+.blackcat-svg.blackcat-purring .blackcat-sleep-line{opacity:0}
+.blackcat-svg.blackcat-purring .blackcat-happy-eyes,
+.blackcat-svg.blackcat-purring .blackcat-smile,
+.blackcat-svg.blackcat-purring .blackcat-hearts{opacity:1}
+.blackcat-svg.blackcat-purring .blackcat-lazy-pose{animation:blackcat-belly-roll 1.8s ease-in-out both}
+.blackcat-svg.blackcat-purring .blackcat-heart{transform-box:fill-box;transform-origin:center;animation:blackcat-heart-float 1.6s ease-out both}
+.blackcat-svg.blackcat-purring .blackcat-hearts g:nth-child(2) .blackcat-heart{animation-delay:.18s}
+.blackcat-svg.blackcat-purring .blackcat-hearts g:nth-child(3) .blackcat-heart{animation-delay:.36s}
+.blackcat-svg.blackcat-purring .blackcat-hearts g:nth-child(4) .blackcat-heart{animation-delay:.54s}
+/* Peek (double tap): curious head tilt with eyes wide open, glancing right. */
+.blackcat-svg.blackcat-peeking .blackcat-lazy-pose{animation:blackcat-tilt 1.6s ease-in-out both}
+.blackcat-svg.blackcat-peeking .blackcat-eye-lid,
+.blackcat-svg.blackcat-peeking .blackcat-sleep-line{opacity:0}
+.blackcat-svg.blackcat-peeking .blackcat-pupil{transform:translateX(3px) scale(1.6)}
+/* Thought bubble above the cat's head. */
+.blackcat-thought{position:absolute;left:7%;bottom:47%;z-index:2;max-width:min(240px,62%);padding:7px 11px;border-radius:14px;background:rgba(246,243,233,.82);color:#252722;font-size:11px;line-height:1.55;font-weight:700;box-shadow:2px 2px 0 rgba(0,0,0,.35);pointer-events:none;animation:blackcat-thought-pop .22s ease-out}
+.blackcat-thought::after{content:"";position:absolute;left:30px;bottom:-11px;width:9px;height:9px;border-radius:50%;background:rgba(246,243,233,.82);box-shadow:-9px 8px 0 -2px rgba(246,243,233,.7)}
 
 @keyframes blackcat-tail-flick{
  0%,88%,100%{transform:rotate(0)}
@@ -277,6 +312,41 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
  78%{transform:translateY(1px) scale(1.02,.97)}
  100%{transform:none}
 }
+@keyframes blackcat-yawn{
+ 0%,100%{opacity:0;transform:scaleY(0)}
+ 15%{opacity:1;transform:scaleY(.4)}
+ 45%,70%{opacity:1;transform:scaleY(1.35)}
+ 88%{opacity:1;transform:scaleY(.3)}
+}
+@keyframes blackcat-ear-twitch{
+ 0%,100%{transform:none}
+ 30%{transform:rotate(-14deg) translateY(-1px)}
+ 60%{transform:rotate(10deg)}
+}
+@keyframes blackcat-stretch{
+ 0%,100%{transform:none}
+ 40%,70%{transform:scale(1.04,.97) rotate(-1.5deg)}
+}
+@keyframes blackcat-belly-roll{
+ 0%,100%{transform:none}
+ 18%{transform:rotate(-7deg) translateY(-3px)}
+ 36%{transform:rotate(6deg) translateY(-2px)}
+ 54%{transform:rotate(-5deg) translateY(-3px)}
+ 72%{transform:rotate(4deg)}
+}
+@keyframes blackcat-heart-float{
+ 0%{opacity:0;transform:translateY(6px) scale(.4)}
+ 25%{opacity:1;transform:translateY(-4px) scale(1.1)}
+ 100%{opacity:0;transform:translateY(-30px) scale(.9)}
+}
+@keyframes blackcat-tilt{
+ 0%,100%{transform:none}
+ 20%,80%{transform:rotate(-6deg) translate(-3px,-4px)}
+}
+@keyframes blackcat-thought-pop{
+ from{opacity:0;transform:translateY(5px) scale(.92)}
+ to{opacity:1;transform:none}
+}
 @keyframes blackcat-confetti-pop{
  0%{opacity:0;transform:translate(0,0) rotate(0) scale(.35)}
  18%{opacity:1}
@@ -294,7 +364,15 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
  .blackcat-svg.blackcat-celebrating .blackcat-upright-pose,
  .blackcat-svg.blackcat-celebrating .blackcat-paw-raised,
  .blackcat-svg.blackcat-flopping .blackcat-lazy-pose,
- .blackcat-svg.blackcat-startled .blackcat-lazy-pose{animation:none!important}
+ .blackcat-svg.blackcat-startled .blackcat-lazy-pose,
+ .blackcat-svg.blackcat-yawning .blackcat-lazy-pose,
+ .blackcat-svg.blackcat-yawning .blackcat-ear-inner,
+ .blackcat-svg.blackcat-purring .blackcat-lazy-pose,
+ .blackcat-svg.blackcat-peeking .blackcat-lazy-pose,
+ .blackcat-thought{animation:none!important}
+ /* Without motion the expressions still read: open mouth, visible hearts. */
+ .blackcat-svg.blackcat-yawning .blackcat-yawn-mouth{animation:none!important;opacity:1;transform:none}
+ .blackcat-svg.blackcat-purring .blackcat-heart{animation:none!important;opacity:1}
  .blackcat-svg.blackcat-celebrating .blackcat-confetti-piece{opacity:.9;transform:none}
 }
 
@@ -427,7 +505,7 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
     <span class="eyebrow"><i></i> A LITTLE WEIRD. VERY ENGLISH.</span>
     <h2>Think<br>outside<br>the <em>litter box.</em></h2>
     <p>別逐字翻譯。<br>好吧，這裡就是要你逐字翻譯。</p>
-    <div class="editorial-art"><span class="speech-sticker">WAKE ME<br>WHEN YOU WIN.</span><svg class="blackcat-svg blackcat-lazy" viewBox="0 0 320 220" preserveAspectRatio="xMidYMax meet" focusable="false" role="button" tabindex="0" aria-label="一隻正在睡覺的黑貓" data-pose="lying"><title>懶洋洋的黑貓</title><ellipse class="blackcat-backdrop" cx="160" cy="190" rx="145" ry="23" fill="#dfe8d5" stroke="#f6f3e9" stroke-width="2"/><ellipse class="blackcat-ground" cx="160" cy="194" rx="128" ry="12" fill="#f6f3e9" stroke="#252722" stroke-width="2"/><path class="blackcat-star" d="M274 42l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#f9c94e" stroke="#252722" stroke-width="2"/><g class="blackcat-lazy-pose" data-pose="lying"><path class="blackcat-tail" d="M238 157c35 3 48 18 37 31-8 9-27 5-26-5 1-8 12-11 21-6" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><ellipse class="blackcat-body" cx="165" cy="153" rx="91" ry="35" fill="#070807"/><ellipse class="blackcat-hind-paw" cx="229" cy="174" rx="25" ry="11" fill="#070807"/><path class="blackcat-front-paw" d="M105 156c-8 15-5 30 10 31 12 1 17-8 13-19-4-11-12-16-23-12z" fill="#070807"/><path class="blackcat-head" d="M59 146l1-35 18 16c8-4 17-5 26-1l15-15 4 36c0 24-14 37-32 37-19 0-32-14-32-38z" fill="#070807"/><path class="blackcat-ear-inner" d="M67 119l-1 17 10-10zm45 2l2 17-11-12z" fill="#f6f3e9" opacity=".3"/><path class="blackcat-eye" d="M66 143q8-7 17 0-8 5-17 0zm27 0q8-7 17 0-8 5-17 0z" fill="#f6f3e9"/><ellipse class="blackcat-pupil" cx="75" cy="143" rx="2" ry="1.5" fill="#070807"/><ellipse class="blackcat-pupil" cx="102" cy="143" rx="2" ry="1.5" fill="#070807"/><path class="blackcat-eye-lid" d="M64 141q10-6 21 0M91 141q10-6 21 0" fill="none" stroke="#070807" stroke-width="3.5" stroke-linecap="round"/><path class="blackcat-mouth" d="M83 154q4 4 8 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".72"/><path class="blackcat-sleep-line" d="M122 121q7-6 14 0m-8-8q7-6 14 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".7"/></g><g class="blackcat-upright-pose" data-pose="standing"><path class="blackcat-tail blackcat-tail-upright" d="M209 146c34 11 47 34 32 45-10 7-23 0-19-10 3-6 11-8 17-3" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><ellipse class="blackcat-body blackcat-upright-body" cx="161" cy="139" rx="48" ry="49" fill="#070807"/><path class="blackcat-leg" d="M133 157v32q0 7 9 7t9-7v-31zm38 0v31q0 8 9 8t9-8v-33z" fill="#070807"/><path class="blackcat-paw-raised blackcat-paw-left" d="M127 113c-23-10-34-27-24-34 8-6 19 2 17 10-1 5-6 7-11 5" fill="none" stroke="#070807" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path class="blackcat-paw-raised blackcat-paw-right" d="M195 113c23-10 34-27 24-34-8-6-19-2-17 10 1 5 6 7 11 5" fill="none" stroke="#070807" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path class="blackcat-head blackcat-upright-head" d="M123 92l3-38 19 18c10-5 21-5 31 0l18-18 5 38c0 25-16 40-38 40-22 0-38-15-38-40z" fill="#070807"/><path class="blackcat-upright-eye" d="M139 86q8-8 16 0-8 7-16 0zm28 0q8-8 16 0-8 7-16 0z" fill="#f6f3e9"/><circle class="blackcat-upright-pupil" cx="147" cy="85" r="2.5" fill="#070807"/><circle class="blackcat-upright-pupil" cx="175" cy="85" r="2.5" fill="#070807"/><path class="blackcat-mouth" d="M155 98q6 5 12 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".8"/></g><g class="blackcat-confetti" aria-hidden="true"><rect class="blackcat-confetti-piece" x="69" y="59" width="8" height="14" fill="#f9c94e"/><circle class="blackcat-confetti-piece" cx="91" cy="39" r="5" fill="#f6f3e9"/><path class="blackcat-confetti-piece" d="M111 53l8-5 5 8-8 5z" fill="#a9be9d"/><rect class="blackcat-confetti-piece" x="139" y="22" width="7" height="14" fill="#e87447"/><circle class="blackcat-confetti-piece" cx="164" cy="17" r="4" fill="#f9c94e"/><path class="blackcat-confetti-piece" d="M184 34l8-5 5 8-8 5z" fill="#f6f3e9"/><rect class="blackcat-confetti-piece" x="213" y="51" width="8" height="14" fill="#a9be9d"/><circle class="blackcat-confetti-piece" cx="239" cy="42" r="5" fill="#e87447"/><path class="blackcat-confetti-piece" d="M252 72l8-5 5 8-8 5z" fill="#f9c94e"/><rect class="blackcat-confetti-piece" x="97" y="87" width="7" height="13" fill="#e87447"/><circle class="blackcat-confetti-piece" cx="221" cy="92" r="4" fill="#f6f3e9"/><path class="blackcat-confetti-piece" d="M72 89l8-5 5 8-8 5z" fill="#a9be9d"/></g></svg><span class="doodle-star">✳</span></div>
+    <div class="editorial-art"><span class="speech-sticker">WAKE ME<br>WHEN YOU WIN.</span><svg class="blackcat-svg blackcat-lazy" viewBox="0 0 320 220" preserveAspectRatio="xMidYMax meet" focusable="false" role="button" tabindex="0" aria-label="一隻正在睡覺的黑貓" data-pose="lying"><title>懶洋洋的黑貓</title><ellipse class="blackcat-backdrop" cx="160" cy="190" rx="145" ry="23" fill="#dfe8d5" stroke="#f6f3e9" stroke-width="2"/><ellipse class="blackcat-ground" cx="160" cy="194" rx="128" ry="12" fill="#f6f3e9" stroke="#252722" stroke-width="2"/><path class="blackcat-star" d="M274 42l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#f9c94e" stroke="#252722" stroke-width="2"/><g class="blackcat-lazy-pose" data-pose="lying"><path class="blackcat-tail" d="M238 157c35 3 48 18 37 31-8 9-27 5-26-5 1-8 12-11 21-6" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><ellipse class="blackcat-body" cx="165" cy="153" rx="91" ry="35" fill="#070807"/><ellipse class="blackcat-hind-paw" cx="229" cy="174" rx="25" ry="11" fill="#070807"/><path class="blackcat-front-paw" d="M105 156c-8 15-5 30 10 31 12 1 17-8 13-19-4-11-12-16-23-12z" fill="#070807"/><path class="blackcat-head" d="M59 146l1-35 18 16c8-4 17-5 26-1l15-15 4 36c0 24-14 37-32 37-19 0-32-14-32-38z" fill="#070807"/><path class="blackcat-ear-inner" d="M67 119l-1 17 10-10zm45 2l2 17-11-12z" fill="#f6f3e9" opacity=".3"/><path class="blackcat-eye" d="M66 143q8-7 17 0-8 5-17 0zm27 0q8-7 17 0-8 5-17 0z" fill="#f6f3e9"/><ellipse class="blackcat-pupil" cx="75" cy="143" rx="2" ry="1.5" fill="#070807"/><ellipse class="blackcat-pupil" cx="102" cy="143" rx="2" ry="1.5" fill="#070807"/><path class="blackcat-eye-lid" d="M64 141q10-6 21 0M91 141q10-6 21 0" fill="none" stroke="#070807" stroke-width="3.5" stroke-linecap="round"/><path class="blackcat-mouth" d="M83 154q4 4 8 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".72"/><path class="blackcat-sleep-line" d="M122 121q7-6 14 0m-8-8q7-6 14 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".7"/><ellipse class="blackcat-yawn-mouth" cx="87" cy="158" rx="6" ry="6" fill="#e87447" stroke="#f6f3e9" stroke-width="1.5"/><path class="blackcat-happy-eyes" d="M65 145q9-8 18 0M92 145q9-8 18 0" fill="none" stroke="#f6f3e9" stroke-width="3" stroke-linecap="round"/><path class="blackcat-smile" d="M80 153q4 5 7 0q4 5 7 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round"/></g><g class="blackcat-upright-pose" data-pose="standing"><path class="blackcat-tail blackcat-tail-upright" d="M209 146c34 11 47 34 32 45-10 7-23 0-19-10 3-6 11-8 17-3" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><ellipse class="blackcat-body blackcat-upright-body" cx="161" cy="139" rx="48" ry="49" fill="#070807"/><path class="blackcat-leg" d="M133 157v32q0 7 9 7t9-7v-31zm38 0v31q0 8 9 8t9-8v-33z" fill="#070807"/><path class="blackcat-paw-raised blackcat-paw-left" d="M127 113c-23-10-34-27-24-34 8-6 19 2 17 10-1 5-6 7-11 5" fill="none" stroke="#070807" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path class="blackcat-paw-raised blackcat-paw-right" d="M195 113c23-10 34-27 24-34-8-6-19-2-17 10 1 5 6 7 11 5" fill="none" stroke="#070807" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path class="blackcat-head blackcat-upright-head" d="M123 92l3-38 19 18c10-5 21-5 31 0l18-18 5 38c0 25-16 40-38 40-22 0-38-15-38-40z" fill="#070807"/><path class="blackcat-upright-eye" d="M139 86q8-8 16 0-8 7-16 0zm28 0q8-8 16 0-8 7-16 0z" fill="#f6f3e9"/><circle class="blackcat-upright-pupil" cx="147" cy="85" r="2.5" fill="#070807"/><circle class="blackcat-upright-pupil" cx="175" cy="85" r="2.5" fill="#070807"/><path class="blackcat-mouth" d="M155 98q6 5 12 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".8"/></g><g class="blackcat-hearts" aria-hidden="true"><g transform="translate(52 96)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#e87447"/></g><g transform="translate(128 92)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#f9c94e"/></g><g transform="translate(200 112)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#e87447"/></g><g transform="translate(250 136)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#f6f3e9"/></g></g><g class="blackcat-confetti" aria-hidden="true"><rect class="blackcat-confetti-piece" x="69" y="59" width="8" height="14" fill="#f9c94e"/><circle class="blackcat-confetti-piece" cx="91" cy="39" r="5" fill="#f6f3e9"/><path class="blackcat-confetti-piece" d="M111 53l8-5 5 8-8 5z" fill="#a9be9d"/><rect class="blackcat-confetti-piece" x="139" y="22" width="7" height="14" fill="#e87447"/><circle class="blackcat-confetti-piece" cx="164" cy="17" r="4" fill="#f9c94e"/><path class="blackcat-confetti-piece" d="M184 34l8-5 5 8-8 5z" fill="#f6f3e9"/><rect class="blackcat-confetti-piece" x="213" y="51" width="8" height="14" fill="#a9be9d"/><circle class="blackcat-confetti-piece" cx="239" cy="42" r="5" fill="#e87447"/><path class="blackcat-confetti-piece" d="M252 72l8-5 5 8-8 5z" fill="#f9c94e"/><rect class="blackcat-confetti-piece" x="97" y="87" width="7" height="13" fill="#e87447"/><circle class="blackcat-confetti-piece" cx="221" cy="92" r="4" fill="#f6f3e9"/><path class="blackcat-confetti-piece" d="M72 89l8-5 5 8-8 5z" fill="#a9be9d"/></g></svg><span class="doodle-star">✳</span></div>
     <div class="editorial-bottom"><span>10 PUZZLES.<br>ZERO COMMON SENSE.</span><button id="how-open">玩法說明 <span aria-hidden="true">↗</span></button></div>
    </aside>
    <section class="game" aria-label="英文俚語看圖打字挑戰">
@@ -681,6 +759,9 @@ window.KittingLevels = [
    {at:.28,frequency:1110,slide:-260,duration:.16},
    {at:.43,frequency:850,slide:-230,duration:.15}
   ]},
+  // Warm ~1.5s purr: a low buzzy tone, slowly wandering in pitch, whose
+  // loudness pulses ~22 times a second like a cat's rumble.
+  purr:{frequency:72,slide:-10,duration:1.5,volume:.2,type:'sawtooth',vibrato:3,vibratoRate:1.4,tremolo:.85,tremoloRate:22},
   victory:{duration:.75,volume:.23,type:'triangle',sequence:[
    {at:0,frequency:523.25,slide:15,duration:.18},
    {at:.18,frequency:659.25,slide:18,duration:.18},
@@ -819,6 +900,24 @@ window.KittingLevels = [
   scheduleRamp(param,peak,attackEnd,context);
   scheduleValue(param,peak,releaseStart,context);
   scheduleRamp(param,0,end,context);
+ }
+ // Amplitude pulsing (tremolo) for purr-like cues: alternate between the
+ // peak and a dip within the normal envelope.
+ function scheduleTremolo(node,tone,start,end,context){
+  var param=node&&node.gain;
+  if(!param||!tone||!tone.tremolo)return false;
+  var peak=Math.max(0,finite(tone.volume,.1)),depth=Math.max(0,Math.min(1,finite(tone.tremolo,.5)));
+  var rate=Math.max(1,finite(tone.tremoloRate,20)),low=peak*(1-depth);
+  var attackEnd=Math.min(end,start+.04),releaseStart=Math.max(attackEnd,end-.12);
+  cancelScheduled(param,start);
+  safe(function(){param.value=0;});
+  scheduleValue(param,0,start,context);
+  scheduleRamp(param,peak,attackEnd,context);
+  var half=1/(rate*2),t=attackEnd,high=false;
+  while(t+half<releaseStart){t+=half;scheduleRamp(param,high?peak:low,t,context);high=!high;}
+  scheduleRamp(param,low,releaseStart,context);
+  scheduleRamp(param,0,end,context);
+  return true;
  }
  function audioConstructor(root){
   var Ctor=null;
@@ -1012,7 +1111,7 @@ window.KittingLevels = [
     voices.push(voice);
     var start=now(context),end=start+tone.duration;
     scheduleToneFrequency(osc,tone,start,end,context);
-    scheduleVoiceEnvelope(gain,tone.volume,start,end,context);
+    if(!scheduleTremolo(gain,tone,start,end,context))scheduleVoiceEnvelope(gain,tone.volume,start,end,context);
     if(typeof osc.start!=='function'||typeof osc.stop!=='function')throw Error('oscillator unavailable');
     osc.start(start);
     osc.stop(end);
@@ -2295,7 +2394,12 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
     win: function () {},
     reset: function () {},
     destroy: function () {},
-    poke: function () {}
+    poke: function () {},
+    tap: function () {},
+    peek: function () {},
+    purr: function () {},
+    think: function () {},
+    activity: function () {}
   };
   var STATIC_SVG = '<svg class="blackcat-svg blackcat-lazy" viewBox="0 0 320 220" preserveAspectRatio="xMidYMax meet" focusable="false" role="button" tabindex="0" aria-label="一隻正在睡覺的黑貓" data-pose="lying">' +
     '<title>懶洋洋的黑貓</title>' +
@@ -2315,6 +2419,9 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
       '<path class="blackcat-eye-lid" d="M64 141q10-6 21 0M91 141q10-6 21 0" fill="none" stroke="#070807" stroke-width="3.5" stroke-linecap="round"/>' +
       '<path class="blackcat-mouth" d="M83 154q4 4 8 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".72"/>' +
       '<path class="blackcat-sleep-line" d="M122 121q7-6 14 0m-8-8q7-6 14 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".7"/>' +
+      '<ellipse class="blackcat-yawn-mouth" cx="87" cy="158" rx="6" ry="6" fill="#e87447" stroke="#f6f3e9" stroke-width="1.5"/>' +
+      '<path class="blackcat-happy-eyes" d="M65 145q9-8 18 0M92 145q9-8 18 0" fill="none" stroke="#f6f3e9" stroke-width="3" stroke-linecap="round"/>' +
+      '<path class="blackcat-smile" d="M80 153q4 5 7 0q4 5 7 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round"/>' +
     '</g>' +
     '<g class="blackcat-upright-pose" data-pose="standing">' +
       '<path class="blackcat-tail blackcat-tail-upright" d="M209 146c34 11 47 34 32 45-10 7-23 0-19-10 3-6 11-8 17-3" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>' +
@@ -2326,6 +2433,12 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
       '<path class="blackcat-upright-eye" d="M139 86q8-8 16 0-8 7-16 0zm28 0q8-8 16 0-8 7-16 0z" fill="#f6f3e9"/>' +
       '<circle class="blackcat-upright-pupil" cx="147" cy="85" r="2.5" fill="#070807"/><circle class="blackcat-upright-pupil" cx="175" cy="85" r="2.5" fill="#070807"/>' +
       '<path class="blackcat-mouth" d="M155 98q6 5 12 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".8"/>' +
+    '</g>' +
+    '<g class="blackcat-hearts" aria-hidden="true">' +
+      '<g transform="translate(52 96)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#e87447"/></g>' +
+      '<g transform="translate(128 92)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#f9c94e"/></g>' +
+      '<g transform="translate(200 112)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#e87447"/></g>' +
+      '<g transform="translate(250 136)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#f6f3e9"/></g>' +
     '</g>' +
     '<g class="blackcat-confetti" aria-hidden="true">' +
       '<rect class="blackcat-confetti-piece" x="69" y="59" width="8" height="14" fill="#f9c94e"/><circle class="blackcat-confetti-piece" cx="91" cy="39" r="5" fill="#f6f3e9"/>' +
@@ -2449,6 +2562,21 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
       d: 'M122 121q7-6 14 0m-8-8q7-6 14 0',
       fill: 'none', stroke: '#f6f3e9', 'stroke-width': '2', 'stroke-linecap': 'round', opacity: '.7'
     });
+    /* Hidden expression layers: yawn, happy squint and smile (shown by CSS). */
+    add(lazy, 'ellipse', {
+      class: 'blackcat-yawn-mouth', cx: '87', cy: '158', rx: '6', ry: '6',
+      fill: '#e87447', stroke: '#f6f3e9', 'stroke-width': '1.5'
+    });
+    add(lazy, 'path', {
+      class: 'blackcat-happy-eyes',
+      d: 'M65 145q9-8 18 0M92 145q9-8 18 0',
+      fill: 'none', stroke: '#f6f3e9', 'stroke-width': '3', 'stroke-linecap': 'round'
+    });
+    add(lazy, 'path', {
+      class: 'blackcat-smile',
+      d: 'M80 153q4 5 7 0q4 5 7 0',
+      fill: 'none', stroke: '#f6f3e9', 'stroke-width': '2', 'stroke-linecap': 'round'
+    });
 
     var upright = add(svg, 'g', { class: 'blackcat-upright-pose', 'data-pose': 'standing' });
     add(upright, 'path', {
@@ -2496,6 +2624,12 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
       fill: 'none', stroke: '#f6f3e9', 'stroke-width': '2', 'stroke-linecap': 'round', opacity: '.8'
     });
 
+    var hearts = add(svg, 'g', { class: 'blackcat-hearts', 'aria-hidden': 'true' });
+    [['52 96', '#e87447'], ['128 92', '#f9c94e'], ['200 112', '#e87447'], ['250 136', '#f6f3e9']].forEach(function (item) {
+      var holder = add(hearts, 'g', { transform: 'translate(' + item[0] + ')' });
+      add(holder, 'path', { class: 'blackcat-heart', d: 'M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z', fill: item[1] });
+    });
+
     var confetti = add(svg, 'g', { class: 'blackcat-confetti', 'aria-hidden': 'true' });
     [
       ['rect', { x: '69', y: '59', width: '8', height: '14', fill: '#f9c94e' }],
@@ -2525,6 +2659,25 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
     var onCue = options.onCue;
     var onBubble = options.onBubble;
     var onMeow = options.onMeow;
+    var onPeek = options.onPeek;
+    var onPurr = options.onPurr;
+    var clock = typeof options.now === 'function' ? options.now : function () {
+      return root && root.performance && typeof root.performance.now === 'function' ? root.performance.now() : Date.now();
+    };
+    var taps = [];
+    var burst = 0;
+    var tapTimer = 0;
+    var moodTimer = 0;
+    var idleTimer = 0;
+    var yawnTimer = 0;
+    var thoughtTimer = 0;
+    var yawning = false;
+    var lastYawnLine = -1;
+    var thought = doc.createElement('div');
+    thought.className = 'blackcat-thought';
+    thought.setAttribute('role', 'status');
+    thought.setAttribute('aria-live', 'polite');
+    thought.hidden = true;
 
     function cue(name) {
       if (typeof onCue !== 'function') return;
@@ -2588,6 +2741,8 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
       clearPokeTimer();
       safeClass(svg, 'blackcat-poked', false);
       safeClass(svg, 'blackcat-startled', false);
+      clearMood();
+      stopYawn();
       celebrating = true;
       safeClass(svg, 'blackcat-lazy', false);
       safeClass(svg, 'blackcat-celebrating', true);
@@ -2605,7 +2760,14 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
       safeClass(svg, 'blackcat-poked', false);
       safeClass(svg, 'blackcat-startled', false);
       safeClass(svg, 'blackcat-flopping', false);
+      tapTimer = cancel(tapTimer);
+      taps = [];
+      burst = 0;
+      clearMood();
+      stopYawn();
+      hideThought();
       lieDown();
+      armIdle();
     }
 
     function poke() {
@@ -2634,11 +2796,139 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
       }
     }
 
-    function onSvgClick() { poke(); }
+    function later(fn, ms) {
+      return root && typeof root.setTimeout === 'function' ? root.setTimeout(fn, ms) : 0;
+    }
+    function cancel(id) {
+      if (id && root && typeof root.clearTimeout === 'function') root.clearTimeout(id);
+      return 0;
+    }
+
+    /* Small translucent thought bubble above the cat's head. */
+    function think(text, ms) {
+      if (dead) return;
+      thoughtTimer = cancel(thoughtTimer);
+      thought.textContent = String(text == null ? '' : text);
+      thought.hidden = false;
+      thoughtTimer = later(function () {
+        thoughtTimer = 0;
+        if (!dead) thought.hidden = true;
+      }, ms || 3200);
+    }
+    function hideThought() {
+      thoughtTimer = cancel(thoughtTimer);
+      thought.hidden = true;
+    }
+
+    function clearMood() {
+      moodTimer = cancel(moodTimer);
+      safeClass(svg, 'blackcat-purring', false);
+      safeClass(svg, 'blackcat-peeking', false);
+    }
+    function mood(name, ms) {
+      clearMood();
+      stopYawn();
+      if (celebrating) return;
+      safeClass(svg, name, true);
+      moodTimer = later(function () {
+        moodTimer = 0;
+        if (!dead) safeClass(svg, name, false);
+      }, ms);
+    }
+
+    /* 4 taps within 2s: happy belly-up purr with hearts. */
+    function purr() {
+      if (dead) return;
+      mood('blackcat-purring', 1800);
+      cue('purr');
+      if (typeof onPurr === 'function') {
+        try { onPurr(); } catch (_) {}
+      }
+    }
+
+    /* Double tap: head tilt while the game decides what the cat "saw". */
+    function peek() {
+      if (dead) return;
+      mood('blackcat-peeking', 1600);
+      if (typeof onPeek === 'function') {
+        try { onPeek(); } catch (_) {}
+      }
+    }
+
+    /* Gesture classifier. Every tap is timestamped: four inside a 2s window
+       purr immediately; otherwise a burst is settled once no further tap
+       arrives within 250ms - one tap is a single (poke), two or more a double. */
+    var TAP_GAP_MS = 250;
+    var PURR_WINDOW_MS = 2000;
+    var PURR_TAPS = 4;
+    function tap() {
+      if (dead) return;
+      var t = clock();
+      taps = taps.filter(function (at) { return t - at <= PURR_WINDOW_MS; });
+      taps.push(t);
+      tapTimer = cancel(tapTimer);
+      if (taps.length >= PURR_TAPS) {
+        taps = [];
+        burst = 0;
+        purr();
+        return;
+      }
+      burst++;
+      tapTimer = later(function () {
+        var count = burst;
+        tapTimer = 0;
+        burst = 0;
+        if (dead) return;
+        if (count >= 2) peek();
+        else poke();
+      }, TAP_GAP_MS);
+    }
+
+    /* Idle yawn: after 12s without a key press or click anywhere. */
+    var IDLE_MS = 12000;
+    var YAWN_MS = 2500;
+    var YAWN_LINES = ['呼啊～好睏...', '人類想太久了吧...', 'ZZZ...'];
+    function stopYawn() {
+      yawnTimer = cancel(yawnTimer);
+      if (yawning) {
+        yawning = false;
+        safeClass(svg, 'blackcat-yawning', false);
+        hideThought();
+      }
+    }
+    function armIdle() {
+      idleTimer = cancel(idleTimer);
+      if (!dead) idleTimer = later(yawn, IDLE_MS);
+    }
+    function yawn() {
+      idleTimer = 0;
+      if (dead) return;
+      if (doc.hidden || celebrating || moodTimer || pokeTimer) { armIdle(); return; }
+      var pick = Math.floor(Math.random() * YAWN_LINES.length);
+      if (pick === lastYawnLine) pick = (pick + 1) % YAWN_LINES.length;
+      lastYawnLine = pick;
+      yawning = true;
+      safeClass(svg, 'blackcat-yawning', true);
+      think(YAWN_LINES[pick], YAWN_MS);
+      yawnTimer = later(function () {
+        yawnTimer = 0;
+        if (dead) return;
+        yawning = false;
+        safeClass(svg, 'blackcat-yawning', false);
+        armIdle();
+      }, YAWN_MS);
+    }
+    function activity() {
+      if (dead) return;
+      stopYawn();
+      armIdle();
+    }
+
+    function onSvgClick() { tap(); }
     function onSvgKeyDown(event) {
       if (event && (event.key === 'Enter' || event.key === ' ')) {
         if (event.preventDefault) event.preventDefault();
-        poke();
+        tap();
       }
     }
 
@@ -2651,13 +2941,21 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
       doc.addEventListener('visibilitychange', visibilityHandler);
     }
     originalSvg.parentNode.replaceChild(svg, originalSvg);
+    host.appendChild(thought);
     if (host.classList) host.classList.add('blackcat-host');
+    armIdle();
 
     function destroy() {
       if (dead) return;
       clearFinishTimer();
       clearPokeTimer();
       clearFlopTimer();
+      tapTimer = cancel(tapTimer);
+      moodTimer = cancel(moodTimer);
+      idleTimer = cancel(idleTimer);
+      yawnTimer = cancel(yawnTimer);
+      thoughtTimer = cancel(thoughtTimer);
+      if (thought.parentNode) thought.parentNode.removeChild(thought);
       dead = true;
       celebrating = false;
       svg.removeEventListener('click', onSvgClick);
@@ -2667,7 +2965,10 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
       if (host.classList) host.classList.remove('blackcat-host');
     }
 
-    return { win: win, reset: reset, destroy: destroy, poke: poke };
+    return {
+      win: win, reset: reset, destroy: destroy, poke: poke,
+      tap: tap, peek: peek, purr: purr, think: think, activity: activity
+    };
   }
 
   root.KittingMascot = { create: create, svg: staticSvg };
@@ -2914,7 +3215,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
  let retirementTimer=0,returnButtonTimer=0,levelTimeBase=0,buttonAway=false,retiredOnce=false,lettersUnlocked=false,catTimer=0;
  // Optional deterministic overrides for the Node test harness only.
  const testHooks=window.KittingTestHooks||{};
- const subtitleTimers=new Set(),retiredLevels=new Set(),startledLevels=new Set(),dialogue=window.KittingDialogue.create({leakThreshold:testHooks.leakThreshold});
+ const subtitleTimers=new Set(),retiredLevels=new Set(),startledLevels=new Set(),peekedLevels=new Set(),dialogue=window.KittingDialogue.create({leakThreshold:testHooks.leakThreshold});
  let retirePlan=testHooks.retirePlan||core.retirementPlan();
  const praiseCode='（請輸入: Miss Google is so pretty 並按 Enter）';
  const loveCode='（請輸入: I love you Miss Google 並按 Enter）';
@@ -2922,7 +3223,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
  const mistakesByLevel=Array(10).fill(0);
  const clock=run.clock(state.run.elapsedMs),audio=window.KittingAudio.create({music:state.music,sfx:state.sfx,volume:state.musicVolume});
  const modal=$('modal'),board=$('scene-board'),input=$('answer');
- const mascot=window.KittingMascot.create({host:document.querySelector('.editorial-art'),onCue:name=>{if(name==='meow')audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT IS OFF DUTY'),onMeow:startleGoogle});
+ const mascot=window.KittingMascot.create({host:document.querySelector('.editorial-art'),onCue:name=>{if(name==='meow'||name==='purr')audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT IS OFF DUTY'),onMeow:startleGoogle,onPeek:catPeek,onPurr:catPurr});
  const effects=window.KittingEffects.create({board,input,form:$('answer-form'),onCue:name=>{audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT HAS OPINIONS'),onInteract:()=>audio.activate()});
  const mechanisms=window.KittingMechanisms.create({host:$('scene-art'),board,onInteract:beginInteraction,onCue:name=>audio.cue(name),onBubble:message=>bubble(message,'EVIDENCE IS MISBEHAVING'),onReveal:def=>{if(def?.spillOnReveal)effects.spill();}});
  function isModalOpen(){return modal.hasAttribute('open');}
@@ -2946,12 +3247,27 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
   $('button-code').hidden=false;$('button-code').textContent=retirementText+' '+praiseCode;
   audio.cue('whoosh');presentLines([{text:retirementText,subtitle:retirementText+' '+praiseCode}]);
  }
- function summonButton(){
+ function summonButton(byCat=false){
   buttonAway=false;const button=$('submit-answer');button.classList.remove('button-retired');button.classList.add('button-returning');
-  button.removeAttribute('aria-hidden');button.removeAttribute('tabindex');$('button-code').hidden=true;input.value='';
-  presentLines([{text:'哼，算你識相',mood:'blush'}]);
+  button.removeAttribute('aria-hidden');button.removeAttribute('tabindex');$('button-code').hidden=true;
+  if(byCat)mascot.think('勉為其難幫你抓回來喵～',3600);else{input.value='';presentLines([{text:'哼，算你識相',mood:'blush'}]);}
   clearTimeout(returnButtonTimer);returnButtonTimer=setTimeout(()=>button.classList.remove('button-returning'),850);
-  feedback('按鈕回來了。現在輸入真正的英文俚語。');input.setAttribute('aria-invalid','false');input.focus();
+  feedback(byCat?'黑貓把按鈕抓回來了。現在輸入真正的英文俚語。':'按鈕回來了。現在輸入真正的英文俚語。');input.setAttribute('aria-invalid','false');
+  if(!byCat)input.focus();
+ }
+ // Four quick taps: the purring cat drags a retired submit button back.
+ function catPurr(){
+  if(buttonAway&&!won&&!solving&&!state.run.finished){summonButton(true);return;}
+  mascot.think('呼嚕嚕～♡（再摸一下也可以）',2600);
+ }
+ // Double tap: the cat "peeks" the first letter once per level; free, no penalty.
+ function catPeek(){
+  if(won||solving||state.run.finished){mascot.think('喵？（這題都解開了還偷看什麼）',2800);return;}
+  if(peekedLevels.has(index)){mascot.think('喵…（再偷看會被 Google 小姐罵，不要。）',2800);return;}
+  peekedLevels.add(index);
+  const letter=(levels[index].answer.trim().match(/[a-z]/i)||['?'])[0].toUpperCase();
+  mascot.think('喵？（我剛偷看到答案好像是『'+letter+'』開頭喔...）',4500);
+  presentLines([{text:'喂！那隻黑貓不准洩漏機密！'}]);
  }
  function updateTimer(){
   $('run-time').textContent=run.format(clock.elapsedMs);
@@ -3199,7 +3515,9 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
  function how(){openModal(top('THE RULES ARE QUESTIONABLE')+'<h2 id="modal-title">把英文，想得歪一點。</h2><div class="how-step"><b>01</b><p><strong>先拆機關，別相信第一眼。</strong>連點敲裂、按住左右搖，或拖到標記區。跟著畫布下方指令操作；不方便拖曳時，可用輔助按鈕或聚焦物件按 Enter。紅豆擋住輸入框？拖開、點掉，或全部清掉。</p></div><div class="how-step"><b>02</b><p><strong>答案交出來，小姐有話說。</strong>英文輸入，按 Enter 或送出；大小寫、標點及常見變化都接受。閒聊、中文或亂碼也會接話，連續亂答幾次（每關 2～4 次不定）她可能氣到害羞洩題；第三錯另有慢速走音。送出偶爾躲一次，第二次就乖了。答對立刻灑花、黑貓站起跳舞兩秒再啪聲趴回，並朗讀美式片語與成人例句。</p></div><div class="how-step"><b>03</b><p><strong>十關，留下你的腦洞紀錄。</strong>首次解謎操作起算；背景、失焦及彈窗閱讀暫停。十關全答對停表，結算可儲存或分享成績卡。一般提示免費。字母提示要先輸入 I love you Miss Google 並按 Enter 告白解鎖。部分關卡（隨機抽出）有效思考超過25秒，送出按鈕會下班；輸入 Miss Google is so pretty 並按 Enter，才能召回。暗號會固定顯示，不怕忘記。左邊黑貓只想趴睡，猜錯也不理你。</p></div><p class="usage">進度僅存在此瀏覽器，不跨裝置同步。無儲存權限時可當頁遊玩。舊版接續不捏造歷史時間，可重新挑戰完整十關。右上音符分別開關 BGM、音效與中英文語音；語音受限仍有字幕。</p><div class="modal-actions"><button class="primary-button" data-action="close">懂了，我去拆拆看 <span>↗</span></button></div>');}
  $('answer-form').addEventListener('submit',submit);input.addEventListener('focus',beginInteraction);input.addEventListener('input',beginInteraction);
  input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){event.preventDefault();submit(event);}});
- $('cat-surprise').addEventListener('click',()=>mascot.poke());
+ $('cat-surprise').addEventListener('click',()=>mascot.tap());
+ // Any key press or click anywhere wakes the cat from its idle-yawn countdown.
+ document.addEventListener('pointerdown',()=>mascot.activity(),true);document.addEventListener('keydown',()=>mascot.activity(),true);
  $('submit-answer').addEventListener('pointerdown',event=>{
   if(dodgeUsed){skipDodgeClick=false;return;}
   let reduced=false;try{reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(_){}
@@ -3243,7 +3561,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
    case 'share':if(resultView){const epoch=modalEpoch;share.nativeShare(card,resultView).then(status=>{if(epoch!==modalEpoch||!isModalOpen())return;if(status==='shared-image')toast('已交給裝置分享工具。');else if(status==='shared-text')toast('已交給裝置分享工具；圖片可另行儲存。');else if(status!=='cancelled')toast('此環境無法開啟分享；請儲存圖片或複製文案。');});}break;
    case 'download':toast(share.download(card)?'已啟動圖片下載。若另開圖片，請長按儲存。':'請展開分享卡，長按圖片儲存。');break;
    case 'copy':if(resultView){const result={...resultView},epoch=modalEpoch;share.copy(result).then(ok=>{if(epoch!==modalEpoch||!isModalOpen())return;if(ok)toast('已複製戰績與連結！貼到 LINE，換朋友動腦。');else{$('manual-copy').hidden=false;$('share-copy').value=share.text(result);$('share-copy').focus();$('share-copy').select();toast('瀏覽器限制自動複製，請手動選取複製。');}});}break;
-   case 'replay':cancelSpeech();effects.reset();dialogue.reset();retiredLevels.clear();startledLevels.clear();retirePlan=testHooks.retirePlan||core.retirementPlan();mistakesByLevel.fill(0);closeModal();state.run=core.blankRun();clock.reset();sessionActive=false;share.release(card);card=null;index=0;render();persist();break;
+   case 'replay':cancelSpeech();effects.reset();dialogue.reset();retiredLevels.clear();startledLevels.clear();peekedLevels.clear();retirePlan=testHooks.retirePlan||core.retirementPlan();mistakesByLevel.fill(0);closeModal();state.run=core.blankRun();clock.reset();sessionActive=false;share.release(card);card=null;index=0;render();persist();break;
   }
  });
  function onModalClosed(){
@@ -3267,7 +3585,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
  setInterval(()=>{if(clock.running)updateTimer();},500);
  setInterval(()=>{if(clock.running)persist();},5000);
  render();
- window.Kitting={get current(){return index;},get solved(){return state.solved.slice();},get persistent(){return local.persistent;},get run(){return {...state.run,solved:state.run.solved.slice(),elapsedMs:clock.elapsedMs};},get audioStatus(){return audio.status;},get mechanism(){return {ready:mechanisms.ready,stage:mechanisms.stage,hits:mechanisms.hits};},get beansBlocking(){return effects.hasBeans;},get pranks(){return {buttonAway,retiredOnce,lettersUnlocked,guard:dialogue.guard,leakThreshold:dialogue.threshold,retireArmed:!!retirePlan[index],retirePlan:retirePlan.slice(),startled:startledLevels.has(index)};}};
+ window.Kitting={get current(){return index;},get solved(){return state.solved.slice();},get persistent(){return local.persistent;},get run(){return {...state.run,solved:state.run.solved.slice(),elapsedMs:clock.elapsedMs};},get audioStatus(){return audio.status;},get mechanism(){return {ready:mechanisms.ready,stage:mechanisms.stage,hits:mechanisms.hits};},get beansBlocking(){return effects.hasBeans;},get pranks(){return {buttonAway,retiredOnce,lettersUnlocked,guard:dialogue.guard,leakThreshold:dialogue.threshold,retireArmed:!!retirePlan[index],retirePlan:retirePlan.slice(),startled:startledLevels.has(index),peeked:peekedLevels.has(index)};}};
 })();
 </script>
 </body>

@@ -22,11 +22,11 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS}={})
   modal.showModal=function(){this.setAttribute('open','')};modal.close=function(){this.removeAttribute('open');ctx.setTimeout(()=>this.dispatchEvent(new Event('close')),0)};
  }
  const audio={activate(){activations++;},configure(){},cue(){},duck(){},setPaused(){},destroy(){},status:'ready'};
- const speechLines=[],effectCalls={confetti:0,spit:0,cat:0,mascotWin:0},effects={hasBeans:false,confetti(){effectCalls.confetti++;},spill(){this.hasBeans=true;},clearBeans(){this.hasBeans=false;},spit(){effectCalls.spit++;document.getElementById('answer').value='';},cat(){effectCalls.cat++;},reset(){this.hasBeans=false;}};
+ const speechLines=[],thoughts=[],mascotRef={},effectCalls={confetti:0,spit:0,cat:0,mascotWin:0,activity:0},effects={hasBeans:false,confetti(){effectCalls.confetti++;},spill(){this.hasBeans=true;},clearBeans(){this.hasBeans=false;},spit(){effectCalls.spit++;document.getElementById('answer').value='';},cat(){effectCalls.cat++;},reset(){this.hasBeans=false;}};
  const ctx={document,Event,console,performance:{now:()=>now},setTimeout(fn,ms){const n=++id;timers.set(n,{fn,ms});return n;},clearTimeout(n){timers.delete(n)},setInterval(fn){intervals.push(fn)},
   addEventListener(type,fn){if(!events.has(type))events.set(type,[]);events.get(type).push(fn)},
   KittingAudio:{create(){audioCreated++;return audio;}},
-  KittingMascot:{create(options){return {win(){effectCalls.mascotWin++;},reset(){},poke(){effectCalls.cat++;options.onCue('meow');options.onMeow?.();}};}},
+  KittingMascot:{create(options){mascotRef.options=options;const poke=()=>{effectCalls.cat++;options.onCue('meow');options.onMeow?.();};return {win(){effectCalls.mascotWin++;},reset(){},poke,tap:poke,think(text){thoughts.push(text);},activity(){effectCalls.activity++;}};}},
   KittingEffects:{create(){return effects;}},KittingSceneDefs:Array.from({length:10},()=>({})),
   KittingMechanisms:{create(){return {mount(){},reset(){},win(){},ready:false,stage:0,hits:0};}},
   KittingShare:{release(){},prepare:()=>Promise.resolve({url:'blob:test',blob:{},filename:'score.png'}),nativeShare:()=>Promise.resolve('cancelled'),copy:()=>Promise.resolve(false),download:()=>true,text:()=> 'test-score'},
@@ -42,7 +42,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS}={})
  const flush=ms=>{for(const [n,t]of [...timers])if(t.ms===ms){timers.delete(n);t.fn();}};
  const submit=text=>{$('answer').value=text;fire($('answer-form'),'submit')};
  const lifecycle=type=>{for(const fn of events.get(type)||[])fn({persisted:false})};
- return {ctx,document,$,click,fire,flush,submit,lifecycle,map,timerMs:()=>[...timers.values()].map(t=>t.ms),intervals,effects,effectCalls,speechLines,addTime:ms=>now+=ms,get spoken(){return spoken},get activations(){return activations},get audioCreated(){return audioCreated}};
+ return {ctx,document,$,click,fire,flush,submit,lifecycle,map,thoughts,cat:mascotRef,timerMs:()=>[...timers.values()].map(t=>t.ms),intervals,effects,effectCalls,speechLines,addTime:ms=>now+=ms,get spoken(){return spoken},get activations(){return activations},get audioCreated(){return audioCreated}};
 }
 (async()=>{
  const a=setup();check(a.ctx.Kitting.run.elapsedMs===0&&!a.ctx.Kitting.run.started&&a.activations===0,'boot does not start time or optional audio');
@@ -183,6 +183,28 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS}={})
  const busy=setup();let busySpoken=[];busy.ctx.speechSynthesis.speaking=true;busy.ctx.speechSynthesis.speak=line=>busySpoken.push(line);
  busy.submit('nope');check(busySpoken.length===1,'first reply speaks immediately');busy.submit('nope again');
  check(busySpoken.length===1,'reply after cancelling live speech waits for the engine to settle');busy.flush(90);check(busySpoken.length===2,'reply speaks after the short settle delay');
+ // Double-tap peek: first letter from the cat, a scolding from Miss Google, once per level, no penalty.
+ const peek=setup();peek.cat.options.onPeek();
+ check(peek.thoughts.at(-1)==='喵？（我剛偷看到答案好像是『P』開頭喔...）','cat peeks the uppercase first letter of the current answer');
+ check(peek.speechLines.at(-1).text==='喂！那隻黑貓不准洩漏機密！'&&peek.$('sass-bubble').textContent.includes('不准洩漏機密'),'Miss Google scolds the cat in her bubble');
+ check(peek.ctx.Kitting.pranks.peeked&&peek.ctx.Kitting.run.mistakes===0&&peek.ctx.Kitting.run.attempts===0&&!peek.ctx.Kitting.run.started,'peek costs nothing and does not start the clock');
+ const peekSpoken=peek.speechLines.length;peek.cat.options.onPeek();check(peek.speechLines.length===peekSpoken&&!peek.thoughts.at(-1).includes('『'),'peek fires only once per level');
+ peek.submit(peek.ctx.KittingLevels[0].answer);peek.flush(2000);peek.click('[data-action="next"]');peek.flush(0);peek.cat.options.onPeek();
+ check(peek.thoughts.at(-1).includes('『B』'),'next level peeks its own first letter (Break a leg)');
+ for(let n=1;n<10;n++){peek.submit(peek.ctx.KittingLevels[n].answer);peek.flush(2000);peek.click('[data-action="next"]');peek.flush(0);}
+ const thunderLetter=setup();for(let n=0;n<8;n++){thunderLetter.submit(thunderLetter.ctx.KittingLevels[n].answer);thunderLetter.flush(2000);thunderLetter.click('[data-action="next"]');thunderLetter.flush(0);}
+ thunderLetter.cat.options.onPeek();check(thunderLetter.thoughts.at(-1).includes('『S』'),"apostrophe answers still peek a letter (Steal someone's thunder)");
+ // Four-tap purr: rescues a retired submit button with the cat's line; otherwise just purrs.
+ const purr=setup();purr.cat.options.onPurr();check(purr.thoughts.at(-1).includes('呼嚕')&&!purr.ctx.Kitting.pranks.buttonAway,'purr without a retired button only purrs');
+ purr.fire(purr.$('answer'),'focus');purr.addTime(25000);purr.flush(25000);check(purr.ctx.Kitting.pranks.buttonAway,'button retired before the purr');
+ purr.$('answer').value='half typed';purr.cat.options.onPurr();
+ check(!purr.ctx.Kitting.pranks.buttonAway&&!purr.$('submit-answer').classList.contains('button-retired')&&purr.$('submit-answer').getAttribute('aria-hidden')===null,'purring cat drags the submit button back and makes it clickable');
+ check(purr.thoughts.at(-1)==='勉為其難幫你抓回來喵～'&&purr.$('button-code').hidden&&purr.$('answer').value==='half typed','cat rescue shows its line, hides the praise code and keeps the typed guess');
+ check(purr.ctx.Kitting.run.mistakes===0,'cat rescue is not a mistake');
+ purr.submit(purr.ctx.KittingLevels[0].answer);check(purr.ctx.Kitting.solved.length===1,'rescued button accepts the answer');
+ // Any key press or click anywhere resets the idle-yawn countdown.
+ const idleCat=setup();const actBefore=idleCat.effectCalls.activity;idleCat.fire(idleCat.document,'pointerdown');idleCat.fire(idleCat.document,'keydown');
+ check(idleCat.effectCalls.activity===actBefore+2,'pointerdown and keydown both report activity to the cat');
  const pausedPrank=setup();pausedPrank.fire(pausedPrank.$('answer'),'focus');pausedPrank.addTime(10000);pausedPrank.lifecycle('blur');pausedPrank.addTime(60000);pausedPrank.flush(25000);check(!pausedPrank.ctx.Kitting.pranks.buttonAway,'background60s never retires button');pausedPrank.lifecycle('focus');pausedPrank.addTime(15000);pausedPrank.flush(15000);check(pausedPrank.ctx.Kitting.pranks.buttonAway,'retirement resumes only remaining active15s');
  const chat=setup();chat.submit('hello');check(chat.speechLines[0].text==='別想套近乎，這題還是算你錯。'&&chat.effectCalls.mascotWin===0,'greeting replies without waking cat');chat.submit('你在嗎');chat.submit('asdfgh');check(chat.speechLines.some(line=>line.text.includes(chat.ctx.KittingLevels[0].answer))&&chat.ctx.Kitting.solved.length===0,'third chatter leaks exact answer but does not auto-win');
  check(chat.speechLines.some(line=>line.text==='我、我才沒有幫你！剛剛那句不算！'),'leak is followed by shy spoken denial');

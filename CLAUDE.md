@@ -33,8 +33,8 @@
 | `dialogue.js` | Google 小姐對話狀態機 `window.KittingDialogue`（純本機關鍵字比對） |
 | `mechanisms.js` | 拖曳/搖晃/連點/鍵盤機關 |
 | `effects.js/.css` | 紙花、豆子入侵、吐字特效 |
-| `mascot.js/.css` | 懶趴黑貓 SVG 與動畫；可點擊（喵＋炸毛，觸發 `onMeow`） |
-| `audio.js` | Web Audio 即時合成音效與 BGM（無音檔），包含 `meow` 貓叫 |
+| `mascot.js/.css` | 懶趴黑貓 SVG 與動畫；點擊手勢判斷（單擊、雙擊、連點 4 下）、閒置打哈欠、頭上小氣泡 |
+| `audio.js` | Web Audio 即時合成音效與 BGM（無音檔），包含 `meow` 貓叫與 `purr` 呼嚕 |
 | `run.js` | 有效計時、成績紀錄 |
 | `share.js` | 成績 PNG、原生分享/複製/下載；分享網址由當前頁面動態取得（無寫死網域） |
 | `art.js` | 共用 SVG（貓 logo 等） |
@@ -62,6 +62,21 @@
   - 第 3 次答錯另外會加一句「還、沒、猜、到、嗎？」慢速羞辱（rate .6 / pitch .7，刻意的效果）。
 - **黑貓嚇洩題彩蛋**：點擊左側黑貓（桌機 SVG，或手機版 `#cat-surprise` 按鈕）→ `mascot.poke()`：播放合成的 `meow` 音效、跳一下並炸毛（`.blackcat-startled`）、出現「喵～！？」氣泡，然後呼叫 `onMeow` → `app.js startleGoogle()`。約 0.65 秒後 Google 小姐用 `dialogue.startle(answer)` 驚叫說出答案，接著說害羞台詞。**每關限一次**（`startledLevels`，重新挑戰時清空）；已答對或已結算的關卡只會出現貓咪氣泡。點貓不會開始計時。
 - 第 1 關輸入 `easy` 會觸發吐字特效。
+
+### 黑貓手勢與小動作（`src/mascot.js` + `app.js`）
+
+- **手勢判斷集中在 `mascot.tap()`**：桌機點黑貓 SVG（或按 Enter／空白鍵）、手機點 `#cat-surprise` 按鈕都走這裡。
+  - 每次點擊都記下時間。**最近 2 秒內累積到 4 下** → 立刻判定為嚕貓（`purr`），取消等待中的單擊／雙擊判定。
+  - 沒湊滿 4 下時，等 **250ms** 沒有新的點擊才結算：1 下 → 單擊 `poke()`（喵＋嚇 Google 小姐，見上一節）；2～3 下 → 雙擊 `peek()`。
+  - 所以快速連點 4 下只會觸發嚕貓；單擊會晚 250ms 才反應。
+- **雙擊偷看** → `app.js catPeek()`：黑貓歪頭（`.blackcat-peeking`），頭上氣泡顯示「喵？（我剛偷看到答案好像是『X』開頭喔...）」，X 是答案第一個英文字母的大寫。Google 小姐同時說「喂！那隻黑貓不准洩漏機密！」（語音＋氣泡）。**每關限一次**（`peekedLevels`），不扣分、不計作答次數。
+- **連點 4 下嚕貓** → `catPurr()`：瞇眼笑臉、翻肚扭動、冒小愛心（`.blackcat-purring`，1.8 秒），播放 `purr` 音效。
+  - 這關按鈕剛好下班時，會呼叫 `summonButton(true)` 把按鈕抓回來，頭上氣泡顯示「勉為其難幫你抓回來喵～」，不需要輸入誇獎暗號，也不會清掉已輸入的文字。
+  - 否則只顯示「呼嚕嚕～♡」。
+- **閒置打哈欠**：12 秒沒有任何 `pointerdown` 或 `keydown`（`app.js` 在 document 上監聽，呼叫 `mascot.activity()`）→ 播 2.5 秒的哈欠動畫（`.blackcat-yawning`：張嘴、耳朵抖動、伸懶腰）。頭上氣泡隨機輪流顯示「呼啊～好睏...／人類想太久了吧...／ZZZ...」，不會連續兩次出現同一句。一有操作立刻停止並重新計時；分頁在背景或貓在忙時會延後。
+- **頭上小氣泡** `mascot.think(text, ms)`：半透明的 `.blackcat-thought`，放在 `.editorial-art` 裡。黑貓自己的台詞都顯示在這裡，Google 小姐的台詞仍然用 `#sass-bubble`。
+- 音效：`audio.js` 的 `purr` 是約 1.5 秒、72Hz 的鋸齒波，音量以每秒 22 次起伏（引擎新增的 `tremolo` 支援，`scheduleTremolo()`）。
+- 這些動作都不會開始計時。`prefers-reduced-motion` 時會關掉動畫，但保留張嘴、愛心等靜態表情。
 
 ### 語音（`src/dialogue.js` + `app.js speakLines()`）
 

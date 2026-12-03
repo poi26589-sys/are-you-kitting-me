@@ -11,7 +11,7 @@
  let retirementTimer=0,returnButtonTimer=0,levelTimeBase=0,buttonAway=false,retiredOnce=false,lettersUnlocked=false,catTimer=0;
  // Optional deterministic overrides for the Node test harness only.
  const testHooks=window.KittingTestHooks||{};
- const subtitleTimers=new Set(),retiredLevels=new Set(),startledLevels=new Set(),dialogue=window.KittingDialogue.create({leakThreshold:testHooks.leakThreshold});
+ const subtitleTimers=new Set(),retiredLevels=new Set(),startledLevels=new Set(),peekedLevels=new Set(),dialogue=window.KittingDialogue.create({leakThreshold:testHooks.leakThreshold});
  let retirePlan=testHooks.retirePlan||core.retirementPlan();
  const praiseCode='（請輸入: Miss Google is so pretty 並按 Enter）';
  const loveCode='（請輸入: I love you Miss Google 並按 Enter）';
@@ -19,7 +19,7 @@
  const mistakesByLevel=Array(10).fill(0);
  const clock=run.clock(state.run.elapsedMs),audio=window.KittingAudio.create({music:state.music,sfx:state.sfx,volume:state.musicVolume});
  const modal=$('modal'),board=$('scene-board'),input=$('answer');
- const mascot=window.KittingMascot.create({host:document.querySelector('.editorial-art'),onCue:name=>{if(name==='meow')audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT IS OFF DUTY'),onMeow:startleGoogle});
+ const mascot=window.KittingMascot.create({host:document.querySelector('.editorial-art'),onCue:name=>{if(name==='meow'||name==='purr')audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT IS OFF DUTY'),onMeow:startleGoogle,onPeek:catPeek,onPurr:catPurr});
  const effects=window.KittingEffects.create({board,input,form:$('answer-form'),onCue:name=>{audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT HAS OPINIONS'),onInteract:()=>audio.activate()});
  const mechanisms=window.KittingMechanisms.create({host:$('scene-art'),board,onInteract:beginInteraction,onCue:name=>audio.cue(name),onBubble:message=>bubble(message,'EVIDENCE IS MISBEHAVING'),onReveal:def=>{if(def?.spillOnReveal)effects.spill();}});
  function isModalOpen(){return modal.hasAttribute('open');}
@@ -43,12 +43,27 @@
   $('button-code').hidden=false;$('button-code').textContent=retirementText+' '+praiseCode;
   audio.cue('whoosh');presentLines([{text:retirementText,subtitle:retirementText+' '+praiseCode}]);
  }
- function summonButton(){
+ function summonButton(byCat=false){
   buttonAway=false;const button=$('submit-answer');button.classList.remove('button-retired');button.classList.add('button-returning');
-  button.removeAttribute('aria-hidden');button.removeAttribute('tabindex');$('button-code').hidden=true;input.value='';
-  presentLines([{text:'哼，算你識相',mood:'blush'}]);
+  button.removeAttribute('aria-hidden');button.removeAttribute('tabindex');$('button-code').hidden=true;
+  if(byCat)mascot.think('勉為其難幫你抓回來喵～',3600);else{input.value='';presentLines([{text:'哼，算你識相',mood:'blush'}]);}
   clearTimeout(returnButtonTimer);returnButtonTimer=setTimeout(()=>button.classList.remove('button-returning'),850);
-  feedback('按鈕回來了。現在輸入真正的英文俚語。');input.setAttribute('aria-invalid','false');input.focus();
+  feedback(byCat?'黑貓把按鈕抓回來了。現在輸入真正的英文俚語。':'按鈕回來了。現在輸入真正的英文俚語。');input.setAttribute('aria-invalid','false');
+  if(!byCat)input.focus();
+ }
+ // Four quick taps: the purring cat drags a retired submit button back.
+ function catPurr(){
+  if(buttonAway&&!won&&!solving&&!state.run.finished){summonButton(true);return;}
+  mascot.think('呼嚕嚕～♡（再摸一下也可以）',2600);
+ }
+ // Double tap: the cat "peeks" the first letter once per level; free, no penalty.
+ function catPeek(){
+  if(won||solving||state.run.finished){mascot.think('喵？（這題都解開了還偷看什麼）',2800);return;}
+  if(peekedLevels.has(index)){mascot.think('喵…（再偷看會被 Google 小姐罵，不要。）',2800);return;}
+  peekedLevels.add(index);
+  const letter=(levels[index].answer.trim().match(/[a-z]/i)||['?'])[0].toUpperCase();
+  mascot.think('喵？（我剛偷看到答案好像是『'+letter+'』開頭喔...）',4500);
+  presentLines([{text:'喂！那隻黑貓不准洩漏機密！'}]);
  }
  function updateTimer(){
   $('run-time').textContent=run.format(clock.elapsedMs);
@@ -296,7 +311,9 @@
  function how(){openModal(top('THE RULES ARE QUESTIONABLE')+'<h2 id="modal-title">把英文，想得歪一點。</h2><div class="how-step"><b>01</b><p><strong>先拆機關，別相信第一眼。</strong>連點敲裂、按住左右搖，或拖到標記區。跟著畫布下方指令操作；不方便拖曳時，可用輔助按鈕或聚焦物件按 Enter。紅豆擋住輸入框？拖開、點掉，或全部清掉。</p></div><div class="how-step"><b>02</b><p><strong>答案交出來，小姐有話說。</strong>英文輸入，按 Enter 或送出；大小寫、標點及常見變化都接受。閒聊、中文或亂碼也會接話，連續亂答幾次（每關 2～4 次不定）她可能氣到害羞洩題；第三錯另有慢速走音。送出偶爾躲一次，第二次就乖了。答對立刻灑花、黑貓站起跳舞兩秒再啪聲趴回，並朗讀美式片語與成人例句。</p></div><div class="how-step"><b>03</b><p><strong>十關，留下你的腦洞紀錄。</strong>首次解謎操作起算；背景、失焦及彈窗閱讀暫停。十關全答對停表，結算可儲存或分享成績卡。一般提示免費。字母提示要先輸入 I love you Miss Google 並按 Enter 告白解鎖。部分關卡（隨機抽出）有效思考超過25秒，送出按鈕會下班；輸入 Miss Google is so pretty 並按 Enter，才能召回。暗號會固定顯示，不怕忘記。左邊黑貓只想趴睡，猜錯也不理你。</p></div><p class="usage">進度僅存在此瀏覽器，不跨裝置同步。無儲存權限時可當頁遊玩。舊版接續不捏造歷史時間，可重新挑戰完整十關。右上音符分別開關 BGM、音效與中英文語音；語音受限仍有字幕。</p><div class="modal-actions"><button class="primary-button" data-action="close">懂了，我去拆拆看 <span>↗</span></button></div>');}
  $('answer-form').addEventListener('submit',submit);input.addEventListener('focus',beginInteraction);input.addEventListener('input',beginInteraction);
  input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){event.preventDefault();submit(event);}});
- $('cat-surprise').addEventListener('click',()=>mascot.poke());
+ $('cat-surprise').addEventListener('click',()=>mascot.tap());
+ // Any key press or click anywhere wakes the cat from its idle-yawn countdown.
+ document.addEventListener('pointerdown',()=>mascot.activity(),true);document.addEventListener('keydown',()=>mascot.activity(),true);
  $('submit-answer').addEventListener('pointerdown',event=>{
   if(dodgeUsed){skipDodgeClick=false;return;}
   let reduced=false;try{reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(_){}
@@ -340,7 +357,7 @@
    case 'share':if(resultView){const epoch=modalEpoch;share.nativeShare(card,resultView).then(status=>{if(epoch!==modalEpoch||!isModalOpen())return;if(status==='shared-image')toast('已交給裝置分享工具。');else if(status==='shared-text')toast('已交給裝置分享工具；圖片可另行儲存。');else if(status!=='cancelled')toast('此環境無法開啟分享；請儲存圖片或複製文案。');});}break;
    case 'download':toast(share.download(card)?'已啟動圖片下載。若另開圖片，請長按儲存。':'請展開分享卡，長按圖片儲存。');break;
    case 'copy':if(resultView){const result={...resultView},epoch=modalEpoch;share.copy(result).then(ok=>{if(epoch!==modalEpoch||!isModalOpen())return;if(ok)toast('已複製戰績與連結！貼到 LINE，換朋友動腦。');else{$('manual-copy').hidden=false;$('share-copy').value=share.text(result);$('share-copy').focus();$('share-copy').select();toast('瀏覽器限制自動複製，請手動選取複製。');}});}break;
-   case 'replay':cancelSpeech();effects.reset();dialogue.reset();retiredLevels.clear();startledLevels.clear();retirePlan=testHooks.retirePlan||core.retirementPlan();mistakesByLevel.fill(0);closeModal();state.run=core.blankRun();clock.reset();sessionActive=false;share.release(card);card=null;index=0;render();persist();break;
+   case 'replay':cancelSpeech();effects.reset();dialogue.reset();retiredLevels.clear();startledLevels.clear();peekedLevels.clear();retirePlan=testHooks.retirePlan||core.retirementPlan();mistakesByLevel.fill(0);closeModal();state.run=core.blankRun();clock.reset();sessionActive=false;share.release(card);card=null;index=0;render();persist();break;
   }
  });
  function onModalClosed(){
@@ -364,5 +381,5 @@
  setInterval(()=>{if(clock.running)updateTimer();},500);
  setInterval(()=>{if(clock.running)persist();},5000);
  render();
- window.Kitting={get current(){return index;},get solved(){return state.solved.slice();},get persistent(){return local.persistent;},get run(){return {...state.run,solved:state.run.solved.slice(),elapsedMs:clock.elapsedMs};},get audioStatus(){return audio.status;},get mechanism(){return {ready:mechanisms.ready,stage:mechanisms.stage,hits:mechanisms.hits};},get beansBlocking(){return effects.hasBeans;},get pranks(){return {buttonAway,retiredOnce,lettersUnlocked,guard:dialogue.guard,leakThreshold:dialogue.threshold,retireArmed:!!retirePlan[index],retirePlan:retirePlan.slice(),startled:startledLevels.has(index)};}};
+ window.Kitting={get current(){return index;},get solved(){return state.solved.slice();},get persistent(){return local.persistent;},get run(){return {...state.run,solved:state.run.solved.slice(),elapsedMs:clock.elapsedMs};},get audioStatus(){return audio.status;},get mechanism(){return {ready:mechanisms.ready,stage:mechanisms.stage,hits:mechanisms.hits};},get beansBlocking(){return effects.hasBeans;},get pranks(){return {buttonAway,retiredOnce,lettersUnlocked,guard:dialogue.guard,leakThreshold:dialogue.threshold,retireArmed:!!retirePlan[index],retirePlan:retirePlan.slice(),startled:startledLevels.has(index),peeked:peekedLevels.has(index)};}};
 })();

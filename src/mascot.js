@@ -9,7 +9,12 @@
     win: function () {},
     reset: function () {},
     destroy: function () {},
-    poke: function () {}
+    poke: function () {},
+    tap: function () {},
+    peek: function () {},
+    purr: function () {},
+    think: function () {},
+    activity: function () {}
   };
   var STATIC_SVG = '<svg class="blackcat-svg blackcat-lazy" viewBox="0 0 320 220" preserveAspectRatio="xMidYMax meet" focusable="false" role="button" tabindex="0" aria-label="一隻正在睡覺的黑貓" data-pose="lying">' +
     '<title>懶洋洋的黑貓</title>' +
@@ -29,6 +34,9 @@
       '<path class="blackcat-eye-lid" d="M64 141q10-6 21 0M91 141q10-6 21 0" fill="none" stroke="#070807" stroke-width="3.5" stroke-linecap="round"/>' +
       '<path class="blackcat-mouth" d="M83 154q4 4 8 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".72"/>' +
       '<path class="blackcat-sleep-line" d="M122 121q7-6 14 0m-8-8q7-6 14 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".7"/>' +
+      '<ellipse class="blackcat-yawn-mouth" cx="87" cy="158" rx="6" ry="6" fill="#e87447" stroke="#f6f3e9" stroke-width="1.5"/>' +
+      '<path class="blackcat-happy-eyes" d="M65 145q9-8 18 0M92 145q9-8 18 0" fill="none" stroke="#f6f3e9" stroke-width="3" stroke-linecap="round"/>' +
+      '<path class="blackcat-smile" d="M80 153q4 5 7 0q4 5 7 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round"/>' +
     '</g>' +
     '<g class="blackcat-upright-pose" data-pose="standing">' +
       '<path class="blackcat-tail blackcat-tail-upright" d="M209 146c34 11 47 34 32 45-10 7-23 0-19-10 3-6 11-8 17-3" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>' +
@@ -40,6 +48,12 @@
       '<path class="blackcat-upright-eye" d="M139 86q8-8 16 0-8 7-16 0zm28 0q8-8 16 0-8 7-16 0z" fill="#f6f3e9"/>' +
       '<circle class="blackcat-upright-pupil" cx="147" cy="85" r="2.5" fill="#070807"/><circle class="blackcat-upright-pupil" cx="175" cy="85" r="2.5" fill="#070807"/>' +
       '<path class="blackcat-mouth" d="M155 98q6 5 12 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".8"/>' +
+    '</g>' +
+    '<g class="blackcat-hearts" aria-hidden="true">' +
+      '<g transform="translate(52 96)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#e87447"/></g>' +
+      '<g transform="translate(128 92)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#f9c94e"/></g>' +
+      '<g transform="translate(200 112)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#e87447"/></g>' +
+      '<g transform="translate(250 136)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#f6f3e9"/></g>' +
     '</g>' +
     '<g class="blackcat-confetti" aria-hidden="true">' +
       '<rect class="blackcat-confetti-piece" x="69" y="59" width="8" height="14" fill="#f9c94e"/><circle class="blackcat-confetti-piece" cx="91" cy="39" r="5" fill="#f6f3e9"/>' +
@@ -163,6 +177,21 @@
       d: 'M122 121q7-6 14 0m-8-8q7-6 14 0',
       fill: 'none', stroke: '#f6f3e9', 'stroke-width': '2', 'stroke-linecap': 'round', opacity: '.7'
     });
+    /* Hidden expression layers: yawn, happy squint and smile (shown by CSS). */
+    add(lazy, 'ellipse', {
+      class: 'blackcat-yawn-mouth', cx: '87', cy: '158', rx: '6', ry: '6',
+      fill: '#e87447', stroke: '#f6f3e9', 'stroke-width': '1.5'
+    });
+    add(lazy, 'path', {
+      class: 'blackcat-happy-eyes',
+      d: 'M65 145q9-8 18 0M92 145q9-8 18 0',
+      fill: 'none', stroke: '#f6f3e9', 'stroke-width': '3', 'stroke-linecap': 'round'
+    });
+    add(lazy, 'path', {
+      class: 'blackcat-smile',
+      d: 'M80 153q4 5 7 0q4 5 7 0',
+      fill: 'none', stroke: '#f6f3e9', 'stroke-width': '2', 'stroke-linecap': 'round'
+    });
 
     var upright = add(svg, 'g', { class: 'blackcat-upright-pose', 'data-pose': 'standing' });
     add(upright, 'path', {
@@ -210,6 +239,12 @@
       fill: 'none', stroke: '#f6f3e9', 'stroke-width': '2', 'stroke-linecap': 'round', opacity: '.8'
     });
 
+    var hearts = add(svg, 'g', { class: 'blackcat-hearts', 'aria-hidden': 'true' });
+    [['52 96', '#e87447'], ['128 92', '#f9c94e'], ['200 112', '#e87447'], ['250 136', '#f6f3e9']].forEach(function (item) {
+      var holder = add(hearts, 'g', { transform: 'translate(' + item[0] + ')' });
+      add(holder, 'path', { class: 'blackcat-heart', d: 'M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z', fill: item[1] });
+    });
+
     var confetti = add(svg, 'g', { class: 'blackcat-confetti', 'aria-hidden': 'true' });
     [
       ['rect', { x: '69', y: '59', width: '8', height: '14', fill: '#f9c94e' }],
@@ -239,6 +274,25 @@
     var onCue = options.onCue;
     var onBubble = options.onBubble;
     var onMeow = options.onMeow;
+    var onPeek = options.onPeek;
+    var onPurr = options.onPurr;
+    var clock = typeof options.now === 'function' ? options.now : function () {
+      return root && root.performance && typeof root.performance.now === 'function' ? root.performance.now() : Date.now();
+    };
+    var taps = [];
+    var burst = 0;
+    var tapTimer = 0;
+    var moodTimer = 0;
+    var idleTimer = 0;
+    var yawnTimer = 0;
+    var thoughtTimer = 0;
+    var yawning = false;
+    var lastYawnLine = -1;
+    var thought = doc.createElement('div');
+    thought.className = 'blackcat-thought';
+    thought.setAttribute('role', 'status');
+    thought.setAttribute('aria-live', 'polite');
+    thought.hidden = true;
 
     function cue(name) {
       if (typeof onCue !== 'function') return;
@@ -302,6 +356,8 @@
       clearPokeTimer();
       safeClass(svg, 'blackcat-poked', false);
       safeClass(svg, 'blackcat-startled', false);
+      clearMood();
+      stopYawn();
       celebrating = true;
       safeClass(svg, 'blackcat-lazy', false);
       safeClass(svg, 'blackcat-celebrating', true);
@@ -319,7 +375,14 @@
       safeClass(svg, 'blackcat-poked', false);
       safeClass(svg, 'blackcat-startled', false);
       safeClass(svg, 'blackcat-flopping', false);
+      tapTimer = cancel(tapTimer);
+      taps = [];
+      burst = 0;
+      clearMood();
+      stopYawn();
+      hideThought();
       lieDown();
+      armIdle();
     }
 
     function poke() {
@@ -348,11 +411,139 @@
       }
     }
 
-    function onSvgClick() { poke(); }
+    function later(fn, ms) {
+      return root && typeof root.setTimeout === 'function' ? root.setTimeout(fn, ms) : 0;
+    }
+    function cancel(id) {
+      if (id && root && typeof root.clearTimeout === 'function') root.clearTimeout(id);
+      return 0;
+    }
+
+    /* Small translucent thought bubble above the cat's head. */
+    function think(text, ms) {
+      if (dead) return;
+      thoughtTimer = cancel(thoughtTimer);
+      thought.textContent = String(text == null ? '' : text);
+      thought.hidden = false;
+      thoughtTimer = later(function () {
+        thoughtTimer = 0;
+        if (!dead) thought.hidden = true;
+      }, ms || 3200);
+    }
+    function hideThought() {
+      thoughtTimer = cancel(thoughtTimer);
+      thought.hidden = true;
+    }
+
+    function clearMood() {
+      moodTimer = cancel(moodTimer);
+      safeClass(svg, 'blackcat-purring', false);
+      safeClass(svg, 'blackcat-peeking', false);
+    }
+    function mood(name, ms) {
+      clearMood();
+      stopYawn();
+      if (celebrating) return;
+      safeClass(svg, name, true);
+      moodTimer = later(function () {
+        moodTimer = 0;
+        if (!dead) safeClass(svg, name, false);
+      }, ms);
+    }
+
+    /* 4 taps within 2s: happy belly-up purr with hearts. */
+    function purr() {
+      if (dead) return;
+      mood('blackcat-purring', 1800);
+      cue('purr');
+      if (typeof onPurr === 'function') {
+        try { onPurr(); } catch (_) {}
+      }
+    }
+
+    /* Double tap: head tilt while the game decides what the cat "saw". */
+    function peek() {
+      if (dead) return;
+      mood('blackcat-peeking', 1600);
+      if (typeof onPeek === 'function') {
+        try { onPeek(); } catch (_) {}
+      }
+    }
+
+    /* Gesture classifier. Every tap is timestamped: four inside a 2s window
+       purr immediately; otherwise a burst is settled once no further tap
+       arrives within 250ms - one tap is a single (poke), two or more a double. */
+    var TAP_GAP_MS = 250;
+    var PURR_WINDOW_MS = 2000;
+    var PURR_TAPS = 4;
+    function tap() {
+      if (dead) return;
+      var t = clock();
+      taps = taps.filter(function (at) { return t - at <= PURR_WINDOW_MS; });
+      taps.push(t);
+      tapTimer = cancel(tapTimer);
+      if (taps.length >= PURR_TAPS) {
+        taps = [];
+        burst = 0;
+        purr();
+        return;
+      }
+      burst++;
+      tapTimer = later(function () {
+        var count = burst;
+        tapTimer = 0;
+        burst = 0;
+        if (dead) return;
+        if (count >= 2) peek();
+        else poke();
+      }, TAP_GAP_MS);
+    }
+
+    /* Idle yawn: after 12s without a key press or click anywhere. */
+    var IDLE_MS = 12000;
+    var YAWN_MS = 2500;
+    var YAWN_LINES = ['呼啊～好睏...', '人類想太久了吧...', 'ZZZ...'];
+    function stopYawn() {
+      yawnTimer = cancel(yawnTimer);
+      if (yawning) {
+        yawning = false;
+        safeClass(svg, 'blackcat-yawning', false);
+        hideThought();
+      }
+    }
+    function armIdle() {
+      idleTimer = cancel(idleTimer);
+      if (!dead) idleTimer = later(yawn, IDLE_MS);
+    }
+    function yawn() {
+      idleTimer = 0;
+      if (dead) return;
+      if (doc.hidden || celebrating || moodTimer || pokeTimer) { armIdle(); return; }
+      var pick = Math.floor(Math.random() * YAWN_LINES.length);
+      if (pick === lastYawnLine) pick = (pick + 1) % YAWN_LINES.length;
+      lastYawnLine = pick;
+      yawning = true;
+      safeClass(svg, 'blackcat-yawning', true);
+      think(YAWN_LINES[pick], YAWN_MS);
+      yawnTimer = later(function () {
+        yawnTimer = 0;
+        if (dead) return;
+        yawning = false;
+        safeClass(svg, 'blackcat-yawning', false);
+        armIdle();
+      }, YAWN_MS);
+    }
+    function activity() {
+      if (dead) return;
+      stopYawn();
+      armIdle();
+    }
+
+    function onSvgClick() { tap(); }
     function onSvgKeyDown(event) {
       if (event && (event.key === 'Enter' || event.key === ' ')) {
         if (event.preventDefault) event.preventDefault();
-        poke();
+        tap();
       }
     }
 
@@ -365,13 +556,21 @@
       doc.addEventListener('visibilitychange', visibilityHandler);
     }
     originalSvg.parentNode.replaceChild(svg, originalSvg);
+    host.appendChild(thought);
     if (host.classList) host.classList.add('blackcat-host');
+    armIdle();
 
     function destroy() {
       if (dead) return;
       clearFinishTimer();
       clearPokeTimer();
       clearFlopTimer();
+      tapTimer = cancel(tapTimer);
+      moodTimer = cancel(moodTimer);
+      idleTimer = cancel(idleTimer);
+      yawnTimer = cancel(yawnTimer);
+      thoughtTimer = cancel(thoughtTimer);
+      if (thought.parentNode) thought.parentNode.removeChild(thought);
       dead = true;
       celebrating = false;
       svg.removeEventListener('click', onSvgClick);
@@ -381,7 +580,10 @@
       if (host.classList) host.classList.remove('blackcat-host');
     }
 
-    return { win: win, reset: reset, destroy: destroy, poke: poke };
+    return {
+      win: win, reset: reset, destroy: destroy, poke: poke,
+      tap: tap, peek: peek, purr: purr, think: think, activity: activity
+    };
   }
 
   root.KittingMascot = { create: create, svg: staticSvg };

@@ -137,6 +137,12 @@ const meowOsc=ctx.oscillators[meowStart];
 check(meowOsc.node.connections.includes(sfx)&&meowOsc.type==='sine','meow is a soft sine voice routed through SFX');
 check(meowOsc.frequency.ramps.some(event=>event[0]>=1000)&&meowOsc.frequency.ramps.length>3,'meow rises to a high, gentle peak');
 check(ctx.activeVoices<=8,'meow keeps the voice cap');
+const purrStart=ctx.oscillators.length;audio.cue('purr');equal(ctx.oscillators.length,purrStart+1,'purr is one logical voice');
+const purrOsc=ctx.oscillators[purrStart];
+check(purrOsc.type==='sawtooth'&&purrOsc.frequency.ramps.every(event=>event[0]<90),'purr is a low warm buzz under 90Hz');
+check(Math.max(...purrOsc.frequency.ramps.map(event=>event[1]))>=1.4,'purr lasts about 1.5 seconds');
+const purrGain=purrOsc.node;
+check(purrGain&&purrGain.gain.ramps.length>40,'purr gain pulses (tremolo) instead of a flat envelope');
 
 const mutedNewCueStart=ctx.oscillators.length;
 audio.configure({sfx:false});

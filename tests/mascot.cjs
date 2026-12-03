@@ -26,6 +26,40 @@ mascot.poke();check(bubbles.length===1&&bubbles[0].includes('喵')&&!svg.classLi
 mascot.win();check(svg.classList.contains('blackcat-celebrating')&&svg.getAttribute('data-pose')==='standing','win immediately enters celebration');check(svg.querySelectorAll('.blackcat-paw-raised').length===2,'celebration raises both paws');check(cues.length===0,'win waits before the flop cue');advance(1999);check(cues.length===0&&svg.classList.contains('blackcat-celebrating'),'celebration lasts the full two seconds');advance(1);check(cues.length===1&&cues[0]==='cat-flop','two-second win emits exactly the cat-flop cue');check(svg.classList.contains('blackcat-lazy')&&!svg.classList.contains('blackcat-celebrating')&&svg.classList.contains('blackcat-flopping')&&svg.getAttribute('data-pose')==='lying','cat flops back to sleep after the cue');advance(150);check(!svg.classList.contains('blackcat-flopping'),'short flop animation cleans itself up');
 mascot.poke();check(svg.classList.contains('blackcat-poked'),'poke marks only its transient subtitle state');mascot.reset();check(cues.length===2&&cues[1]==='meow'&&!svg.classList.contains('blackcat-startled')&&svg.classList.contains('blackcat-lazy')&&!svg.classList.contains('blackcat-poked')&&!svg.classList.contains('blackcat-flopping'),'reset clears poked and flop classes without a cue');advance(2000);
 mascot.win();check(timers.size>0,'win owns a cleanup-safe timer');mascot.destroy();check(timers.size===0&&host.querySelector('svg')===host.querySelector('svg[aria-hidden="true"]'),'destroy clears timers and restores the original SVG');check(host.querySelector('.speech-sticker')===sticker&&host.classList.contains('blackcat-host')===false,'destroy preserves siblings and removes its host marker');mascot.win();mascot.poke();advance(3000);check(cues.length===2&&bubbles.length===2&&meows===2,'destroy makes later API calls harmless');
+// Gesture classifier: single / double / four-tap purr, plus idle yawn.
+{
+ let ev=[];const cat2=ctx.KittingMascot.create({host,now:()=>now,onCue:name=>ev.push('cue:'+name),onBubble:()=>{},onMeow:()=>ev.push('single'),onPeek:()=>ev.push('double'),onPurr:()=>ev.push('purr')});
+ const svg2=host.querySelector('svg.blackcat-svg');const thought=host.querySelector('.blackcat-thought');
+ check(svg2&&thought&&thought.hidden,'second mascot mounts with a hidden thought bubble');
+ check(svg2.querySelector('.blackcat-yawn-mouth')&&svg2.querySelector('.blackcat-happy-eyes')&&svg2.querySelector('.blackcat-smile')&&svg2.querySelectorAll('.blackcat-heart').length===4,'expression layers and four hearts exist');
+ cat2.tap();check(ev.length===0,'single tap is not resolved immediately');advance(249);check(ev.length===0,'still waiting at 249ms');
+ advance(1);check(ev.join()==='cue:meow,single'&&svg2.classList.contains('blackcat-startled'),'single tap resolves at 250ms as a meow poke');
+ ev=[];advance(2100);
+ cat2.tap();advance(120);cat2.tap();advance(249);check(ev.length===0,'double tap waits for the burst to settle');
+ advance(1);check(ev.join()==='double'&&svg2.classList.contains('blackcat-peeking'),'two taps within 250ms are a double tap (peek), not a poke');
+ advance(1600);check(!svg2.classList.contains('blackcat-peeking'),'peek tilt cleans itself up');
+ ev=[];advance(2100);
+ cat2.tap();advance(80);cat2.tap();advance(80);cat2.tap();advance(80);cat2.tap();
+ check(ev.join()==='purr,cue:purr'||ev.join()==='cue:purr,purr','four quick taps purr immediately');advance(1000);check(ev.length===2,'purr cancels the pending single/double resolution');
+ check(svg2.classList.contains('blackcat-purring'),'purring shows the happy belly-up expression');advance(800);check(!svg2.classList.contains('blackcat-purring'),'purr expression lasts ~1.8s');
+ ev=[];advance(2100);
+ cat2.tap();advance(400);cat2.tap();advance(400);cat2.tap();advance(400);cat2.tap();
+ check(ev.filter(e=>e==='single').length===3&&ev.includes('purr'),'four slower taps within 2s: three pokes then a purr');
+ ev=[];advance(2100);
+ cat2.tap();advance(700);cat2.tap();advance(700);cat2.tap();advance(700);cat2.tap();advance(300);
+ check(!ev.includes('purr'),'four taps spread over more than 2s do not purr');
+ // Idle yawn after 12s with no activity; any activity interrupts it.
+ ev=[];cat2.activity();advance(11999);check(!svg2.classList.contains('blackcat-yawning'),'no yawn before 12s of inactivity');
+ advance(1);check(svg2.classList.contains('blackcat-yawning')&&!thought.hidden&&['呼啊～好睏...','人類想太久了吧...','ZZZ...'].includes(thought.textContent),'12s idle plays a yawn with a sleepy thought');
+ check(ev.length===0,'yawning is silent');
+ advance(2500);check(!svg2.classList.contains('blackcat-yawning')&&thought.hidden,'yawn lasts 2.5s');
+ const firstLine=thought.textContent;advance(12000);check(svg2.classList.contains('blackcat-yawning')&&thought.textContent!==firstLine,'next yawn rotates to a different line');
+ cat2.activity();check(!svg2.classList.contains('blackcat-yawning')&&thought.hidden,'any activity stops the yawn immediately');
+ advance(6000);cat2.activity();advance(6000);check(!svg2.classList.contains('blackcat-yawning'),'activity restarts the 12s countdown');
+ cat2.think('hello',1000);check(thought.textContent==='hello'&&!thought.hidden,'think shows a custom thought');advance(1000);check(thought.hidden,'thought hides after its duration');
+ cat2.destroy();check(timers.size===0&&!host.querySelector('.blackcat-thought'),'destroy clears gesture/idle timers and removes the thought bubble');
+}
 const css=fs.readFileSync('src/mascot.css','utf8');check(/\.editorial-art>svg\{[\s\S]*width:92%;[\s\S]*left:4%;[\s\S]*height:auto;[\s\S]*max-height:270px;[\s\S]*bottom:0;[\s\S]*transform:none;/.test(css),'responsive editorial SVG placement override is present');check(/blackcat-dance/.test(css)&&/blackcat-flop/.test(css)&&/\.blackcat-svg \.blackcat-confetti \.blackcat-confetti-piece/.test(css),'celebration dance, flop, and scoped confetti styles are present');check(/prefers-reduced-motion:reduce/.test(css)&&/blackcat-celebrating/.test(css),'reduced motion keeps a static celebration state for JS timer control');
 check(/.blackcat-host .blackcat-svg{cursor:pointer/.test(css)&&/@keyframes blackcat-startle/.test(css),'clickable cat has a pointer cursor and startle animation');
+check(/blackcat-yawning .blackcat-yawn-mouth{animation:blackcat-yawn 2.5s/.test(css)&&/blackcat-ear-twitch/.test(css)&&/blackcat-heart-float/.test(css)&&/blackcat-tilt/.test(css)&&/.blackcat-thought{position:absolute/.test(css),'yawn, ear twitch, hearts, tilt and thought bubble styles exist');
 console.log('PASS '+checks+' black mascot DOM/timer assertions');
