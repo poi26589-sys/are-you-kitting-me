@@ -220,3 +220,37 @@
  .blackcat-svg.blackcat-purring .blackcat-heart{animation:none!important;opacity:1}
  .blackcat-svg.blackcat-celebrating .blackcat-confetti-piece{opacity:.9;transform:none}
 }
+
+/* Spring-loaded stand-up on a correct answer: overshoot, squash, settle, then dance. */
+.blackcat-svg.blackcat-celebrating .blackcat-upright-pose{animation:blackcat-spring-up .7s cubic-bezier(.22,1.6,.42,1) both,blackcat-dance .46s .7s ease-in-out infinite alternate}
+@keyframes blackcat-spring-up{
+ 0%{transform:translateY(46px) scale(1.18,.62)}
+ 38%{transform:translateY(-26px) scale(.9,1.14)}
+ 62%{transform:translateY(4px) scale(1.07,.93)}
+ 82%{transform:translateY(-4px) scale(.98,1.03)}
+ 100%{transform:none}
+}
+/* "Pa!" flop back to sleep when the next level starts. */
+.blackcat-svg.blackcat-flopping .blackcat-lazy-pose{animation:blackcat-flop-thud .32s cubic-bezier(.5,0,.75,0) both}
+@keyframes blackcat-flop-thud{
+ 0%{transform:translateY(-30px) scale(.92,1.1)}
+ 70%{transform:translateY(3px) scale(1.12,.86)}
+ 100%{transform:none}
+}
+/* Unimpressed eye roll: lids open, pupils swing up and to the side. */
+.blackcat-svg.blackcat-eyeroll .blackcat-eye-lid,
+.blackcat-svg.blackcat-eyeroll .blackcat-sleep-line{opacity:0}
+.blackcat-svg.blackcat-eyeroll .blackcat-pupil{animation:blackcat-eyeroll 1.5s ease-in-out both}
+@keyframes blackcat-eyeroll{
+ 0%{transform:none}
+ 30%{transform:translate(-2px,-3px) scale(1.4)}
+ 60%{transform:translate(2px,-3.5px) scale(1.4)}
+ 85%{transform:translate(2px,-3px) scale(1.4)}
+ 100%{transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+ .blackcat-svg.blackcat-celebrating .blackcat-upright-pose,
+ .blackcat-svg.blackcat-flopping .blackcat-lazy-pose,
+ .blackcat-svg.blackcat-eyeroll .blackcat-pupil{animation:none}
+ .blackcat-svg.blackcat-eyeroll .blackcat-pupil{transform:translate(1px,-3px) scale(1.4)}
+}

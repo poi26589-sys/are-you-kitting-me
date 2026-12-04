@@ -27,18 +27,21 @@ check(typeof dialogue.create==='function','create is exported');
 check(typeof dialogue.isPraise==='function'&&typeof dialogue.isLove==='function','predicates are exported');
 
 // Command predicates are case-insensitive and accept requested keyword substrings.
-for(const word of ['pretty','beautiful','gorgeous','cute']){
+for(const word of ['pretty','beautiful','gorgeous','cute','lovely']){
  check(dialogue.isPraise('  MISS, GOOGLE!!! is '+word.toUpperCase()+'  '),word+' praise word');
 }
 check(dialogue.isPraise('google\n...\t cute'),'punctuation and whitespace normalize');
 check(dialogue.isPraise('googleish cute'),'google substring follows the specified inclusive summon rule');
 check(dialogue.isPraise('MissGoogleIsSoPretty'),'summon does not require spaces around its keywords');
 check(!dialogue.isPraise('google adorable'),'unlisted compliment is not praise');
-check(!dialogue.isPraise('cute'),'compliment without google is not praise');
+// Fuzzy code words (mobile-friendly): praise needs only a compliment keyword.
+for(const praise of ['cute','soooo CUTE!!','prettyyy','lovely','你好漂亮','好可愛','美'])check(dialogue.isPraise(praise),'fuzzy praise: '+praise);
+for(const plain of ['nice','hello','break a leg','你好'])check(!dialogue.isPraise(plain),'not praise: '+plain);
+// Confession: (love | like | 愛) together with (google | you | u | 你).
 check(dialogue.isLove('GOOGLE — I LOVE, YOU!'),'love phrase tolerates punctuation and case');
-check(!dialogue.isLove('google loveyou'),'loveyou is not the love you phrase');
-check(!dialogue.isLove('google love  yourself'),'different love phrase is not love');
-check(dialogue.isLove('googleish love you'),'love also accepts any string containing google');
+for(const love of ['love u google','i love google','love you','LOVE U!!','i like u','like ya','我愛你','愛你','google loveyou','love you google'])check(dialogue.isLove(love),'fuzzy love: '+love);
+check(!dialogue.isLove('你很可愛')&&dialogue.isPraise('你很可愛')&&dialogue.isLove('你很可愛，我愛你'),'可愛 is praise, not a confession');
+for(const plain of ['love','i love it','google','you','die to love','your love','buy it','like this'])check(!dialogue.isLove(plain),'not love: '+plain);
 
 // Existing generic roast strings remain available verbatim and are selected by random().
 for(let n=0;n<ROASTS.length;n++){
@@ -74,7 +77,7 @@ for(const [guess,kind] of categories){
 const thisResult=dialogue.create().respond('this','Piece of cake');
 check(thisResult.kind!=='greeting','this is not hi');
 const loveYouResult=dialogue.create().respond('loveyou google','Piece of cake');
-check(loveYouResult.kind!=='love'&&!dialogue.isLove('loveyou google'),'loveyou is not love');
+check(loveYouResult.kind==='love'&&dialogue.isLove('loveyou google'),'loveyou google now counts as a confession');
 const googleishResult=dialogue.create().respond('googleish cute','Piece of cake');
 check(googleishResult.kind==='praise'&&dialogue.isPraise('googleish cute'),'inclusive praise keywords remain praise chat too');
 

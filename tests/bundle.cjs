@@ -42,7 +42,7 @@ advance(250);check(cat.dataset.pose==='lying'&&!ctx.Kitting.run.started&&cat.cla
 advance(650);const scream=spoken.find(line=>line.text.includes('貓叫聲'));
 check(ctx.Kitting.pranks.startled&&scream&&scream.text.includes('Piece of cake')&&$('sass-bubble').dataset.mood==='blush','real meow startles Miss Google into a shy answer leak');
 check(scream.voice&&scream.voice.name.includes('HsiaoChen')&&scream.pitch>=1.15&&scream.pitch<=1.22&&scream.rate>=1.02&&scream.rate<=1.05,'real speech picks the natural female zh-TW voice with soft parameters');
-advance(2000);click(cat);advance(650);check($('sass-bubble').textContent.includes('已經被嚇過'),'real startle is limited to once per level');
+advance(2000);const bubbleBefore=$('sass-bubble').textContent;click(cat);advance(650);const catThought=document.querySelector('.editorial-art .blackcat-thought');check(catThought&&catThought.textContent.includes('翻白眼')&&!$('sass-bubble').textContent.includes(ctx.KittingLevels[ctx.Kitting.current].answer)&&bubbleBefore.length>0,'real startle is limited to once per level; later clicks get an eye roll and a joke');
 advance(2500);click(cat);advance(100);click(cat);advance(250);const thoughtBox=document.querySelector('.editorial-art .blackcat-thought');
 check(cat.classList.contains('blackcat-peeking')&&!thoughtBox.hidden&&thoughtBox.textContent.includes('『P』'),'real double tap peeks the first letter in the cat thought bubble');
 check($('sass-bubble').textContent.includes('不准洩漏機密'),'real peek makes Miss Google scold the cat');
@@ -58,8 +58,8 @@ submit('I love you Miss Google');check(!$('letters').hidden&&document.querySelec
 submit('Piece of cake');check(cat.dataset.pose==='standing'&&document.querySelectorAll('.kfx-confetti-piece').length===72,'real victory wakes cat and creates bounded fullscreen confetti immediately');
 check(document.querySelector('.mechanism-winning')&&!modal.hasAttribute('open'),'actual staged scene begins two-second gag before card');
 advance(1999);check(cat.dataset.pose==='standing'&&!modal.hasAttribute('open'),'actual mascot and card wait full2s');
-advance(1);check(cat.dataset.pose==='lying'&&modal.hasAttribute('open')&&$('modal-title').textContent==='Piece of cake','actual mascot flops as answer card opens');
+advance(1);check(cat.dataset.pose==='standing'&&modal.hasAttribute('open')&&$('modal-title').textContent==='Piece of cake','mascot keeps cheering while the answer card is open');
 click(document.querySelector('[data-action="next"]'));
-check(ctx.Kitting.current===1&&!ctx.Kitting.pranks.lettersUnlocked&&$('letters').hidden,'real next-level transition re-locks letters and remounts scene');
+check(cat.dataset.pose==='lying'&&cat.classList.contains('blackcat-flopping'),'next level flops the cheering cat back down');check(ctx.Kitting.current===1&&!ctx.Kitting.pranks.lettersUnlocked&&$('letters').hidden,'real next-level transition re-locks letters and remounts scene');
 submit('asdf');submit('你很可愛');submit('wtf');check(ctx.Kitting.pranks.guard===2,'actual cross-level guarded dialogue retains its memory');
 console.log(`PASS ${checks} built-HTML real-module DOM smoke checks (not a browser)`);

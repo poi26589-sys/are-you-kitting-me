@@ -6,7 +6,7 @@
     note:'先讓石頭鬆口，再把甜點拖給算式。',
     stages:[
       {
-        mode:'tap',
+        mode:'tap',cueLabel:'👆 點擊敲碎',
         target:'rock',
         count:3,
         instruction:'連點石頭三下，讓它裂開。',

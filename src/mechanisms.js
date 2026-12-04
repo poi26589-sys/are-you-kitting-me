@@ -34,9 +34,28 @@
     }catch(_){}
    }
    const svg=host.querySelector('svg');if(svg)svg.classList.add('mech-hit-'+Math.min(hits,3));
+   addCue(svg,step);
    status.textContent='機關 '+(stageIndex+1)+' / '+def.stages.length+' · '+step.instruction+(step.count>1?' ['+hits+'/'+step.count+']':'');
    helper.hidden=false;
    helper.textContent=step.mode==='tap'?'敲一下／Enter 也可以':step.mode==='shake'?'不方便搖？點這裡連敲':'不方便拖？點這裡完成組合';
+  }
+  // A breathing "touch me" tag above the active target, so players notice the
+  // picture is interactive before guessing blind. It fades once they interact.
+  const CUE_LABELS={tap:'👆 點我',drag:'👆 拖曳我',shake:'👆 搖一搖'};
+  function addCue(svg,step){
+   const target=svg&&svg.querySelector('[data-mech="'+step.target+'"]');
+   if(!target||typeof target.getBBox!=='function')return;
+   let box;try{box=target.getBBox();}catch(_){return;}
+   if(!box||!box.width)return;
+   const label=String(step.cueLabel||CUE_LABELS[step.mode]||CUE_LABELS.tap),ns='http://www.w3.org/2000/svg';
+   const width=Math.round(label.length*15+22),height=28;
+   const x=Math.min(480-width/2-6,Math.max(width/2+6,box.x+box.width/2)),y=Math.max(height+4,box.y-10);
+   const cue=document.createElementNS(ns,'g');cue.setAttribute('class','mech-cue');cue.setAttribute('aria-hidden','true');cue.setAttribute('pointer-events','none');
+   const rect=document.createElementNS(ns,'rect');
+   for(const [key,value] of Object.entries({x:x-width/2,y:y-height,width,height,rx:14,fill:'#252722',stroke:'#f9c94e','stroke-width':2.5}))rect.setAttribute(key,String(value));
+   const text=document.createElementNS(ns,'text');
+   for(const [key,value] of Object.entries({x,y:y-9,'text-anchor':'middle','font-size':14,'font-weight':900,fill:'#fff9de',stroke:'none','font-family':'sans-serif'}))text.setAttribute(key,String(value));
+   text.textContent=label;cue.append(rect,text);svg.append(cue);
   }
   function releaseGesture(){
    if(gesture){try{gesture.target.releasePointerCapture(gesture.id);}catch(_){}gesture.target.style.transform='';gesture=null;}

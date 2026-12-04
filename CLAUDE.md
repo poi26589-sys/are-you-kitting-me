@@ -65,11 +65,21 @@
 
 ## Google 小姐互動機制
 
+- **動態頭像**（`index.html` 的 `#google-row` > `#miss-google`，SVG 一張畫好四種表情，CSS 依 `data-face` 切換）：`app.js setFace(face, holdMs)`。
+  - `idle` 厭世翻白眼（預設，每次 `render()` 重設）。
+  - `annoyed` 皺眉＋青筋＋黑線：答錯、按鈕下班、按鈕不在卻交答案、黑貓偷看被罵。7 秒後回 `idle`。
+  - `shy` 臉紅冒蒸氣、眼神閃躲：任何 `blush`／`belt` 台詞（告白、誇獎、洩題）。`#google-row[data-face=shy]` 會把氣泡變粉紅。7 秒後回 `idle`。
+  - `shocked` 眼鏡滑落：答對時；第一次點黑貓嚇她時也會。答對的震驚臉維持到下一關。
+- **第 4 次以上答錯**（同一關 `mistakesByLevel > 3`）：輸入框 `.taunt-shake` 晃一次，placeholder 換成「猜不出來？試試看對 Miss Google 說 love you」，換關時復原。
+
 所有判斷都在本機（`src/dialogue.js` + `src/app.js` 的 `submit()`），無任何 API。語音用瀏覽器 `speechSynthesis`（zh-TW），並同步顯示字幕。
 
-- **字母提示解鎖**：每關提示預設鎖住。輸入含 `google` 且含完整片語 `love you` 的句子（如 `I love you Miss Google`）→ `isLove()` → 解鎖字母提示。
+- **暗號模糊比對**（`dialogue.js`，忽略大小寫、空白與標點；英文關鍵字可以夾在長字裡）：
+  - 告白 `isLove()`：同時含 (`love`|`like`|`愛`) 與 (`google`|完整單字 `you`/`u`/`ya`|`你`/`妳`)，例如 `love u google`、`i love google`、`我愛你`。「可愛」不算愛（`你很可愛` 是誇獎）。→ 解鎖並展開字母提示、清空輸入框。
+  - 誇獎 `isPraise()`：含 `pretty`|`cute`|`beautiful`|`gorgeous`|`lovely`|`漂亮`|`可愛`|`美` 任一個即可（不必提 google）。
+  - 21 關的答案和別名都不會誤觸暗號（有測試檢查）；`submit()` 也會先判斷答案，答對的輸入不會被當成暗號。按鈕下班時在輸入框按 Enter／手機「前往」照樣會送出。
 - **按鈕下班（隨機關卡）**：每局開始時 `core.retirementPlan()` 為每一關（目前 21 關）各抽一次（`Math.random()<0.4`），且**不會連續 3 關都抽中**（平均約 7.6 關/局，重新挑戰時重抽）。只有抽中的關卡在有效計時 25 秒未答對時，送出按鈕才會「下班」消失（每關最多一次，`retiredOnce`）。此時：
-  - 輸入含 `google` + (`pretty|beautiful|gorgeous|cute`) → `isPraise()` → 召回按鈕（「哼，算你識相」）。
+  - 輸入任一誇獎關鍵字 → `isPraise()` → 召回按鈕（「哼，算你識相」，按鈕淡入、輸入框清空、小姐變害羞臉）。
   - 按鈕不在時即使打對答案也不收，要先哄小姐。
   - 沒抽中的關卡超過 25 秒按鈕也不會消失。
 - **答錯回嘴**（`dialogue.create().respond`）：
@@ -78,6 +88,15 @@
   - 第 3 次答錯另外會加一句「還、沒、猜、到、嗎？」慢速羞辱（rate .6 / pitch .7，刻意的效果）。
 - **黑貓嚇洩題彩蛋**：點擊左側黑貓（桌機 SVG，或手機版 `#cat-surprise` 按鈕）→ `mascot.poke()`：播放合成的 `meow` 音效、跳一下並炸毛（`.blackcat-startled`）、出現「喵～！？」氣泡，然後呼叫 `onMeow` → `app.js startleGoogle()`。約 0.65 秒後 Google 小姐用 `dialogue.startle(answer)` 驚叫說出答案，接著說害羞台詞。**每關限一次**（`startledLevels`，重新挑戰時清空）；已答對或已結算的關卡只會出現貓咪氣泡。點貓不會開始計時。
 - 第 1 關輸入 `easy` 會觸發吐字特效。
+- **點黑貓**：每關第一次是嚇 Google 小姐洩題（見上）；之後每次點擊黑貓都會翻白眼（`mascot.eyeRoll()`，`.blackcat-eyeroll`），頭上氣泡隨機說一句冷笑話（`CAT_JOKES`，不會連續重複）。
+- **過關慶祝**：`mascot.win()` 讓黑貓彈簧式跳起來（`blackcat-spring-up`，接著跳舞、雙爪揮舞），並搭配全螢幕紙花、勝利音效與英文朗讀。黑貓會**一直站著慶祝到進下一關**，`render()` 呼叫 `mascot.reset()` 時才「啪」一聲癱回去（`cat-flop` 音效、`blackcat-flop-thud`）。60 秒只是保險用的計時。
+- **機關呼吸燈標籤**：`mechanisms.js addCue()` 在當前機關目標上方畫一個呼吸閃爍的標籤 `.mech-cue`。預設文字依模式是「👆 點我」「👆 拖曳我」「👆 搖一搖」，可以用 stage 的 `cueLabel` 覆寫（第 1 關是「👆 點擊敲碎」）。第一次互動或拖曳中就會隱藏。
+
+## 進度重置與開發者模式
+
+- 新玩家一律從第 1 關、0 / 21 開始（`core.blank()`），程式裡沒有預設全解鎖。
+- **重置進度**：收藏圖鑑最下面的低調按鈕，要按兩次確認（5 秒內）。會清空收藏、成績和本輪紀錄，回到第 1 關，但保留音效設定（`resetProgress()`）。
+- **`?dev=1`**：右下角出現 DEV 面板，有跳關選單（以 `?dev=1&level=N` 預覽模式開啟）和「一鍵全解鎖」（把全部關卡設為已解並存檔；在 `?level` 預覽中不寫入）。一般網址不會出現。
 
 ### 黑貓手勢與小動作（`src/mascot.js` + `app.js`）
 

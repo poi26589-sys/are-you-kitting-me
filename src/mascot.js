@@ -5,6 +5,7 @@
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var doc = root && root.document;
   var POKE_MESSAGE = '喵～！？';
+  var CELEBRATE_MAX_MS = 60000;
   var EMPTY_API = {
     win: function () {},
     reset: function () {},
@@ -342,7 +343,7 @@
         flopTimer = root.setTimeout(function () {
           flopTimer = 0;
           if (!dead) safeClass(svg, 'blackcat-flopping', false);
-        }, 150);
+        }, 340);
       } else {
         safeClass(svg, 'blackcat-flopping', false);
       }
@@ -363,12 +364,15 @@
       safeClass(svg, 'blackcat-celebrating', true);
       svg.setAttribute('data-pose', 'standing');
       svg.setAttribute('aria-label', '一隻舉起雙爪慶祝的黑貓');
-      if (root && typeof root.setTimeout === 'function') finishTimer = root.setTimeout(finishWin, 2000);
+      /* The cat keeps cheering until the next level starts (reset flops it back
+         down with a thud). The long timer is only a safety net. */
+      if (root && typeof root.setTimeout === 'function') finishTimer = root.setTimeout(finishWin, CELEBRATE_MAX_MS);
       else finishWin();
     }
 
     function reset() {
       if (dead) return;
+      var wasCelebrating = celebrating;
       clearFinishTimer();
       clearPokeTimer();
       clearFlopTimer();
@@ -381,7 +385,9 @@
       clearMood();
       stopYawn();
       hideThought();
-      lieDown();
+      /* Still cheering from the last level: flop back down with the thud cue. */
+      if (wasCelebrating) finishWin();
+      else lieDown();
       armIdle();
     }
 
@@ -439,6 +445,7 @@
       moodTimer = cancel(moodTimer);
       safeClass(svg, 'blackcat-purring', false);
       safeClass(svg, 'blackcat-peeking', false);
+      safeClass(svg, 'blackcat-eyeroll', false);
     }
     function mood(name, ms) {
       clearMood();
@@ -459,6 +466,15 @@
       if (typeof onPurr === 'function') {
         try { onPurr(); } catch (_) {}
       }
+    }
+
+    /* Unimpressed eye roll with a line in the thought bubble (repeat clicks). */
+    function eyeRoll(text) {
+      if (dead) return;
+      safeClass(svg, 'blackcat-poked', false);
+      safeClass(svg, 'blackcat-startled', false);
+      if (!celebrating) mood('blackcat-eyeroll', 1500);
+      if (text) think(text, 3800);
     }
 
     /* Double tap: head tilt while the game decides what the cat "saw". */
@@ -582,7 +598,7 @@
 
     return {
       win: win, reset: reset, destroy: destroy, poke: poke,
-      tap: tap, peek: peek, purr: purr, think: think, activity: activity
+      tap: tap, peek: peek, purr: purr, think: think, activity: activity, eyeRoll: eyeRoll
     };
   }
 

@@ -27,7 +27,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  const ctx={document,Event,console,performance:{now:()=>now},setTimeout(fn,ms){const n=++id;timers.set(n,{fn,ms});return n;},clearTimeout(n){timers.delete(n)},setInterval(fn){intervals.push(fn)},
   addEventListener(type,fn){if(!events.has(type))events.set(type,[]);events.get(type).push(fn)},
   KittingAudio:{create(){audioCreated++;return audio;}},
-  KittingMascot:{create(options){mascotRef.options=options;const poke=()=>{effectCalls.cat++;options.onCue('meow');options.onMeow?.();};return {win(){effectCalls.mascotWin++;},reset(){},poke,tap:poke,think(text){thoughts.push(text);},activity(){effectCalls.activity++;}};}},
+  KittingMascot:{create(options){mascotRef.options=options;const poke=()=>{effectCalls.cat++;options.onCue('meow');options.onMeow?.();};return {win(){effectCalls.mascotWin++;},reset(){},poke,tap:poke,think(text){thoughts.push(text);},eyeRoll(text){effectCalls.eyeRoll=(effectCalls.eyeRoll||0)+1;thoughts.push(text);},activity(){effectCalls.activity++;}};}},
   KittingEffects:{create(){return effects;}},KittingSceneDefs:Array.from({length:N},()=>({})),location:{search},URLSearchParams,
   KittingMechanisms:{create(){return {mount(){},reset(){},win(){},ready:false,stage:0,hits:0};}},
   KittingShare:{release(){},prepare:()=>Promise.resolve({url:'blob:test',blob:{},filename:'score.png'}),nativeShare:()=>Promise.resolve('cancelled'),copy:()=>Promise.resolve(false),download:()=>true,text:()=> 'test-score'},
@@ -133,7 +133,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  check(cat.$('sass-bubble').dataset.mood==='blush'&&cat.speechLines.at(-1).text.includes('才沒有被一隻貓嚇到'),'startle ends in the pink shy state');
  check(cat.ctx.Kitting.pranks.startled&&cat.ctx.Kitting.solved.length===0&&cat.ctx.Kitting.run.mistakes===0,'startle leak neither wins nor counts as a mistake');
  const spokenBefore=cat.speechLines.length;cat.click('#cat-surprise');cat.flush(650);
- check(cat.speechLines.length===spokenBefore&&cat.$('sass-bubble').textContent.includes('已經被嚇過'),'startle leak fires only once per level');
+ check(cat.speechLines.length===spokenBefore&&/翻白眼/.test(cat.thoughts.at(-1)),'startle leak fires only once per level (later clicks: eye roll + joke)');
  const catNext=setup();catNext.click('#cat-surprise');catNext.flush(650);catNext.submit(catNext.ctx.KittingLevels[0].answer);catNext.flush(2000);catNext.click('[data-action="next"]');catNext.flush(0);
  check(!catNext.ctx.Kitting.pranks.startled,'next level can be startled again');catNext.click('#cat-surprise');catNext.flush(650);
  check(catNext.speechLines.some(line=>line.text.includes(catNext.ctx.KittingLevels[1].answer)&&line.text.includes('貓叫聲')),'next level startle reveals that level answer');
@@ -150,15 +150,15 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  check(!pausedWin.$('modal').open,'background never skips gag into hidden card');pausedWin.lifecycle('focus');
  check(pausedWin.effectCalls.confetti===2&&!pausedWin.$('modal').open,'return replays visible victory before card');pausedWin.flush(2000);check(pausedWin.$('modal').open,'card follows complete replayed two-second gag');
  const pranks=setup();check(!pranks.ctx.Kitting.pranks.lettersUnlocked&&pranks.$('letters').hidden,'letters start locked per level');
- check(pranks.$('love-code').textContent.includes('I love you Miss Google')&&!pranks.$('love-code').hidden,'love safety code is always readable while locked');
- pranks.click('#letter-hint');check(pranks.$('sass-bubble').textContent.includes('I love you Miss Google')&&pranks.speechLines.at(-1).text.includes('想要提示'),'locked hint responds with spoken condition and explicit code');
+ check(pranks.$('love-code').textContent.includes('love you 或 我愛你')&&!pranks.$('love-code').hidden,'love safety code is always readable while locked');
+ pranks.click('#letter-hint');check(pranks.$('sass-bubble').textContent.includes('love you 或 我愛你')&&pranks.speechLines.at(-1).text.includes('想要提示'),'locked hint responds with spoken condition and explicit code');
  pranks.submit('I LOVE YOU MISS GOOGLE!');check(pranks.ctx.Kitting.pranks.lettersUnlocked&&!pranks.$('letters').hidden&&pranks.document.querySelectorAll('.letter-word').length===3,'case-insensitive love unlocks and expands current answer initials');
  check(pranks.ctx.Kitting.run.attempts===0&&pranks.$('answer').value===''&&pranks.$('sass-bubble').dataset.mood==='blush','love is a shy command, not a wrong answer');
  pranks.click('#letter-hint');check(pranks.$('letters').hidden,'unlocked letters collapse');pranks.click('#letter-hint');check(!pranks.$('letters').hidden,'unlocked letters reopen');
  pranks.addTime(24999);check(!pranks.ctx.Kitting.pranks.buttonAway,'button remains before 25 seconds');pranks.addTime(1);pranks.flush(25000);
  check(pranks.ctx.Kitting.pranks.buttonAway&&pranks.$('submit-answer').classList.contains('button-retired')&&pranks.$('submit-answer').getAttribute('aria-hidden')==='true','at25s button leaves visually and accessibility focus');
- check(pranks.$('button-code').textContent.includes('Miss Google is so pretty')&&!pranks.$('button-code').hidden,'retirement code persists independently of bubble');
- pranks.submit('pretty');check(pranks.ctx.Kitting.pranks.buttonAway,'compliment without google cannot summon');
+ check(pranks.$('button-code').textContent.includes('so pretty / 好可愛')&&!pranks.$('button-code').hidden,'retirement code persists independently of bubble');
+ pranks.submit('nice try');check(pranks.ctx.Kitting.pranks.buttonAway,'a non-compliment cannot summon');
  pranks.submit(pranks.ctx.KittingLevels[0].answer);check(pranks.ctx.Kitting.solved.length===0&&pranks.ctx.Kitting.pranks.buttonAway,'retired button requires bargain before actual answer');
  const beforeSummon=pranks.ctx.Kitting.run.attempts;pranks.$('answer').value='please, MISS GOOGLE is SO GORGEOUS!';
  const enter=new pranks.ctx.Event('keydown',{bubbles:true,cancelable:true});Object.defineProperty(enter,'key',{value:'Enter'});pranks.$('answer').dispatchEvent(enter);
@@ -272,5 +272,47 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  check(cert.document.querySelector('[data-action="replay"]')&&cert.document.querySelector('[data-action="share"]'),'certificate keeps replay and share');
  cert.click('[data-action="replay"]');cert.flush(0);
  check(!cert.$('scene-board').classList.contains('boss-stage')&&cert.$('boss-badge').hidden&&!cert.document.querySelector('.editorial-art').classList.contains('boss-crowned'),'replay clears every boss decoration');
+ // ---- UX upgrade ----
+ // 1. Fresh players start at 0 / N on level 1; no dev panel without ?dev=1.
+ const fresh=setup();check(fresh.ctx.Kitting.current===0&&fresh.$('solved-counter').textContent==='COLLECTED 00 / '+N&&fresh.$('collection-count').textContent==='0/'+N,'new player starts at 0 / '+N+' on level 1');
+ check(!fresh.document.getElementById('dev-panel'),'no developer panel on a normal URL');
+ // Reset progress: two-step confirm in the album.
+ const progressed=setup({...oldBest,bestMs:null,bestResult:null,lastResult:null,sound:false});progressed.click('#collection-open');
+ const resetBtn=progressed.document.querySelector('[data-action="reset-progress"]');check(resetBtn&&resetBtn.textContent.includes('0 / '+N),'album has a low-key reset button');
+ progressed.fire(resetBtn,'click');check(progressed.ctx.Kitting.solved.length===10&&resetBtn.dataset.armed==='true'&&resetBtn.textContent.includes('再按一次'),'first click only arms the reset');
+ progressed.fire(resetBtn,'click');progressed.flush(0);
+ const wiped=JSON.parse(progressed.map.get('kitting-lite-v1'));
+ check(progressed.ctx.Kitting.solved.length===0&&progressed.ctx.Kitting.current===0&&wiped.solved.length===0&&wiped.current===0&&wiped.sound===false,'second click resets to level 1 and 0 / N, keeping sound settings');
+ check(progressed.$('solved-counter').textContent==='COLLECTED 00 / '+N,'counter shows 0 after reset');
+ // ?dev=1: level menu plus one-click unlock.
+ const dev=setup(null,{search:'?dev=1'});const panel=dev.document.getElementById('dev-panel');
+ check(panel&&panel.querySelectorAll('#dev-jump option').length===N,'?dev=1 shows the level jump menu');
+ dev.fire(panel.querySelector('#dev-unlock'),'click');check(dev.ctx.Kitting.solved.length===N&&JSON.parse(dev.map.get('kitting-lite-v1')).solved.length===N,'dev unlock-all solves every level and saves');
+ // 2. Miss Google faces.
+ const face=()=>faceUser.$('miss-google').dataset.face;
+ const faceUser=setup();check(face()==='idle'&&faceUser.$('google-row').dataset.face==='idle','avatar starts idle');
+ faceUser.submit('nope');check(face()==='annoyed','wrong answer annoys her');
+ faceUser.flush(7000);check(face()==='idle','annoyance wears off back to idle');
+ faceUser.submit('love u google');check(face()==='shy'&&faceUser.$('google-row').dataset.face==='shy'&&!faceUser.$('letters').hidden&&faceUser.$('answer').value==='','fuzzy confession unlocks letters, clears input and makes her shy');
+ faceUser.submit(faceUser.ctx.KittingLevels[0].answer);check(face()==='shocked','correct answer shocks her');
+ faceUser.flush(7000);check(face()==='shocked','shocked holds until the next level');
+ faceUser.flush(2000);faceUser.click('[data-action="next"]');faceUser.flush(0);check(face()==='idle','next level resets her to idle');
+ const leakFace=setup();leakFace.submit('hello');leakFace.submit('中文');leakFace.submit('asdf');check(leakFace.$('miss-google').dataset.face==='shy','blurting the answer makes her shy');
+ const retireFace=setup();retireFace.fire(retireFace.$('answer'),'focus');retireFace.addTime(25000);retireFace.flush(25000);
+ check(retireFace.ctx.Kitting.pranks.buttonAway&&retireFace.$('miss-google').dataset.face==='annoyed','button walking off annoys her');
+ // 3. Fuzzy praise summons the button; Enter still submits while the button is hidden.
+ retireFace.$('answer').value='so cute';const enterKey=new retireFace.ctx.Event('keydown',{bubbles:true,cancelable:true});Object.defineProperty(enterKey,'key',{value:'Enter'});retireFace.$('answer').dispatchEvent(enterKey);
+ check(!retireFace.ctx.Kitting.pranks.buttonAway&&retireFace.$('answer').value===''&&retireFace.$('miss-google').dataset.face==='shy'&&retireFace.speechLines.some(x=>x.text==='哼，算你識相'),'Enter on "so cute" summons the hidden button, clears the box and makes her shy');
+ const zhPraise=setup();zhPraise.fire(zhPraise.$('answer'),'focus');zhPraise.addTime(25000);zhPraise.flush(25000);zhPraise.submit('妳好漂亮');check(!zhPraise.ctx.Kitting.pranks.buttonAway,'Chinese praise summons the button');
+ const zhLove=setup();zhLove.submit('我愛你');check(!zhLove.$('letters').hidden&&zhLove.ctx.Kitting.run.mistakes===0,'Chinese confession unlocks letters without a mistake');
+ // 4. Repeat cat clicks: eye roll + joke, no second leak.
+ const jokes=setup();jokes.click('#cat-surprise');jokes.flush(650);const spokenAfterFirst=jokes.speechLines.length;jokes.click('#cat-surprise');jokes.flush(650);
+ check(jokes.effectCalls.eyeRoll===1&&/翻白眼/.test(jokes.thoughts.at(-1))&&jokes.speechLines.length===spokenAfterFirst,'second cat click rolls its eyes with a joke and does not leak again');
+ // 5. More than three wrong answers: input shake and a taunting placeholder.
+ const taunt=setup();for(let n=0;n<3;n++)taunt.submit('wrong '+n);
+ check(!taunt.document.querySelector('.input-line').classList.contains('taunt-shake')&&taunt.$('answer').placeholder==='Type the idiom here…','three misses: no taunt yet');
+ taunt.submit('wrong 3');check(taunt.document.querySelector('.input-line').classList.contains('taunt-shake')&&taunt.$('answer').placeholder==='猜不出來？試試看對 Miss Google 說 love you','fourth miss shakes the box and taunts in the placeholder');
+ taunt.submit(taunt.ctx.KittingLevels[0].answer);taunt.flush(2000);taunt.click('[data-action="next"]');taunt.flush(0);
+ check(taunt.$('answer').placeholder==='Type the idiom here…'&&!taunt.document.querySelector('.input-line').classList.contains('taunt-shake'),'next level restores the normal placeholder');
  console.log(`PASS ${checks} non-browser DOM integration checks (share and audio APIs mocked)`);
 })().catch(error=>{console.error(error);process.exitCode=1});

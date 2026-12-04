@@ -52,11 +52,16 @@
   return (' '+normalized+' ').includes(' '+word+' ');
  }
 
+ // Code words are matched loosely so a one-handed phone typist still gets them:
+ // case, spacing and punctuation are ignored and English keywords may sit inside
+ // longer words ("soooo cute", "prettyyy"). Chinese keywords match anywhere.
+ const PRAISE_EN=['pretty','cute','beautiful','gorgeous','lovely'];
+ const PRAISE_ZH=['漂亮','可愛','美'];
+ const LOVE_EN=['love','like'],LOVE_ZH=['愛'];
+ const TARGET_EN=['google'],TARGET_WORDS=['you','u','ya'],TARGET_ZH=['你','妳'];
  function isPraise(value){
-  const normalized=normalize(value);
-  return normalized.includes(WORDS.google)&&[
-   WORDS.pretty,WORDS.beautiful,WORDS.gorgeous,WORDS.cute
-  ].some(word=>normalized.includes(word));
+  const raw=text(value),normalized=normalize(raw);
+  return PRAISE_EN.some(word=>normalized.includes(word))||PRAISE_ZH.some(word=>raw.includes(word));
  }
 
  function isCompliment(value){
@@ -65,9 +70,16 @@
    .some(word=>hasWord(normalized,word));
  }
 
+ // Confession: a love word (love / like / 愛) plus someone to say it to
+ // (google, you, u, 你). "you" and "u" must be whole words so "your" or "buy"
+ // do not count.
  function isLove(value){
-  const normalized=normalize(value);
-  return normalized.includes(WORDS.google)&&(' '+normalized+' ').includes(' love you ');
+  const raw=text(value),normalized=normalize(raw);
+  // 可愛 (cute) is a compliment, not a confession, even though it contains 愛.
+  const zh=raw.replace(/可愛/g,'');
+  const loves=LOVE_EN.some(word=>normalized.includes(word))||LOVE_ZH.some(word=>zh.includes(word));
+  const target=TARGET_EN.some(word=>normalized.includes(word))||TARGET_WORDS.some(word=>hasWord(normalized,word))||TARGET_ZH.some(word=>raw.includes(word));
+  return loves&&target;
  }
 
  function safeAnswer(value){
