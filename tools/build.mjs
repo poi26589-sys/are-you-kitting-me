@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 // Scene files load in this order; it must match the level order in src/levels.js.
-const sceneIds=['cake','leg','beans','bullet','turkey','cost','bush','corners','thunder','tree','cheetah','slippers','copycat','problems','cheese'];
+const sceneIds=['cake','leg','beans','bullet','turkey','cost','bush','corners','thunder','tree','cheetah','slippers','copycat','problems','cheese','transparent','sourpuss','tears','purrfect','seconds','dietolove'];
 export async function build(){
  const read=name=>readFile(path.join(root,'src',name),'utf8');
  const [template,css,levels,core,art,run,audio,share,effects,effectsCss,mechanisms,app,mascot,mascotCss,dialogue]=await Promise.all(['index.html','style.css','levels.js','core.js','art.js','run.js','audio.js','share.js','effects.js','effects.css','mechanisms.js','app.js','mascot.js','mascot.css','dialogue.js'].map(read));

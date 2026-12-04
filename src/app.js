@@ -196,7 +196,7 @@
   if(won||solving||state.run.finished||startledLevels.has(level)){bubble('喵～……（Google 小姐這關已經被嚇過了，貓決定繼續睡。）','THE CAT IS OFF DUTY');return;}
   startledLevels.add(level);
   // Let the meow land first, then she jumps and blurts the answer.
-  catTimer=setTimeout(()=>{catTimer=0;if(level!==index||won||solving)return;presentLines(dialogue.startle(levels[level].answer).lines);},650);
+  catTimer=setTimeout(()=>{catTimer=0;if(level!==index||won||solving)return;presentLines(dialogue.startle(levels[level].answer,levels[level]).lines);},650);
  }
  function render(){
   clearTimeout(animationTimer);clearTimeout(catTimer);catTimer=0;clearTimeout(eggTimer);won=false;solving=false;
@@ -204,7 +204,7 @@
   retirementTimer=0;buttonAway=false;retiredOnce=retiredLevels.has(index);lettersUnlocked=false;levelTimeBase=clock.elapsedMs;dialogue.resetLevel();
   $('submit-answer').classList.remove('dodged','button-retired','button-returning');$('submit-answer').removeAttribute('aria-hidden');$('submit-answer').removeAttribute('tabindex');
   $('button-code').hidden=true;$('love-code').hidden=false;$('love-code').textContent='字母提示待解鎖。'+loveCode;
-  const level=levels[index];state.current=index;
+  const level=levels[index];state.current=index;setBossStage(level.boss);
   $('level-number').textContent=String(index+1).padStart(2,'0');$('tier').textContent=level.tier;
   $('scene-title').textContent=window.KittingSceneDefs[index]?.title||level.sceneTitle;$('scene-note').textContent=window.KittingSceneDefs[index]?.note||level.sceneNote;
   $('evidence-letter').textContent=String.fromCharCode(65+index);$('scene-tag').textContent=level.tag;
@@ -218,6 +218,33 @@
   $('level-map').innerHTML=levels.map((_,n)=>`<button type="button" class="level-dot${state.solved.includes(n)?' done':''}${n===index?' current':''}" data-level="${n}" aria-label="第 ${n+1} 關${state.solved.includes(n)?'，已通關':n===index?'，目前關卡':'，尚未解鎖'}" ${n===index?'aria-current="step"':''}></button>`).join('');
   updateChrome();syncClock();
  }
+ // Opt-in final-boss presentation (a level with a `boss` block). Other levels never
+ // get these classes; every render resets them.
+ function setBossStage(boss){
+  board.classList.toggle('boss-stage',!!boss);
+  const badge=$('boss-badge');if(badge){badge.hidden=!boss;badge.textContent=boss?String(boss.badge||'FINAL STAGE'):'';}
+  crownCat(false);
+ }
+ // The crown sits right after each head path of the mascot SVG (lying and upright
+ // poses), so it follows that pose's own transforms and animations.
+ function crownCat(on){
+  const host=document.querySelector('.editorial-art');if(!host)return;
+  host.classList.toggle('boss-crowned',on);
+  for(const old of host.querySelectorAll('.boss-head-crown'))old.remove();
+  if(!on)return;
+  for(const head of host.querySelectorAll('.blackcat-head')){
+   const [x,y,w]=head.classList.contains('blackcat-upright-head')?[136,28,50]:[69,90,44];
+   head.insertAdjacentHTML('afterend',`<svg class="boss-head-crown" x="${x}" y="${y}" width="${w}" height="${Math.round(w*.6)}" viewBox="0 0 120 70" aria-hidden="true"><path d="M8 62 14 18l26 24L60 6l20 36 26-24 6 44Z" fill="#f9c94e" stroke="#252722" stroke-width="5" stroke-linejoin="round"/><circle cx="60" cy="40" r="8" fill="#c8202f"/></svg>`);
+  }
+ }
+ const BOSS_CROWN='<svg class="boss-cert-crown" viewBox="0 0 120 70" aria-hidden="true"><path d="M8 62 14 18l26 24L60 6l20 36 26-24 6 44Z" fill="#f9c94e" stroke="#252722" stroke-width="4" stroke-linejoin="round"/><circle cx="60" cy="40" r="7" fill="#c8202f"/></svg>';
+ function bossCertificate(boss,complete){
+  const hearts=Array.from({length:16},(_,n)=>`<span style="left:${(n*37+7)%96}%;animation-delay:${((n*7)%16)*.2}s">${n%3?'♥':'✦'}</span>`).join('');
+  const title=complete?String(boss.certificate||'全制霸'):'魔王已倒下：諧音梗之王（見習）';
+  const note=complete?'死了都要愛，你也愛到了最後一關。':'完成全部 '+TOTAL+' 關的計時挑戰，證書就會升級成「'+TOTAL+' 關全制霸」。';
+  return `<section class="boss-certificate" aria-label="最終魔王關通關證書"><div class="boss-hearts" aria-hidden="true">${hearts}</div><span class="boss-cert-kicker">CERTIFICATE · FINAL STAGE ${TOTAL}</span><div class="boss-cert-cat" aria-hidden="true">${BOSS_CROWN}${art.catMark()}</div><h3 class="boss-cert-title">${title}</h3><p class="boss-cert-note">${note}</p></section>`;
+ }
+ function bossInRun(){const n=levels.findIndex(level=>level.boss);return n>=0&&state.run.solved.includes(n)?levels[n].boss:null;}
  function feedback(message,status=''){$('answer-feedback').textContent=message;$('answer-feedback').className='answer-feedback '+status;}
  function openModal(content,mode='info'){
   modalEpoch++;if(!isModalOpen())returnFocus=document.activeElement;input.blur();
@@ -278,7 +305,9 @@
   state.run.elapsedMs=clock.elapsedMs;
   if(state.run.solved.length===TOTAL){state.run.finished=true;run.record(state);}
   persist();clearTimeout(sassTimer);$('sass-bubble').hidden=true;effects.clearBeans();mechanisms.win();effects.confetti();mascot.win();audio.cue('victory');board.classList.add('solved');$('egg-message').classList.remove('visible');
-  feedback('BINGO! '+levels[index].win,'success');say(levels[index].answer+'. '+levels[index].example);
+  const boss=levels[index].boss,altWin=boss&&boss.wins&&boss.wins[core.normalize(guess)];
+  if(boss)crownCat(true);
+  feedback('BINGO! '+(altWin||levels[index].win),'success');say(levels[index].answer+'. '+levels[index].example);
   const current=index;
   scheduleVictoryCard(current);
  }
@@ -295,8 +324,12 @@
   if(previous&&state.lastResult)result=state.lastResult;
   else{state.run.elapsedMs=clock.elapsedMs;state.run.finished=true;result=run.record(state);persist();}
   resultView={...result};share.release(card);card=null;
+  // Beating the opt-in final boss in this run adds the certificate with a crowned cat and falling hearts.
+  const boss=bossInRun();
+  const certificate=boss?bossCertificate(boss,result.complete):'';
+  if(boss){crownCat(true);effects.confetti();}
   const best=state.bestMs===null?'完成完整 '+TOTAL+' 關，即可留下最佳紀錄。':'本機最佳 '+run.format(state.bestMs)+' · 完整 '+(state.bestResult?.total||TOTAL)+' 關';
-  openModal(top(result.complete?'CERTIFIED / LITERAL LEGEND':'CONTINUED / BRAIN IN PROGRESS')+`<div class="result-title"><div><h2 id="modal-title">${result.complete?'腦洞全開。<br>英文也到位。':'這次的腦洞，<br>值得留一張。'}</h2><p>${result.complete?'You’ve got to be KITTING me!':'Keep thinking outside the litter box.'}</p></div><div class="result-cat" aria-hidden="true">${art.catMark()}</div></div><section class="result-ticket" aria-label="本輪挑戰成績"><div class="ticket-cap"><span>${result.complete?'ROUND COMPLETE':'CONTINUED SESSION'}</span><b>${result.solved}<small>/${result.total||10}</small></b></div><div class="result-time"><span>本輪有效遊玩時間</span><strong>${run.format(result.elapsedMs)}</strong><small>${result.complete?(result.total||10)+' 關全部答對時停表':'接續遊玩 · 非完整 '+(result.total||10)+' 關通關時間'}</small></div><div class="result-stats"><div><b>${result.attempts}</b><span>本輪作答</span></div><div><b>${result.mistakes}</b><span>答錯次數</span></div><div><b>${state.solved.length}<small>/${TOTAL}</small></b><span>永久收藏</span></div></div><p class="best-time">${best}</p></section><p class="timer-rules">首次解謎操作起算；切到背景、失焦及閱讀彈窗暫停。提示免費，不扣次數。僅供本機好友挑戰，非驗證排行榜。</p><div class="share-heading"><h3>把腦洞，傳染出去。</h3><span>YOUR SCORE. THEIR PROBLEM.</span></div><div class="share-actions"><button class="primary-button" data-action="share" id="share-score" disabled>準備分享卡中… <span>↗</span></button><div><button class="secondary-button" data-action="download" id="download-score" disabled>儲存 PNG 成績卡</button><button class="secondary-button" data-action="copy">複製戰績與連結</button></div></div><details class="card-preview"><summary>預覽社群分享卡 <span>＋</span></summary><img id="score-image" width="1080" height="1350" alt="本輪挑戰成績分享卡" hidden><p id="image-status">正在本機製作圖片，不上傳個人成績。</p></details><div id="manual-copy" hidden><label for="share-copy">無法自動複製，請選取下方文案：</label><textarea id="share-copy" readonly rows="5"></textarea></div><div class="modal-actions result-footer"><button class="secondary-button" data-action="replay">再挑戰一次 ↺</button><button class="text-button" data-action="album">複習全部收藏 ↗</button></div><p class="usage">重新挑戰會重設本輪計時及作答次數，不會刪除收藏。分享連結需網站設為 Public，朋友才能免登入開啟。</p>`,'result');
+  openModal(top(boss?'FINAL BOSS / DEFEATED':result.complete?'CERTIFIED / LITERAL LEGEND':'CONTINUED / BRAIN IN PROGRESS')+certificate+`<div class="result-title"><div><h2 id="modal-title">${result.complete?'腦洞全開。<br>英文也到位。':'這次的腦洞，<br>值得留一張。'}</h2><p>${result.complete?'You’ve got to be KITTING me!':'Keep thinking outside the litter box.'}</p></div><div class="result-cat" aria-hidden="true">${art.catMark()}</div></div><section class="result-ticket" aria-label="本輪挑戰成績"><div class="ticket-cap"><span>${result.complete?'ROUND COMPLETE':'CONTINUED SESSION'}</span><b>${result.solved}<small>/${result.total||10}</small></b></div><div class="result-time"><span>本輪有效遊玩時間</span><strong>${run.format(result.elapsedMs)}</strong><small>${result.complete?(result.total||10)+' 關全部答對時停表':'接續遊玩 · 非完整 '+(result.total||10)+' 關通關時間'}</small></div><div class="result-stats"><div><b>${result.attempts}</b><span>本輪作答</span></div><div><b>${result.mistakes}</b><span>答錯次數</span></div><div><b>${state.solved.length}<small>/${TOTAL}</small></b><span>永久收藏</span></div></div><p class="best-time">${best}</p></section><p class="timer-rules">首次解謎操作起算；切到背景、失焦及閱讀彈窗暫停。提示免費，不扣次數。僅供本機好友挑戰，非驗證排行榜。</p><div class="share-heading"><h3>把腦洞，傳染出去。</h3><span>YOUR SCORE. THEIR PROBLEM.</span></div><div class="share-actions"><button class="primary-button" data-action="share" id="share-score" disabled>準備分享卡中… <span>↗</span></button><div><button class="secondary-button" data-action="download" id="download-score" disabled>儲存 PNG 成績卡</button><button class="secondary-button" data-action="copy">複製戰績與連結</button></div></div><details class="card-preview"><summary>預覽社群分享卡 <span>＋</span></summary><img id="score-image" width="1080" height="1350" alt="本輪挑戰成績分享卡" hidden><p id="image-status">正在本機製作圖片，不上傳個人成績。</p></details><div id="manual-copy" hidden><label for="share-copy">無法自動複製，請選取下方文案：</label><textarea id="share-copy" readonly rows="5"></textarea></div><div class="modal-actions result-footer"><button class="secondary-button" data-action="replay">再挑戰一次 ↺</button><button class="text-button" data-action="album">複習全部收藏 ↗</button></div><p class="usage">重新挑戰會重設本輪計時及作答次數，不會刪除收藏。分享連結需網站設為 Public，朋友才能免登入開啟。</p>`,'result');
   const epoch=modalEpoch;
   share.prepare(result,art.catMark()).then(prepared=>{
    if(epoch!==modalEpoch||!isModalOpen()){share.release(prepared);return;}

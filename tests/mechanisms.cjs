@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {parseHTML}=require('linkedom');
-const ids=['cake','leg','beans','bullet','turkey','cost','bush','corners','thunder','tree','cheetah','slippers','copycat','problems','cheese'];
+const ids=['cake','leg','beans','bullet','turkey','cost','bush','corners','thunder','tree','cheetah','slippers','copycat','problems','cheese','transparent','sourpuss','tears','purrfect','seconds','dietolove'];
 let checks=0;const check=(value,label)=>{assert.ok(value,label);checks++;};
 function setup(){
  const {document,Event,Element}=parseHTML('<html><body><div id="board"><div id="host"></div></div></body></html>');

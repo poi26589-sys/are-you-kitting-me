@@ -122,6 +122,15 @@
   return clean?clean.slice(0,200):null;
  }
 
+ // Opt-in final boss: its leak line is belted at a raised pitch (per utterance only,
+ // so the next line is back to her normal voice).
+ function bossLeak(level){
+  const boss=level&&level.boss,leak=boss&&customLine(level.leak);
+  if(!leak)return null;
+  const pitch=Number(boss.pitch);
+  return {...line(leak),pitch:Number.isFinite(pitch)?Math.min(2,Math.max(0,pitch)):1.45,mood:'belt'};
+ }
+
  function line(value,mood){
   const valueText=String(value);
   return {
@@ -194,7 +203,7 @@
      : '哼，這次我絕對不會再不小心說出 '+answerText+' 了……啊！又說出來了！');
     guard++;
     return {
-     lines:[line(first),line((level&&customLine(level.blush))||BLUSH_LINE,'blush')],
+     lines:[bossLeak(level)||line(first),line((level&&customLine(level.blush))||BLUSH_LINE,'blush')],
      leaked:true,
      kind:'leak'
     };
@@ -212,9 +221,10 @@
    };
   }
 
-  function startle(answer){
+  function startle(answer,level){
+   const belt=bossLeak(level);
    return {
-    lines:[line(STARTLE_LINE_PREFIX+safeAnswer(answer)+STARTLE_LINE_SUFFIX),line(STARTLE_BLUSH,'blush')],
+    lines:belt?[belt,line(customLine(level.blush)||STARTLE_BLUSH,'blush')]:[line(STARTLE_LINE_PREFIX+safeAnswer(answer)+STARTLE_LINE_SUFFIX),line(STARTLE_BLUSH,'blush')],
     leaked:true,
     kind:'startle'
    };

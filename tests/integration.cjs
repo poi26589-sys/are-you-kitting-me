@@ -6,7 +6,7 @@ const {parseHTML}=require('linkedom');
 let checks=0;function check(v,label){assert.ok(v,label);checks++;}
 // Deterministic prank tuning: leak on the 3rd nonanswer and arm the 25s retirement on every level,
 // unless a test passes its own hooks (hooks:null exercises the real random draws).
-const N=15; // levels 1-10 idioms + 11-15 puns
+const N=21; // levels 1-10 idioms, 11-20 puns, 21 final boss
 const FIXED_HOOKS={leakThreshold:3,retirePlan:Array(N).fill(true)};
 function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,search=''}={}){
  const {document,Event,HTMLElement}=parseHTML(fs.readFileSync('src/index.html','utf8'));
@@ -62,10 +62,12 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  check(a.ctx.Kitting.run.finished&&a.ctx.Kitting.run.solved.length===N,'all '+N+' freeze');
  const frozen=a.ctx.Kitting.run.elapsedMs;a.addTime(50000);check(a.ctx.Kitting.run.elapsedMs===frozen&&frozen===3000+N*1000,'animation reading and result time excluded');
  check(a.document.querySelector('#modal-title').textContent.includes('腦洞全開'),'new full result screen');
+ check(a.document.querySelector('.boss-cert-title')?.textContent==='21 關全制霸：諧音梗之王'&&a.document.querySelectorAll('.boss-hearts span').length>0,'full run that beats the boss earns the 21-level certificate with falling hearts');
+ check(a.document.querySelector('.editorial-art').classList.contains('boss-crowned'),'black cat wears the crown on the certificate');
  check(!a.$('download-score').disabled&&!a.$('score-image').hidden,'delayed previous close does not cancel new PNG');
  check(a.speechLines.filter(x=>x.lang==='en-US').length===N,'en-US speech invoked after all correct answers');
  check(a.speechLines.filter(x=>x.lang==='en-US').every((x,n)=>x.text.includes(a.ctx.KittingLevels[n].example)),'correct voice includes adult example, not just idiom');
- check(a.effectCalls.confetti===N,'every correct answer explodes confetti');
+ check(a.effectCalls.confetti===N+1,'every correct answer explodes confetti, plus one for the boss certificate');
  check(JSON.parse(a.map.get('kitting-lite-v1')).bestMs===3000+N*1000,'best committed at last answer');
  check(JSON.parse(a.map.get('kitting-lite-v1')).bestResult.total===N,'best result records its level total');
  const persisted=JSON.parse(a.map.get('kitting-lite-v1'));const restored=setup(persisted);
@@ -248,5 +250,27 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
   check(lv.speechLines.some(x=>x.text===level.blush)&&/^.、/.test(level.blush),level.id+' stuttering blush line follows the leak');
   lv.cat.options.onPeek();check(lv.thoughts.at(-1)===level.peek&&level.peek.includes('『'+level.answer[0].toUpperCase()+'』'),level.id+' cat peeks with its own line');
  }
+ // Final boss (level 21): opt-in stage, belted leak, alternate wins, cleanup.
+ const B=N-1;
+ const plain=setup(null,{search:'?level=20'});check(!plain.$('scene-board').classList.contains('boss-stage')&&plain.$('boss-badge').hidden,'level 20 has no boss decoration');
+ const boss=setup(null,{search:'?level=21'});
+ check(boss.$('scene-board').classList.contains('boss-stage')&&!boss.$('boss-badge').hidden&&boss.$('boss-badge').textContent==='FINAL STAGE 21','level 21 gets the boss frame and FINAL STAGE 21 badge');
+ boss.submit('hello');boss.submit('中文');boss.submit('asdf');
+ const belt=boss.speechLines.find(x=>x.text===boss.ctx.KittingLevels[B].leak);
+ check(belt&&belt.pitch===1.45&&belt.text.includes('die to love'),'boss leak is belted at pitch 1.45');
+ const afterBelt=boss.speechLines[boss.speechLines.indexOf(belt)+1];check(afterBelt&&afterBelt.pitch<1.45&&afterBelt.text===boss.ctx.KittingLevels[B].blush,'shy line after the belt returns to her normal pitch');
+ const bossCat=setup(null,{search:'?level=21'});bossCat.click('#cat-surprise');bossCat.flush(650);
+ check(bossCat.speechLines.some(x=>x.pitch===1.45&&x.text.includes('die to love'))&&bossCat.speechLines.at(-1).text===bossCat.ctx.KittingLevels[B].blush,'cat scare on the boss level also belts the answer, then the shy line');
+ const normalCat=setup(null,{search:'?level=20'});normalCat.click('#cat-surprise');normalCat.flush(650);check(!normalCat.speechLines.some(x=>x.pitch===1.45),'cat scare on level 20 keeps the normal voice');
+ for(const [guess,expect] of [['Die  TO love!','魔王，倒下了'],['dead to love','死透了'],['DIE FOR LOVE','正港英文']]){
+  const w=setup(null,{search:'?level=21'});w.submit(guess);
+  check(w.ctx.Kitting.run.solved.includes(B)&&w.$('answer-feedback').textContent.includes(expect),'boss accepts "'+guess+'" with its own roast');
+  check(w.document.querySelector('.editorial-art').classList.contains('boss-crowned'),'beating the boss crowns the cat');
+ }
+ const cert=setup(null,{search:'?level=21'});cert.submit('die to love');cert.flush(2000);cert.click('[data-action="next"]');cert.flush(0);await Promise.resolve();
+ check(cert.document.querySelector('.boss-certificate')&&cert.document.querySelector('.boss-cert-title').textContent.includes('見習'),'partial run that beats the boss gets the apprentice certificate');
+ check(cert.document.querySelector('[data-action="replay"]')&&cert.document.querySelector('[data-action="share"]'),'certificate keeps replay and share');
+ cert.click('[data-action="replay"]');cert.flush(0);
+ check(!cert.$('scene-board').classList.contains('boss-stage')&&cert.$('boss-badge').hidden&&!cert.document.querySelector('.editorial-art').classList.contains('boss-crowned'),'replay clears every boss decoration');
  console.log(`PASS ${checks} non-browser DOM integration checks (share and audio APIs mocked)`);
 })().catch(error=>{console.error(error);process.exitCode=1});
