@@ -21,9 +21,11 @@
  <style>__STYLE__</style>
 </head>
 <body>
+<!-- Retro print look for the vector mechanism screens: wobbly ink lines + warm limited palette. -->
+<svg class="retro-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="retro-ink" x="-1%" y="-1%" width="102%" height="102%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="1" seed="11" result="wobble"/><feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="drawn"/><feColorMatrix in="drawn" type="matrix" values=".93 .1 0 0 .02  .03 .88 .04 0 .015  .02 .06 .74 0 0  0 0 0 1 0" result="toned"/><feComponentTransfer in="toned"><feFuncR type="gamma" exponent="1.08" amplitude="1.02"/><feFuncG type="gamma" exponent="1.1" amplitude="1"/><feFuncB type="gamma" exponent="1.14" amplitude=".98"/></feComponentTransfer></filter></svg>
  <div class="page-shell">
   <header class="masthead">
-   <a class="wordmark" href="./index.html" aria-label="Are You KITTING Me? 首頁"><span class="brand-cat" aria-hidden="true">__CAT__</span><h1>Are You <strong>KITTING</strong> Me<span class="orange">?</span></h1></a>
+   <a class="wordmark" href="./index.html" aria-label="Are You KITTING Me? 首頁"><span class="brand-cat" aria-hidden="true"><img src="images/app-icon.jpg" alt="" width="512" height="512" decoding="async"></span><h1>Are You <strong>KITTING</strong> Me<span class="orange">?</span></h1></a>
    <div class="header-tools"><span class="edition">THE IDIOM EXPERIMENT <span>VOL. 01</span></span><button id="sound-toggle" class="icon-button" aria-label="聲音設定：背景音樂、機關音效與中英文語音" aria-haspopup="dialog"><span id="sound-icon" aria-hidden="true">♪</span></button><button id="collection-open" class="collection-button" aria-label="開啟收藏圖鑑"><span aria-hidden="true">▤</span> <span class="collection-label">收藏</span><span id="collection-count">0/10</span></button></div>
   </header>
   <main class="layout">

@@ -218,6 +218,23 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 @media(prefers-reduced-motion:reduce){.sound-unlock{animation:none}}
 .result-badge{display:inline-block;margin:8px 0 0;padding:5px 12px;border-radius:999px;background:#252722;color:#f9c94e;font-weight:900;font-size:13px}
 
+/* Header logo: hand-drawn medallion instead of the flat vector cat. */
+.brand-cat{transform:rotate(-6deg);border-radius:50%;background:#f6f3e9;box-shadow:0 0 0 2px #252722,2px 3px 0 2px #ed764a;overflow:hidden}
+.brand-cat img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;mix-blend-mode:multiply}
+.wordmark{gap:13px}
+@media(max-width:700px){.brand-cat{width:33px;height:33px;box-shadow:0 0 0 1.5px #252722,1.5px 2px 0 1.5px #ed764a}.wordmark{gap:9px}}
+/* Retro print pass over the vector mechanism / win screens so they match the hand-drawn art:
+   wobbly ink + warm palette (#retro-ink in index.html) and a halftone + paper-grain overlay.
+   The illustration shown after the mechanisms is already hand-drawn, so it is left alone. */
+.retro-defs{position:absolute;width:0;height:0;overflow:hidden}
+#scene-art{position:relative}
+#scene-art>svg.scene:not(.scene-illustration)>:not(.mech-cue){filter:url(#retro-ink)}
+#scene-art::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;mix-blend-mode:multiply;opacity:.9;
+ background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22160%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.85%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%20.32%20%200%200%200%200%20.22%20%200%200%200%200%20.1%20%200%200%200%20-1.25%20.62%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22160%22%20height%3D%22160%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E"),radial-gradient(circle,#7a4a2433 .9px,transparent 1.25px);
+ background-size:160px 160px,5px 5px}
+.scene-board.mechanism-ready:not(.mechanism-winning) #scene-art::after{display:none}
+#scene-art>svg.scene:not(.scene-illustration){filter:sepia(.12) contrast(1.04)}
+
 /* Kitting Effects: deliberately isolated from the game's authored styles. */
 .kfx-confetti-layer,.kfx-spill-layer,.kfx-spit-layer{position:fixed;inset:0;pointer-events:none;overflow:visible}
 .kfx-confetti-layer{z-index:70}
@@ -819,9 +836,11 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 </style>
 </head>
 <body>
+<!-- Retro print look for the vector mechanism screens: wobbly ink lines + warm limited palette. -->
+<svg class="retro-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="retro-ink" x="-1%" y="-1%" width="102%" height="102%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="1" seed="11" result="wobble"/><feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="drawn"/><feColorMatrix in="drawn" type="matrix" values=".93 .1 0 0 .02  .03 .88 .04 0 .015  .02 .06 .74 0 0  0 0 0 1 0" result="toned"/><feComponentTransfer in="toned"><feFuncR type="gamma" exponent="1.08" amplitude="1.02"/><feFuncG type="gamma" exponent="1.1" amplitude="1"/><feFuncB type="gamma" exponent="1.14" amplitude=".98"/></feComponentTransfer></filter></svg>
  <div class="page-shell">
   <header class="masthead">
-   <a class="wordmark" href="./index.html" aria-label="Are You KITTING Me? 首頁"><span class="brand-cat" aria-hidden="true"><svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#252722" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(45 47) scale(0.85)"><path d="M-31 5q-5-24 0-46l20 15q13-5 25 0l21-15 1 38q15 47-8 52h-46q-27-7-13-44Z" fill="#ed764a"/><path d="M29 31q42-4 31-28-7-13-13-6" fill="none"/><g stroke-width="2.8"><ellipse cx="-9" cy="0" rx="1.6" ry="2.5" fill="#252722" /><ellipse cx="9" cy="0" rx="1.6" ry="2.5" fill="#252722" /><path d="M-5 9q5 6 10 0" fill="none" /></g><path d="M-23 9h-17m18 8-15 7m58-15h17m-17 8 16 7M-9 42v8m19-8v8" fill="none"/><path d="m-4 5 4 4 4-4Z" fill="#252722"/></g></g></svg></span><h1>Are You <strong>KITTING</strong> Me<span class="orange">?</span></h1></a>
+   <a class="wordmark" href="./index.html" aria-label="Are You KITTING Me? 首頁"><span class="brand-cat" aria-hidden="true"><img src="images/app-icon.jpg" alt="" width="512" height="512" decoding="async"></span><h1>Are You <strong>KITTING</strong> Me<span class="orange">?</span></h1></a>
    <div class="header-tools"><span class="edition">THE IDIOM EXPERIMENT <span>VOL. 01</span></span><button id="sound-toggle" class="icon-button" aria-label="聲音設定：背景音樂、機關音效與中英文語音" aria-haspopup="dialog"><span id="sound-icon" aria-hidden="true">♪</span></button><button id="collection-open" class="collection-button" aria-label="開啟收藏圖鑑"><span aria-hidden="true">▤</span> <span class="collection-label">收藏</span><span id="collection-count">0/10</span></button></div>
   </header>
   <main class="layout">

@@ -19,6 +19,8 @@
 - 網頁版：`powershell -ExecutionPolicy Bypass -File tools/optimize-images.ps1` 會裁掉白邊、縮圖、存成 JPEG 到 `assets/images/`（總共約 5 MB）。`npm run build` 再把它們複製到 `public/images/*.jpg`。換圖時改原稿後重跑這支腳本。Google 小姐四張臉不裁邊（保持同樣構圖）；`og-image` 裁成 1200×630；`hero-banner` 縮成 1200 寬（首次玩法小卡 `#first-tip` 的主視覺）；`app-icon` 裁成 512×512，`apple-touch-icon` 也由它裁成 180×180。
 - 去白底：全部用 `mix-blend-mode: multiply` 疊在米白紙色上。左側面板是**深色**，所以黑貓畫在 SVG 裡的米白卡片 `.blackcat-paper` 上（直接疊在深色上會整張變黑）。
 - **黑貓**：`mascot.js` 的 `ART` 在躺姿／站姿群組的最前面放 `<image>`（`cat-idle`、`cat-celebrate`），SVG 加 `.blackcat-illustrated`，CSS 把向量貓的部件藏起來。姿勢動畫（彈跳、跳舞、翻白眼歪頭、嚕貓）、點擊手勢、愛心、紙花照舊；皇冠座標在 `app.js crownCat()`（躺姿 `[194,46,40]`、站姿 `[136,28,50]`）。
+- **標題 Logo**：`.brand-cat` 是 `images/app-icon.jpg` 圓形徽章（不再用 `__CAT__` 向量貓；結算卡與證書仍用 `art.catMark()`）。
+- **機關畫面復古印刷層**：向量機關／勝利 SVG 的每個子元素套 `filter:url(#retro-ink)`（`index.html` 開頭的隱藏 SVG：線條輕微抖動＋暖色限色），`#scene-art::after` 疊網點＋紙紋（multiply）。`.mech-cue` 不套濾鏡以保持字清楚；機關完成後顯示手繪插畫時不疊網點。
 - **Google 小姐**：`#miss-google` 裡四張 `img.mg-photo`（idle／annoyed／shy／shocked），依 `data-face` 切換透明度，圓形米白框裡 multiply。
 - **關卡插畫**：機關全部完成後（`mechanisms.js draw()` 的 ready 狀態）顯示 `KittingArt.illustration(n)` = `images/level-NN.jpg`，包在一個 `data-prop` 群組裡，點它照樣觸發彩蛋文字與晃動。原本的機關 stage SVG 與答對後的 `winSvg` 不變。插畫內縮在 `x=24 y=34 w=432 h=280`，避開看板上方的 EVIDENCE 標籤與右下角 tag。`render()` 會預載本關插畫。
 - **社群預覽**：`<head>` 有 `og:type`、`og:image`（1200×630）、`twitter:card=summary_large_image`、`apple-touch-icon`。LINE／Facebook 爬蟲不跑 JS，需要絕對網址：建置時設 `SITE_URL`（PowerShell：`$env:SITE_URL="https://你的網域/路徑/"; npm run build`），會產生 `og:url` 與絕對 `og:image`；沒設時：在 Vercel 上自動改用 `VERCEL_PROJECT_PRODUCTION_URL`（production）或 `VERCEL_URL`（preview）產生 `https://` 網址；本機建置則是相對路徑。`vercel.json`：不安裝相依、`node tools/build.mjs`、輸出 `public/`，`/images/*` 快取一天。

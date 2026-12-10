@@ -194,3 +194,20 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 @keyframes sound-chip-in{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.sound-unlock{animation:none}}
 .result-badge{display:inline-block;margin:8px 0 0;padding:5px 12px;border-radius:999px;background:#252722;color:#f9c94e;font-weight:900;font-size:13px}
+
+/* Header logo: hand-drawn medallion instead of the flat vector cat. */
+.brand-cat{transform:rotate(-6deg);border-radius:50%;background:#f6f3e9;box-shadow:0 0 0 2px #252722,2px 3px 0 2px #ed764a;overflow:hidden}
+.brand-cat img{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;mix-blend-mode:multiply}
+.wordmark{gap:13px}
+@media(max-width:700px){.brand-cat{width:33px;height:33px;box-shadow:0 0 0 1.5px #252722,1.5px 2px 0 1.5px #ed764a}.wordmark{gap:9px}}
+/* Retro print pass over the vector mechanism / win screens so they match the hand-drawn art:
+   wobbly ink + warm palette (#retro-ink in index.html) and a halftone + paper-grain overlay.
+   The illustration shown after the mechanisms is already hand-drawn, so it is left alone. */
+.retro-defs{position:absolute;width:0;height:0;overflow:hidden}
+#scene-art{position:relative}
+#scene-art>svg.scene:not(.scene-illustration)>:not(.mech-cue){filter:url(#retro-ink)}
+#scene-art::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;mix-blend-mode:multiply;opacity:.9;
+ background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22160%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.85%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%20.32%20%200%200%200%200%20.22%20%200%200%200%200%20.1%20%200%200%200%20-1.25%20.62%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22160%22%20height%3D%22160%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E"),radial-gradient(circle,#7a4a2433 .9px,transparent 1.25px);
+ background-size:160px 160px,5px 5px}
+.scene-board.mechanism-ready:not(.mechanism-winning) #scene-art::after{display:none}
+#scene-art>svg.scene:not(.scene-illustration){filter:sepia(.12) contrast(1.04)}
