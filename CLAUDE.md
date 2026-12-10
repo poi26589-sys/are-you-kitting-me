@@ -20,7 +20,12 @@
 - 去白底：全部用 `mix-blend-mode: multiply` 疊在米白紙色上。左側面板是**深色**，所以黑貓畫在 SVG 裡的米白卡片 `.blackcat-paper` 上（直接疊在深色上會整張變黑）。
 - **黑貓**：`mascot.js` 的 `ART` 在躺姿／站姿群組的最前面放 `<image>`（`cat-idle`、`cat-celebrate`），SVG 加 `.blackcat-illustrated`，CSS 把向量貓的部件藏起來。姿勢動畫（彈跳、跳舞、翻白眼歪頭、嚕貓）、點擊手勢、愛心、紙花照舊；皇冠座標在 `app.js crownCat()`（躺姿 `[194,46,40]`、站姿 `[136,28,50]`）。
 - **標題 Logo**：`.brand-cat` 是 `images/app-icon.jpg` 圓形徽章（不再用 `__CAT__` 向量貓；結算卡與證書仍用 `art.catMark()`）。
-- **機關畫面復古印刷層**：向量機關／勝利 SVG 的每個子元素套 `filter:url(#retro-ink)`（`index.html` 開頭的隱藏 SVG：線條輕微抖動＋暖色限色），`#scene-art::after` 疊網點＋紙紋（multiply）。`.mech-cue` 不套濾鏡以保持字清楚；機關完成後顯示手繪插畫時不疊網點。
+- **機關畫面復古印刷層**（1930s 橡皮管＋雜誌印刷風，不改任何形狀或判定）：
+  - `KittingArt.retro(svg)`（`art.js`）：把舊扁平色 1:1 換成限色色票（墨 `#1a1918`、紙 `#f6f1e7`、芥末 `#e2b44f`、珊瑚 `#d96b52`、鼠尾草 `#8c9a84`，藍／粉改成低彩度版本，對照表 `RETRO_PALETTE`），SVG 加 `retro-print` class 並插入 `<defs>`（`#retro-dots` 網點、`#retro-hatch` 斜線、`#retro-shade` 往右下漸強的遮罩）。`mechanisms.js` 畫每個 stage 與 `winSvg` 前都會套用，`build.mjs` 的初始畫面也是。
+  - `KittingArt.decorate(svg)`：每個彩色色塊後面插一個 `.retro-shade` 複本（淺色用網點、深色用斜線，`pointer-events:none`，去掉 id/class/data-*），所以 `[data-mech]` 數量不變。
+  - `mechanisms.js addAction()`：目前機關目標旁的橡皮管漫畫線（搖晃＝震動弧線、點擊＝衝擊線、拖曳＝速度線，搖晃／拖曳另有汗滴），會自動刪掉碰到文字、提示標籤或超出畫面的筆畫。
+  - `index.html` 的 `#retro-ink` 濾鏡只做線條輕微抖動；`#scene-art::after` 疊紙紋＋網點。`.mech-cue` 不套濾鏡。
+  - 新增顏色時：在 `RETRO_PALETTE` 加對照，並決定要放進 `DOTTED` 或 `HATCHED`。CSS 裡依 `fill` 值判斷的選擇器（深色畫布文字、淺色文字）要同時列舊色和新色。
 - **Google 小姐**：`#miss-google` 裡四張 `img.mg-photo`（idle／annoyed／shy／shocked），依 `data-face` 切換透明度，圓形米白框裡 multiply。
 - **關卡插畫**：機關全部完成後（`mechanisms.js draw()` 的 ready 狀態）顯示 `KittingArt.illustration(n)` = `images/level-NN.jpg`，包在一個 `data-prop` 群組裡，點它照樣觸發彩蛋文字與晃動。原本的機關 stage SVG 與答對後的 `winSvg` 不變。插畫內縮在 `x=24 y=34 w=432 h=280`，避開看板上方的 EVIDENCE 標籤與右下角 tag。`render()` 會預載本關插畫。
 - **社群預覽**：`<head>` 有 `og:type`、`og:image`（1200×630）、`twitter:card=summary_large_image`、`apple-touch-icon`。LINE／Facebook 爬蟲不跑 JS，需要絕對網址：建置時設 `SITE_URL`（PowerShell：`$env:SITE_URL="https://你的網域/路徑/"; npm run build`），會產生 `og:url` 與絕對 `og:image`；沒設時：在 Vercel 上自動改用 `VERCEL_PROJECT_PRODUCTION_URL`（production）或 `VERCEL_URL`（preview）產生 `https://` 網址；本機建置則是相對路徑。`vercel.json`：不安裝相依、`node tools/build.mjs`、輸出 `public/`，`/images/*` 快取一天。

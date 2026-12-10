@@ -46,7 +46,7 @@ export async function build(){
  // On Vercel, fall back to its system variables (production domain, else this deployment).
  const site=siteUrl(process.env.SITE_URL||vercelUrl(process.env));
  const socialTags=(site?`<meta property="og:url" content="${site}">\n `:'')+`<meta property="og:image" content="${site}images/og-image.jpg">\n <meta property="og:image:width" content="1200">\n <meta property="og:image:height" content="630">\n <meta name="twitter:image" content="${site}images/og-image.jpg">`;
- const html=template.replace('__SOCIAL__',()=>socialTags).replace('__STYLE__',()=>styles).replaceAll('__CAT__',()=>cat).replace('__MASCOT__',()=>sandbox.window.KittingMascot.svg()).replace('__INITIAL_SCENE__',()=>defs[0].stages[0].svg).replace('__FAVICON__',()=>favicon).replace('__SCRIPT__',()=>script);
+ const html=template.replace('__SOCIAL__',()=>socialTags).replace('__STYLE__',()=>styles).replaceAll('__CAT__',()=>cat).replace('__MASCOT__',()=>sandbox.window.KittingMascot.svg()).replace('__INITIAL_SCENE__',()=>sandbox.window.KittingArt.retro(defs[0].stages[0].svg)).replace('__FAVICON__',()=>favicon).replace('__SCRIPT__',()=>script);
  const embedded=html.match(/<script>([\s\S]*?)<\/script>/);
  if(!embedded)throw new Error('Missing embedded game script');
  new vm.Script(embedded[1],{filename:'built-game.js'});

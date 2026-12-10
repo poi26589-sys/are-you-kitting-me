@@ -45,5 +45,51 @@
   return `<svg class="scene scene-illustration scene-${id}" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="第 ${index+1} 關手繪線索插畫"><rect class="illustration-paper" width="480" height="350" fill="#fffcf2"/><g class="illustration-prop${index===0?' cake':''}" data-prop="illustration" tabindex="0" role="button" aria-label="戳一下插畫，看看還藏了什麼"><image class="illustration-art" href="${file}" x="24" y="34" width="432" height="280" preserveAspectRatio="xMidYMid meet"/></g></svg>`;
  }
  function illustrationUrl(index){return 'images/level-'+String(index+1).padStart(2,'0')+'.jpg';}
- root.KittingArt={scene,catMark,illustration,illustrationUrl};
+ /* ---- Retro print pass for the vector mechanism / win screens ----
+    1930s rubber-hose + magazine-print look: every modern flat colour maps 1:1 onto a
+    limited retro palette, and coloured surfaces get halftone dots (light inks) or
+    hand-drawn hatching (dark inks) fading in toward the lower right like printed shading.
+    Shapes, ids, classes and data-mech targets are untouched, so interaction logic is not affected. */
+ const RETRO_INK='#1a1918',RETRO_PAPER='#f6f1e7';
+ const RETRO_PALETTE={
+  '#252722':RETRO_INK,'#070807':RETRO_INK,
+  '#f6f3e9':RETRO_PAPER,'#fffcf2':RETRO_PAPER,'#fffdf4':RETRO_PAPER,'#faf7f0':RETRO_PAPER,
+  '#f9c94e':'#e2b44f','#f9e04e':'#e2b44f','#c9a23a':'#b58f3a','#e8d9b0':'#e6d3a4','#c9b688':'#c2a878',
+  '#ed764a':'#d96b52','#e87447':'#d96b52','#c8202f':'#b5413a','#eea6a0':'#e2a08f','#efc3a6':'#e8c3a0',
+  '#9fbea0':'#8c9a84','#6f8f72':'#66745f','#dfe8d5':'#d9dccd','#aab3a1':'#a3a892',
+  '#7fb3d5':'#7f9ea6','#8ab7c7':'#86a2a3','#6d9fad':'#6f8d91','#c2dfe2':'#c6d3cc','#e8f2f6':'#e6ebe2','#e9f5f0':'#e8ece0','#d7e8e1':'#d4dccf',
+  '#c9c2b0':'#c4b9a2','#ded6be':'#ddd1b5','#b8b9b0':'#b3ad9c','#b58b61':'#a9805a'
+ };
+ const DOTTED=new Set(['#e2b44f','#d96b52','#8c9a84','#e2a08f','#e8c3a0','#7f9ea6','#86a2a3','#e6d3a4','#c2a878','#c4b9a2','#ddd1b5','#a3a892','#c6d3cc','#d9dccd']);
+ const HATCHED=new Set(['#b5413a','#66745f','#6f8d91','#b58f3a','#a9805a','#b3ad9c']);
+ const RETRO_DEFS='<defs class="retro-print-defs"><pattern id="retro-dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(18)"><circle cx="2.5" cy="2.5" r="1.35" fill="'+RETRO_INK+'"/></pattern><pattern id="retro-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0 2.5h5" stroke="'+RETRO_INK+'" stroke-width="1.1"/></pattern><linearGradient id="retro-shade-fade" x1="0" y1="0" x2="1" y2="1"><stop offset=".28" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient><mask id="retro-shade" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#retro-shade-fade)"/></mask></defs>';
+ function retro(svg){
+  let out=String(svg||'').replace(/#[0-9a-fA-F]{6}\b/g,hex=>RETRO_PALETTE[hex.toLowerCase()]||hex);
+  if(!/<svg[\s>]/.test(out))return out;
+  out=out.replace(/<svg\b([^>]*)>/,(tag,attrs)=>'<svg'+(/\bclass="/.test(attrs)?attrs.replace(/\bclass="/,'class="retro-print '):' class="retro-print"'+attrs)+'>'+RETRO_DEFS);
+  return out;
+ }
+ const SHADE_SKIP='.mech-cue,.mech-action,title,defs,text,mask,pattern';
+ function decorate(svg){
+  if(!svg||typeof svg.querySelectorAll!=='function'||svg.dataset&&svg.dataset.retroShaded)return 0;
+  if(svg.dataset)svg.dataset.retroShaded='1';
+  let added=0;
+  for(const shape of [...svg.querySelectorAll('path,rect,circle,ellipse,polygon')]){
+   const fill=(shape.getAttribute('fill')||'').toLowerCase();
+   const kind=DOTTED.has(fill)?'dots':HATCHED.has(fill)?'hatch':'';
+   if(!kind||shape.closest&&shape.closest(SHADE_SKIP))continue;
+   if(typeof shape.getBBox==='function'){try{const b=shape.getBBox();if(b.width*b.height<260)continue;}catch(_){}}
+   const shade=shape.cloneNode(false);
+   for(const name of [...shape.getAttributeNames()])if(/^(id|class|tabindex|role|data-|aria-)/.test(name))shade.removeAttribute(name);
+   shade.setAttribute('class','retro-shade retro-shade-'+kind);
+   shade.setAttribute('fill','url(#retro-'+kind+')');
+   shade.setAttribute('stroke','none');
+   shade.setAttribute('mask','url(#retro-shade)');
+   shade.setAttribute('pointer-events','none');
+   shade.setAttribute('aria-hidden','true');
+   shape.after(shade);added++;
+  }
+  return added;
+ }
+ root.KittingArt={scene,catMark,illustration,illustrationUrl,retro,decorate,palette:RETRO_PALETTE};
 })(typeof window==='undefined'?globalThis:window);

@@ -134,8 +134,8 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 @media (prefers-reduced-motion:reduce){.miss-google svg,.miss-google .mg-vein,.miss-google .mg-steam path,.mech-cue,.input-line.taunt-shake{animation:none}.miss-google .mg-glasses{transition:none}}
 
 /* Dark canvases: light text with a soft halo so labels never vanish on dark backgrounds. */
-.scene.scene-dark text:not([fill="#252722"]),
-.scene text[fill="#fffcf2"],.scene text[fill="#f6f3e9"],.scene text[fill="#FAF7F0"],.scene text[fill="#fff"],.scene text[fill="#ffffff"],.scene text[fill="#FFFFFF"]{
+.scene.scene-dark text:not([fill="#252722"]):not([fill="#1a1918"]),
+.scene text[fill="#fffcf2"],.scene text[fill="#f6f3e9"],.scene text[fill="#f6f1e7"],.scene text[fill="#FAF7F0"],.scene text[fill="#fff"],.scene text[fill="#ffffff"],.scene text[fill="#FFFFFF"]{
  fill:#FAF7F0;stroke:rgba(18,6,8,.6);stroke-width:3px;stroke-linejoin:round;paint-order:stroke fill;text-shadow:0 1px 3px rgba(0,0,0,.55)}
 
 /* Locked letter hint: the padlock shakes when the player pokes it. */
@@ -228,12 +228,30 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
    The illustration shown after the mechanisms is already hand-drawn, so it is left alone. */
 .retro-defs{position:absolute;width:0;height:0;overflow:hidden}
 #scene-art{position:relative}
-#scene-art>svg.scene:not(.scene-illustration)>:not(.mech-cue){filter:url(#retro-ink)}
+#scene-art>svg.scene:not(.scene-illustration)>:not(.mech-cue):not(defs){filter:url(#retro-ink)}
 #scene-art::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;mix-blend-mode:multiply;opacity:.9;
  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22160%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.85%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%20.32%20%200%200%200%200%20.22%20%200%200%200%200%20.1%20%200%200%200%20-1.25%20.62%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22160%22%20height%3D%22160%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E"),radial-gradient(circle,#7a4a2433 .9px,transparent 1.25px);
  background-size:160px 160px,5px 5px}
 .scene-board.mechanism-ready:not(.mechanism-winning) #scene-art::after{display:none}
-#scene-art>svg.scene:not(.scene-illustration){filter:sepia(.12) contrast(1.04)}
+
+/* Retro print palette for the vector scenes (see KittingArt.retro / decorate). */
+.scene.retro-print text{fill:#1a1918}
+.scene.retro-print .retro-shade{opacity:.5;mix-blend-mode:multiply}
+.scene.retro-print .retro-shade-hatch{opacity:.55}
+#scene-art .mech-cue rect{fill:#1a1918;stroke:#e2b44f}
+#scene-art .mech-cue text{fill:#f6f1e7}
+/* Rubber-hose action marks around the active target. */
+.mech-action{transform-box:fill-box;transform-origin:center}
+.mech-action-shake{animation:mech-action-buzz .18s steps(2,end) infinite}
+.mech-action-tap{animation:mech-action-pop 1.1s ease-in-out infinite}
+.mech-action-drag{animation:mech-action-zip .9s ease-in-out infinite}
+.mech-action .mech-sweat{transform-box:fill-box;transform-origin:50% 0;animation:mech-sweat 1.4s ease-in infinite}
+@keyframes mech-action-buzz{0%{transform:translateX(-1.5px)}100%{transform:translateX(1.5px)}}
+@keyframes mech-action-pop{0%,100%{opacity:.45;transform:scale(.92)}45%{opacity:1;transform:scale(1.08)}}
+@keyframes mech-action-zip{0%,100%{opacity:.4;transform:translateX(5px)}50%{opacity:1;transform:translateX(-4px)}}
+@keyframes mech-sweat{0%{opacity:0;transform:translateY(-4px) scale(.7)}25%{opacity:1;transform:none}100%{opacity:0;transform:translateY(16px) scale(.9)}}
+.mechanism-dragging .mech-action{display:none}
+@media(prefers-reduced-motion:reduce){.mech-action,.mech-action .mech-sweat{animation:none}}
 
 /* Kitting Effects: deliberately isolated from the game's authored styles. */
 .kfx-confetti-layer,.kfx-spill-layer,.kfx-spit-layer{position:fixed;inset:0;pointer-events:none;overflow:visible}
@@ -878,8 +896,8 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 </style>
 </head>
 <body>
-<!-- Retro print look for the vector mechanism screens: wobbly ink lines + warm limited palette. -->
-<svg class="retro-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="retro-ink" x="-1%" y="-1%" width="102%" height="102%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="1" seed="11" result="wobble"/><feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="drawn"/><feColorMatrix in="drawn" type="matrix" values=".93 .1 0 0 .02  .03 .88 .04 0 .015  .02 .06 .74 0 0  0 0 0 1 0" result="toned"/><feComponentTransfer in="toned"><feFuncR type="gamma" exponent="1.08" amplitude="1.02"/><feFuncG type="gamma" exponent="1.1" amplitude="1"/><feFuncB type="gamma" exponent="1.14" amplitude=".98"/></feComponentTransfer></filter></svg>
+<!-- Retro print look for the vector mechanism screens: wobbly ink lines (the retro palette itself comes from KittingArt.retro). -->
+<svg class="retro-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="retro-ink" x="-1%" y="-1%" width="102%" height="102%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="1" seed="11" result="wobble"/><feDisplacementMap in="SourceGraphic" in2="wobble" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="drawn"/></filter></svg>
  <div class="page-shell">
   <header class="masthead">
    <a class="wordmark" href="./index.html" aria-label="Are You KITTING Me? 首頁"><span class="brand-cat" aria-hidden="true"><img src="images/app-icon.jpg" alt="" width="512" height="512" decoding="async"></span><h1>Are You <strong>KITTING</strong> Me<span class="orange">?</span></h1></a>
@@ -899,25 +917,25 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
     <nav id="level-map" class="level-map" aria-label="關卡進度"></nav>
     <div class="puzzle-heading"><h2 id="scene-title">這顆石頭，居然在解微積分？</h2><p id="scene-note">先讓石頭鬆口，再把甜點拖給算式。</p></div>
     <div id="first-tip" class="first-tip" role="note" hidden><img class="first-tip-hero" src="images/hero-banner.jpg" alt="黑貓趴在書堆上，Google 小姐托著下巴，兩個都一臉問號" width="1200" height="676" loading="lazy" decoding="async"><div class="first-tip-body"><p><b>一句話玩法：</b>先點／甩下面的機關找線索，再輸入你猜到的英文諧音或俚語。</p><button type="button" id="first-tip-close" aria-label="關閉玩法小卡">知道了 ✕</button></div></div>
-    <div id="scene-board" class="scene-board"><div class="evidence"><span>EVIDENCE <b id="evidence-letter">A</b></span><span>↘ 點、搖、拖出線索</span></div><div id="scene-art"><svg class="scene mech-cake" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="連點石頭破解無解微積分">
-  <g stroke="#252722" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <div id="scene-board" class="scene-board"><div class="evidence"><span>EVIDENCE <b id="evidence-letter">A</b></span><span>↘ 點、搖、拖出線索</span></div><div id="scene-art"><svg class="retro-print scene mech-cake" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="連點石頭破解無解微積分"><defs class="retro-print-defs"><pattern id="retro-dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(18)"><circle cx="2.5" cy="2.5" r="1.35" fill="#1a1918"/></pattern><pattern id="retro-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0 2.5h5" stroke="#1a1918" stroke-width="1.1"/></pattern><linearGradient id="retro-shade-fade" x1="0" y1="0" x2="1" y2="1"><stop offset=".28" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient><mask id="retro-shade" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#retro-shade-fade)"/></mask></defs>
+  <g stroke="#1a1918" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
     <g class="math-sheet" transform="rotate(-6 143 170)">
-      <path d="M35 54 235 42 252 279 48 293Z" fill="#f6f3e9"/>
-      <path d="M52 79 215 70M56 244 229 232" stroke="#9fbea0" stroke-width="5"/>
-      <text x="57" y="113" fill="#252722" font-size="22" font-family="sans-serif">∫₀∞ x² dx = ?</text>
-      <text x="57" y="153" fill="#252722" font-size="19" font-family="sans-serif">d/dx e^(x²) = ???</text>
-      <text x="57" y="194" fill="#252722" font-size="19" font-family="sans-serif">Σ 1/n = ∞ ?</text>
-      <path d="M62 211q33-12 63 0t65 0" fill="none" stroke="#ed764a"/>
-      <text x="62" y="228" fill="#ed764a" font-size="15" font-family="sans-serif" font-weight="800">NOPE / NOPE / NOPE</text>
+      <path d="M35 54 235 42 252 279 48 293Z" fill="#f6f1e7"/>
+      <path d="M52 79 215 70M56 244 229 232" stroke="#8c9a84" stroke-width="5"/>
+      <text x="57" y="113" fill="#1a1918" font-size="22" font-family="sans-serif">∫₀∞ x² dx = ?</text>
+      <text x="57" y="153" fill="#1a1918" font-size="19" font-family="sans-serif">d/dx e^(x²) = ???</text>
+      <text x="57" y="194" fill="#1a1918" font-size="19" font-family="sans-serif">Σ 1/n = ∞ ?</text>
+      <path d="M62 211q33-12 63 0t65 0" fill="none" stroke="#d96b52"/>
+      <text x="62" y="228" fill="#d96b52" font-size="15" font-family="sans-serif" font-weight="800">NOPE / NOPE / NOPE</text>
     </g>
     <g data-mech="rock" tabindex="0" role="button" aria-label="連點裂開石頭">
       <title>連點裂開石頭</title>
-      <path d="M274 254q-12-43 15-78 25-32 71-35 47-4 76 29 27 30 20 76-8 41-47 55-56 19-101-1-27-12-34-46Z" fill="#252722"/>
-      <path d="M297 193q22-27 58-30 36-2 61 18-31 12-58 9-31-4-61 3Z" fill="#9fbea0" stroke="none"/>
-      <path d="M292 239q22-19 44-5t40 1q21-18 50-2" fill="none" stroke="#f9c94e" stroke-width="7"/>
-      <path class="mech-crack-1" d="M351 165 344 193l16 20-13 28 17 24" fill="none" stroke="#ed764a"/>
-      <path class="mech-crack-2" d="M375 176 389 198l-15 18 19 22m-47-14-23 19" fill="none" stroke="#f9c94e"/>
-      <path d="M291 276q35 18 76 4" fill="none" stroke="#f6f3e9" stroke-width="4"/>
+      <path d="M274 254q-12-43 15-78 25-32 71-35 47-4 76 29 27 30 20 76-8 41-47 55-56 19-101-1-27-12-34-46Z" fill="#1a1918"/>
+      <path d="M297 193q22-27 58-30 36-2 61 18-31 12-58 9-31-4-61 3Z" fill="#8c9a84" stroke="none"/>
+      <path d="M292 239q22-19 44-5t40 1q21-18 50-2" fill="none" stroke="#e2b44f" stroke-width="7"/>
+      <path class="mech-crack-1" d="M351 165 344 193l16 20-13 28 17 24" fill="none" stroke="#d96b52"/>
+      <path class="mech-crack-2" d="M375 176 389 198l-15 18 19 22m-47-14-23 19" fill="none" stroke="#e2b44f"/>
+      <path d="M291 276q35 18 76 4" fill="none" stroke="#f6f1e7" stroke-width="4"/>
     </g>
   </g>
 </svg></div><div id="egg-message" class="egg-message" role="status" aria-live="polite"></div><span class="boss-badge" id="boss-badge" hidden></span><span class="board-sticker" id="scene-tag">THE EASY ONE</span></div>
@@ -1160,7 +1178,53 @@ window.KittingLevels = [
   return `<svg class="scene scene-illustration scene-${id}" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="第 ${index+1} 關手繪線索插畫"><rect class="illustration-paper" width="480" height="350" fill="#fffcf2"/><g class="illustration-prop${index===0?' cake':''}" data-prop="illustration" tabindex="0" role="button" aria-label="戳一下插畫，看看還藏了什麼"><image class="illustration-art" href="${file}" x="24" y="34" width="432" height="280" preserveAspectRatio="xMidYMid meet"/></g></svg>`;
  }
  function illustrationUrl(index){return 'images/level-'+String(index+1).padStart(2,'0')+'.jpg';}
- root.KittingArt={scene,catMark,illustration,illustrationUrl};
+ /* ---- Retro print pass for the vector mechanism / win screens ----
+    1930s rubber-hose + magazine-print look: every modern flat colour maps 1:1 onto a
+    limited retro palette, and coloured surfaces get halftone dots (light inks) or
+    hand-drawn hatching (dark inks) fading in toward the lower right like printed shading.
+    Shapes, ids, classes and data-mech targets are untouched, so interaction logic is not affected. */
+ const RETRO_INK='#1a1918',RETRO_PAPER='#f6f1e7';
+ const RETRO_PALETTE={
+  '#252722':RETRO_INK,'#070807':RETRO_INK,
+  '#f6f3e9':RETRO_PAPER,'#fffcf2':RETRO_PAPER,'#fffdf4':RETRO_PAPER,'#faf7f0':RETRO_PAPER,
+  '#f9c94e':'#e2b44f','#f9e04e':'#e2b44f','#c9a23a':'#b58f3a','#e8d9b0':'#e6d3a4','#c9b688':'#c2a878',
+  '#ed764a':'#d96b52','#e87447':'#d96b52','#c8202f':'#b5413a','#eea6a0':'#e2a08f','#efc3a6':'#e8c3a0',
+  '#9fbea0':'#8c9a84','#6f8f72':'#66745f','#dfe8d5':'#d9dccd','#aab3a1':'#a3a892',
+  '#7fb3d5':'#7f9ea6','#8ab7c7':'#86a2a3','#6d9fad':'#6f8d91','#c2dfe2':'#c6d3cc','#e8f2f6':'#e6ebe2','#e9f5f0':'#e8ece0','#d7e8e1':'#d4dccf',
+  '#c9c2b0':'#c4b9a2','#ded6be':'#ddd1b5','#b8b9b0':'#b3ad9c','#b58b61':'#a9805a'
+ };
+ const DOTTED=new Set(['#e2b44f','#d96b52','#8c9a84','#e2a08f','#e8c3a0','#7f9ea6','#86a2a3','#e6d3a4','#c2a878','#c4b9a2','#ddd1b5','#a3a892','#c6d3cc','#d9dccd']);
+ const HATCHED=new Set(['#b5413a','#66745f','#6f8d91','#b58f3a','#a9805a','#b3ad9c']);
+ const RETRO_DEFS='<defs class="retro-print-defs"><pattern id="retro-dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(18)"><circle cx="2.5" cy="2.5" r="1.35" fill="'+RETRO_INK+'"/></pattern><pattern id="retro-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)"><path d="M0 2.5h5" stroke="'+RETRO_INK+'" stroke-width="1.1"/></pattern><linearGradient id="retro-shade-fade" x1="0" y1="0" x2="1" y2="1"><stop offset=".28" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".95"/></linearGradient><mask id="retro-shade" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#retro-shade-fade)"/></mask></defs>';
+ function retro(svg){
+  let out=String(svg||'').replace(/#[0-9a-fA-F]{6}\b/g,hex=>RETRO_PALETTE[hex.toLowerCase()]||hex);
+  if(!/<svg[\s>]/.test(out))return out;
+  out=out.replace(/<svg\b([^>]*)>/,(tag,attrs)=>'<svg'+(/\bclass="/.test(attrs)?attrs.replace(/\bclass="/,'class="retro-print '):' class="retro-print"'+attrs)+'>'+RETRO_DEFS);
+  return out;
+ }
+ const SHADE_SKIP='.mech-cue,.mech-action,title,defs,text,mask,pattern';
+ function decorate(svg){
+  if(!svg||typeof svg.querySelectorAll!=='function'||svg.dataset&&svg.dataset.retroShaded)return 0;
+  if(svg.dataset)svg.dataset.retroShaded='1';
+  let added=0;
+  for(const shape of [...svg.querySelectorAll('path,rect,circle,ellipse,polygon')]){
+   const fill=(shape.getAttribute('fill')||'').toLowerCase();
+   const kind=DOTTED.has(fill)?'dots':HATCHED.has(fill)?'hatch':'';
+   if(!kind||shape.closest&&shape.closest(SHADE_SKIP))continue;
+   if(typeof shape.getBBox==='function'){try{const b=shape.getBBox();if(b.width*b.height<260)continue;}catch(_){}}
+   const shade=shape.cloneNode(false);
+   for(const name of [...shape.getAttributeNames()])if(/^(id|class|tabindex|role|data-|aria-)/.test(name))shade.removeAttribute(name);
+   shade.setAttribute('class','retro-shade retro-shade-'+kind);
+   shade.setAttribute('fill','url(#retro-'+kind+')');
+   shade.setAttribute('stroke','none');
+   shade.setAttribute('mask','url(#retro-shade)');
+   shade.setAttribute('pointer-events','none');
+   shade.setAttribute('aria-hidden','true');
+   shape.after(shade);added++;
+  }
+  return added;
+ }
+ root.KittingArt={scene,catMark,illustration,illustrationUrl,retro,decorate,palette:RETRO_PALETTE};
 })(typeof window==='undefined'?globalThis:window);
 
 (function(root){
@@ -1905,7 +1969,7 @@ window.KittingLevels = [
  const shell=(label,content)=>`<svg class="scene mech-leg" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="${label}"><g stroke="${ink}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${content}</g></svg>`;
  const floor=`<path d="M18 291h444" fill="none"/><ellipse cx="240" cy="294" rx="194" ry="10" fill="${paper}" opacity=".8" stroke="none"/>`;
  const actor=(x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-20 76-29 123m28-43 25 44m-59 0h18m24 0h18" fill="none"/><path d="M-25 10Q0 0 24 11l8 67h-63Z" fill="${mint}"/><path d="M-22 17-48 50M22 18l35 20" fill="none"/><circle cy="-13" r="26" fill="#efc3a6"/><path d="M-26-15q-3-36 31-29l22 17-24-4-15 19Z" fill="${ink}"/><ellipse cx="-9" cy="-13" rx="2.6" ry="4" fill="${ink}"/><ellipse cx="10" cy="-13" rx="2.6" ry="4" fill="${ink}"/><path d="M-7 3q7-5 14 0" fill="none"/><path d="M30-8q10-11 17 0m-8-8q4-11 9-4" fill="none" stroke="${orange}"/><path d="M-39 25q-12 7-5 17 8 5 13-3" fill="${paper}"/><circle cx="-32" cy="30" r="2" fill="${orange}" stroke="none"/></g>`;
- const gift=(open=false)=>open?`<g transform="translate(134 203) rotate(-4)"><path d="M-57-28h114v90H-57Z" fill="${orange}"/><path d="M-57 2h114M-7-28v90" fill="none"/><path d="M-68-38h136v22H-68Z" fill="${yellow}"/><path d="M-40-51q-12-20 4-27 18 3 23 18m16 8q8-22 25-15 12 15-8 25" fill="none"/><path d="M-10-4q10-13 20 0" fill="none"/><path d="m-18 28 10 10 22-25" fill="none" stroke="${paper}"/></g>`:`<g transform="translate(134 205) rotate(-4)"><path d="M-57-28h114v92H-57Z" fill="${orange}"/><path d="M-57 2h114M-7-28v92" fill="none"/><rect x="-68" y="-40" width="136" height="22" rx="3" fill="${yellow}"/><path d="M-7-40v22M-37-52q-12-18 4-24 17 4 22 19m12 5q8-22 25-15 12 15-8 25" fill="none"/><text x="0" y="-2" text-anchor="middle" font-size="14" font-weight="900" fill="${ink}" stroke="none">GOOD LUCK</text><path d="M-22 31h42" fill="none" stroke="${paper}"/></g>`;
+ const gift=(open=false)=>open?`<g transform="translate(134 203) rotate(-4)"><path d="M-57-28h114v90H-57Z" fill="${orange}"/><path d="M-57 2h114M-7-28v90" fill="none"/><path d="M-68-38h136v22H-68Z" fill="${yellow}"/><path d="M-40-51q-12-20 4-27 18 3 23 18m16 8q8-22 25-15 12 15-8 25" fill="none"/><path d="M-10-4q10-13 20 0" fill="none"/><path d="m-18 28 10 10 22-25" fill="none" stroke="${paper}"/></g>`:`<g transform="translate(134 205) rotate(-4)"><path d="M-57-28h114v92H-57Z" fill="${orange}"/><path d="M-57 2h114M-7-28v92" fill="none"/><rect x="-68" y="-40" width="136" height="22" rx="3" fill="${yellow}"/><path d="M-7-40v22M-37-52q-12-18 4-24 17 4 22 19m12 5q8-22 25-15 12 15-8 25" fill="none"/><path d="M-7-40v104M-57 2h114" fill="none" stroke="#c9b688" stroke-width="4.5" stroke-dasharray="6 3.5"/><path d="M-7-41q-24-21-31 0 5 11 31 0q24-21 31 0-5 11-31 0m0 0-12 19m12-19 11 19" fill="none" stroke="#c9b688" stroke-width="4.5"/><circle cx="-7" cy="-41" r="4.5" fill="#c9b688" stroke-width="2.2"/><path d="M-11-40q-22-2-44 12" fill="none" stroke-width="1.6"/><g transform="translate(-92 -22) rotate(-14)"><path d="M-4-9h30l8 9-8 9h-30Z" fill="${paper}" stroke-width="2.4"/><circle cx="26" r="2" fill="${ink}" stroke="none"/><text x="12" y="3" text-anchor="middle" font-size="8.5" font-weight="700" font-style="italic" font-family="Georgia,serif" fill="${ink}" stroke="none">to: you</text></g><text x="0" y="-2" text-anchor="middle" font-size="14" font-weight="900" fill="${ink}" stroke="none">GOOD LUCK</text><path d="M-22 31h42" fill="none" stroke="${paper}"/></g>`;
  const curtain=`<path d="M20 36h78v222H20Zm440 0h-78v222h78Z" fill="${orange}"/><path d="M30 58h58m304 0h58" stroke="${paper}"/>`;
  root.KittingSceneDefs[1]={
   id:'leg',
@@ -3623,7 +3687,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
    }
    const step=stage();
    if(!step){ready=true;draw();return;}
-   host.innerHTML=step.svg;
+   host.innerHTML=retroSvg(step.svg);
    board.dataset.stage=String(stageIndex);board.dataset.hits=String(hits);
    for(const target of host.querySelectorAll('[data-mech]')){
     if(typeof target.getBBox!=='function')continue;
@@ -3633,10 +3697,43 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
     }catch(_){}
    }
    const svg=host.querySelector('svg');if(svg)svg.classList.add('mech-hit-'+Math.min(hits,3));
-   addCue(svg,step);
+   shade(svg);addCue(svg,step);addAction(svg,step);
    status.textContent='機關 '+(stageIndex+1)+' / '+def.stages.length+' · '+step.instruction+(step.count>1?' ['+hits+'/'+step.count+']':'');
    helper.hidden=false;
    helper.textContent=step.mode==='tap'?'不方便點？點這裡也可以敲':step.mode==='shake'?'不方便甩或搖？點這裡連敲':'不方便拖？點這裡完成組合';
+  }
+  function retroSvg(svg){return typeof root.KittingArt?.retro==='function'?root.KittingArt.retro(svg):svg;}
+  function shade(svg){try{if(typeof root.KittingArt?.decorate==='function')root.KittingArt.decorate(svg);}catch(_){}}
+  // Rubber-hose cartoon marks around the active target: vibration arcs for shake,
+  // impact ticks for tap, speed lines + a sweat drop for drag. Decorative only.
+  function addAction(svg,step){
+   const target=svg&&svg.querySelector('[data-mech="'+step.target+'"]');
+   if(!target||typeof target.getBBox!=='function')return;
+   let box;try{box=target.getBBox();}catch(_){return;}
+   if(!box||!box.width)return;
+   const ns='http://www.w3.org/2000/svg',ink='#1a1918',g=document.createElementNS(ns,'g');
+   g.setAttribute('class','mech-action mech-action-'+step.mode);g.setAttribute('aria-hidden','true');g.setAttribute('pointer-events','none');
+   const l=box.x-8,r=box.x+box.width+8,t=box.y-6,b=box.y+box.height,cy=box.y+box.height/2;
+   const paths=[];
+   if(step.mode==='shake'){
+    paths.push(`M${l} ${cy-18}q-9 18 0 36M${l-9} ${cy-26}q-13 26 0 52`,`M${r} ${cy-18}q9 18 0 36M${r+9} ${cy-26}q13 26 0 52`);
+   }else if(step.mode==='tap'){
+    const cx=box.x+box.width/2;
+    paths.push(`M${cx-24} ${t-2}l-7-11M${cx} ${t-6}v-13M${cx+24} ${t-2}l7-11`,`M${l} ${cy-10}h-12M${r} ${cy-10}h12`);
+   }else{
+    paths.push(`M${l} ${cy-14}h-22M${l-4} ${cy}h-30M${l} ${cy+14}h-18`);
+   }
+   for(const d of paths.flatMap(all=>all.split(/(?=M)/))){const p=document.createElementNS(ns,'path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke',ink);p.setAttribute('stroke-width','3');p.setAttribute('stroke-linecap','round');g.append(p);}
+   if(step.mode!=='tap'){const drop=document.createElementNS(ns,'path');const dx=r-2,dy=t+6;drop.setAttribute('class','mech-sweat');drop.setAttribute('d',`M${dx} ${dy}q-7 10-7 15a7 7 0 0 0 14 0q0-5-7-15Z`);drop.setAttribute('fill','#c6d3cc');drop.setAttribute('stroke',ink);drop.setAttribute('stroke-width','2.4');g.append(drop);}
+   const cue=svg.querySelector('.mech-cue');svg.insertBefore(g,cue||null);
+   // Never draw over words, the cue tag or past the edge: drop any mark that would.
+   try{
+    const boxes=[...svg.querySelectorAll('text')].filter(t=>!t.closest('.mech-action')).map(t=>t.getBBox());
+    if(cue)boxes.push(cue.getBBox());
+    const hit=(a,b)=>a.x<b.x+b.width+3&&b.x<a.x+a.width+3&&a.y<b.y+b.height+3&&b.y<a.y+a.height+3;
+    for(const mark of [...g.children]){const m=mark.getBBox();if(m.x<3||m.y<3||m.x+m.width>477||m.y+m.height>347||boxes.some(b=>hit(m,b)))mark.remove();}
+    if(!g.children.length)g.remove();
+   }catch(_){}
   }
   // A breathing "touch me" tag above the active target, so players notice the
   // picture is interactive before guessing blind. It fades once they interact.
@@ -3765,7 +3862,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
   function win(){
    reset();ready=true;winning=true;
    ensureChrome();helper.hidden=true;status.textContent='BINGO! 現在請欣賞兩秒鐘的胡鬧。';
-   host.innerHTML=definition()?.winSvg||root.KittingArt.scene(index);
+   host.innerHTML=retroSvg(definition()?.winSvg||root.KittingArt.scene(index));shade(host.querySelector('svg'));
    board.classList.add('mechanism-winning','mechanism-ready');
   }
   const listeners=[['click',click],['keydown',key],['pointerdown',down],['pointermove',move],['pointerup',end],['pointercancel',cancelled]];

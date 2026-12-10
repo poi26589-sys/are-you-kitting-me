@@ -24,7 +24,7 @@
    }
    const step=stage();
    if(!step){ready=true;draw();return;}
-   host.innerHTML=step.svg;
+   host.innerHTML=retroSvg(step.svg);
    board.dataset.stage=String(stageIndex);board.dataset.hits=String(hits);
    for(const target of host.querySelectorAll('[data-mech]')){
     if(typeof target.getBBox!=='function')continue;
@@ -34,10 +34,43 @@
     }catch(_){}
    }
    const svg=host.querySelector('svg');if(svg)svg.classList.add('mech-hit-'+Math.min(hits,3));
-   addCue(svg,step);
+   shade(svg);addCue(svg,step);addAction(svg,step);
    status.textContent='機關 '+(stageIndex+1)+' / '+def.stages.length+' · '+step.instruction+(step.count>1?' ['+hits+'/'+step.count+']':'');
    helper.hidden=false;
    helper.textContent=step.mode==='tap'?'不方便點？點這裡也可以敲':step.mode==='shake'?'不方便甩或搖？點這裡連敲':'不方便拖？點這裡完成組合';
+  }
+  function retroSvg(svg){return typeof root.KittingArt?.retro==='function'?root.KittingArt.retro(svg):svg;}
+  function shade(svg){try{if(typeof root.KittingArt?.decorate==='function')root.KittingArt.decorate(svg);}catch(_){}}
+  // Rubber-hose cartoon marks around the active target: vibration arcs for shake,
+  // impact ticks for tap, speed lines + a sweat drop for drag. Decorative only.
+  function addAction(svg,step){
+   const target=svg&&svg.querySelector('[data-mech="'+step.target+'"]');
+   if(!target||typeof target.getBBox!=='function')return;
+   let box;try{box=target.getBBox();}catch(_){return;}
+   if(!box||!box.width)return;
+   const ns='http://www.w3.org/2000/svg',ink='#1a1918',g=document.createElementNS(ns,'g');
+   g.setAttribute('class','mech-action mech-action-'+step.mode);g.setAttribute('aria-hidden','true');g.setAttribute('pointer-events','none');
+   const l=box.x-8,r=box.x+box.width+8,t=box.y-6,b=box.y+box.height,cy=box.y+box.height/2;
+   const paths=[];
+   if(step.mode==='shake'){
+    paths.push(`M${l} ${cy-18}q-9 18 0 36M${l-9} ${cy-26}q-13 26 0 52`,`M${r} ${cy-18}q9 18 0 36M${r+9} ${cy-26}q13 26 0 52`);
+   }else if(step.mode==='tap'){
+    const cx=box.x+box.width/2;
+    paths.push(`M${cx-24} ${t-2}l-7-11M${cx} ${t-6}v-13M${cx+24} ${t-2}l7-11`,`M${l} ${cy-10}h-12M${r} ${cy-10}h12`);
+   }else{
+    paths.push(`M${l} ${cy-14}h-22M${l-4} ${cy}h-30M${l} ${cy+14}h-18`);
+   }
+   for(const d of paths.flatMap(all=>all.split(/(?=M)/))){const p=document.createElementNS(ns,'path');p.setAttribute('d',d);p.setAttribute('fill','none');p.setAttribute('stroke',ink);p.setAttribute('stroke-width','3');p.setAttribute('stroke-linecap','round');g.append(p);}
+   if(step.mode!=='tap'){const drop=document.createElementNS(ns,'path');const dx=r-2,dy=t+6;drop.setAttribute('class','mech-sweat');drop.setAttribute('d',`M${dx} ${dy}q-7 10-7 15a7 7 0 0 0 14 0q0-5-7-15Z`);drop.setAttribute('fill','#c6d3cc');drop.setAttribute('stroke',ink);drop.setAttribute('stroke-width','2.4');g.append(drop);}
+   const cue=svg.querySelector('.mech-cue');svg.insertBefore(g,cue||null);
+   // Never draw over words, the cue tag or past the edge: drop any mark that would.
+   try{
+    const boxes=[...svg.querySelectorAll('text')].filter(t=>!t.closest('.mech-action')).map(t=>t.getBBox());
+    if(cue)boxes.push(cue.getBBox());
+    const hit=(a,b)=>a.x<b.x+b.width+3&&b.x<a.x+a.width+3&&a.y<b.y+b.height+3&&b.y<a.y+a.height+3;
+    for(const mark of [...g.children]){const m=mark.getBBox();if(m.x<3||m.y<3||m.x+m.width>477||m.y+m.height>347||boxes.some(b=>hit(m,b)))mark.remove();}
+    if(!g.children.length)g.remove();
+   }catch(_){}
   }
   // A breathing "touch me" tag above the active target, so players notice the
   // picture is interactive before guessing blind. It fades once they interact.
@@ -166,7 +199,7 @@
   function win(){
    reset();ready=true;winning=true;
    ensureChrome();helper.hidden=true;status.textContent='BINGO! 現在請欣賞兩秒鐘的胡鬧。';
-   host.innerHTML=definition()?.winSvg||root.KittingArt.scene(index);
+   host.innerHTML=retroSvg(definition()?.winSvg||root.KittingArt.scene(index));shade(host.querySelector('svg'));
    board.classList.add('mechanism-winning','mechanism-ready');
   }
   const listeners=[['click',click],['keydown',key],['pointerdown',down],['pointermove',move],['pointerup',end],['pointercancel',cancelled]];

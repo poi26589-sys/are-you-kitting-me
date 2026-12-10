@@ -42,4 +42,14 @@ a.mech.mount(0);const rock=a.host.querySelector('[data-mech]');a.fire(rock,'clic
 const drag=a.host.querySelector('[data-mech]');a.fire(drag,'pointerdown',{pointerId:2,clientX:20,clientY:30,button:0});a.fire(drag,'pointermove',{pointerId:2,clientX:50,clientY:45});a.fire(drag,'pointerup',{pointerId:2,clientX:50,clientY:45});check(!a.mech.ready,'missed drag does not reveal');a.fire(drag,'keydown',{key:'Enter'});check(a.mech.ready,'keyboard can replace precise drag');
 a.mech.mount(2);const can=a.host.querySelector('[data-mech]');a.fire(can,'pointerdown',{pointerId:3,clientX:100,clientY:100,button:0});for(let n=0;n<12;n++)a.fire(can,'pointermove',{pointerId:3,clientX:n%2?50:150,clientY:100});check(a.mech.stage>0||a.mech.hits>0,'shake reversals progress can');a.mech.reset();check(!a.board.classList.contains('mechanism-dragging'),'reset releases gesture');
 a.mech.destroy();check(!a.document.querySelector('.mechanism-helper')&&!a.document.querySelector('.mechanism-status'),'destroy removes controls');check(a.timers.size===0,'destroy clears all timers');
+// Retro print pass: palette swap keeps every interactive target and never leaves the old flat colours.
+{const r=setup(),art=r.ctx.KittingArt,old=/#(252722|f6f3e9|f9c94e|ed764a|9fbea0|fffcf2)\b/i;
+ for(const def of r.ctx.KittingSceneDefs)for(const [n,st] of def.stages.entries()){const out=art.retro(st.svg);
+  check(!old.test(out)&&/class="retro-print /.test(out)&&out.includes('id="retro-dots"')&&out.includes('id="retro-hatch"'),def.id+' stage '+(n+1)+' uses the retro palette and print patterns');
+  check(out.includes('data-mech="'+st.target+'"'),def.id+' stage '+(n+1)+' keeps its interactive target');}
+ r.mech.mount(1);const svg=r.host.querySelector('svg');
+ check(svg.classList.contains('retro-print')&&svg.querySelectorAll('.retro-shade').length>0,'rendered stages get halftone shading');
+ check([...svg.querySelectorAll('.retro-shade')].every(n=>!n.hasAttribute('data-mech')&&n.getAttribute('pointer-events')==='none'),'shading copies are inert (no data-mech, no pointer events)');
+ check(svg.querySelectorAll('[data-mech]').length===r.ctx.KittingSceneDefs[1].stages[0].svg.split('data-mech="').length-1,'shading does not duplicate interactive targets');
+ r.mech.destroy();}
 console.log('PASS '+checks+' multi-stage mechanism assertions');
