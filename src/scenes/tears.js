@@ -33,7 +33,7 @@
   </g>
 </svg>`}
     ],
-    revealMessage:'書頁有裂痕，也有淚痕——兩種都叫 tears。',
+    revealMessage:'書頁有裂痕，也有淚痕——英文裡，這兩種痕跡拼法一模一樣。',
     revealCue:'victory',
     spillOnReveal:false,
     winSvg:`<svg class="scene scene-win-tears" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="哭完被膠帶補好的課本">

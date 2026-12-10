@@ -8,10 +8,21 @@
 - 本機預覽：`npm run dev`（= `node tools/server.mjs`）→ http://localhost:3000/
   - 換埠：PowerShell `$env:PORT=3001; npm run dev`
   - 伺服器監聽 `0.0.0.0`；每次請求 `/` 都會重新 `build()`，改 `src/` 後重新整理即可。改 `tools/*.mjs` 需重啟。
-  - 只服務 `/`、`/index.html`、`/favicon.svg`、`/assets/logo.svg`、`/manus-routes.json`，其餘 404。
+  - 只服務 `/`、`/index.html`、`/favicon.svg`、`/assets/logo.svg`、`/manus-routes.json` 與 `/images/*.jpg`，其餘 404。改了 `tools/*.mjs` 要重啟。
 - 建置：`npm run build`（`tools/build.mjs`）→ 輸出 `public/`。`public/index.html` 是**單一自包含檔**（所有 JS/CSS/SVG 內嵌），可直接雙擊開啟或部署到任何靜態主機子路徑。
 - **不要直接開 `src/index.html`**：它是含 `__STYLE__`、`__SCRIPT__`、`__CAT__`、`__MASCOT__`、`__INITIAL_SCENE__`、`__FAVICON__` 佔位符的模板。
 - **不要手動編輯 `public/index.html`**：它是建置產物，會被覆寫。改 `src/`。
+
+## 手繪插畫（PNG → JPG）
+
+- 原稿：`art-source/*.png`（30 張，每張 2–3 MB，**不部署、網頁不載入**；不要放回 `public/images/`，那裡會整包被 Vercel 上傳）。
+- 網頁版：`powershell -ExecutionPolicy Bypass -File tools/optimize-images.ps1` 會裁掉白邊、縮圖、存成 JPEG 到 `assets/images/`（總共約 5 MB）。`npm run build` 再把它們複製到 `public/images/*.jpg`。換圖時改原稿後重跑這支腳本。Google 小姐四張臉不裁邊（保持同樣構圖）；`og-image` 裁成 1200×630；`hero-banner` 縮成 1200 寬（首次玩法小卡 `#first-tip` 的主視覺）；`app-icon` 裁成 512×512，`apple-touch-icon` 也由它裁成 180×180。
+- 去白底：全部用 `mix-blend-mode: multiply` 疊在米白紙色上。左側面板是**深色**，所以黑貓畫在 SVG 裡的米白卡片 `.blackcat-paper` 上（直接疊在深色上會整張變黑）。
+- **黑貓**：`mascot.js` 的 `ART` 在躺姿／站姿群組的最前面放 `<image>`（`cat-idle`、`cat-celebrate`），SVG 加 `.blackcat-illustrated`，CSS 把向量貓的部件藏起來。姿勢動畫（彈跳、跳舞、翻白眼歪頭、嚕貓）、點擊手勢、愛心、紙花照舊；皇冠座標在 `app.js crownCat()`（躺姿 `[194,46,40]`、站姿 `[136,28,50]`）。
+- **Google 小姐**：`#miss-google` 裡四張 `img.mg-photo`（idle／annoyed／shy／shocked），依 `data-face` 切換透明度，圓形米白框裡 multiply。
+- **關卡插畫**：機關全部完成後（`mechanisms.js draw()` 的 ready 狀態）顯示 `KittingArt.illustration(n)` = `images/level-NN.jpg`，包在一個 `data-prop` 群組裡，點它照樣觸發彩蛋文字與晃動。原本的機關 stage SVG 與答對後的 `winSvg` 不變。插畫內縮在 `x=24 y=34 w=432 h=280`，避開看板上方的 EVIDENCE 標籤與右下角 tag。`render()` 會預載本關插畫。
+- **社群預覽**：`<head>` 有 `og:type`、`og:image`（1200×630）、`twitter:card=summary_large_image`、`apple-touch-icon`。LINE／Facebook 爬蟲不跑 JS，需要絕對網址：建置時設 `SITE_URL`（PowerShell：`$env:SITE_URL="https://你的網域/路徑/"; npm run build`），會產生 `og:url` 與絕對 `og:image`；沒設時：在 Vercel 上自動改用 `VERCEL_PROJECT_PRODUCTION_URL`（production）或 `VERCEL_URL`（preview）產生 `https://` 網址；本機建置則是相對路徑。`vercel.json`：不安裝相依、`node tools/build.mjs`、輸出 `public/`，`/images/*` 快取一天。
+- **GitHub Pages**：`.github/workflows/pages.yml` 在推到 `main` 時用 Node 22 執行 `node tools/build.mjs`（`SITE_URL=https://<owner>.github.io/<repo>/` 自動依倉庫名稱產生），把 `public/` 發佈到 Pages。倉庫的 Pages 來源要設成 GitHub Actions。`public/images/` 與 `art-source/` 不進 git（CI 會從 `assets/images/` 重新複製）。
 
 ## 建置流程（tools/build.mjs）
 
@@ -47,6 +58,8 @@
   選填（第 11–21 關有）：`leak`（Google 小姐洩題台詞，取代預設洩題句）、`blush`（結巴害羞台詞，取代預設）、`peek`（黑貓雙擊偷看的整句台詞，取代「『X』開頭」預設句）。
 - 視覺/互動：`src/scenes/<id>.js`（每關一檔，含 `stages[].svg` 與 `css`）。
 - 揭曉畫面在 `src/art.js`：`renderers` 陣列與 `sceneIds` 也要依同樣順序加一筆。
+- **深色畫布**：深色背景的關卡（目前只有 `dietolove`）SVG 要加 `scene-dark` class（`art.js` 的 `darkScenes` 也要列入），裡面的文字一律變成 `#FAF7F0` 並加深色描邊／陰影；只有 `fill="#252722"` 的字（放在淺色色塊上）保持深色。任何關卡寫 `fill="#fffcf2"`／`#f6f3e9`／白色的 `<text>` 也會被保留成淺色（否則 `.scene text` 會強制變成墨色）。
+- **題目文字不可洩題**：`sceneNote`／`note`、stage 的 `instruction` 與文字標籤、`revealMessage`（答題前就會顯示）都不能直接寫出答案字（含中文直譯，例如 cheese 的「起司」）。答對後才出現的 `win`／`meaning` 等不受限。
 - **新增/改關卡時**：`levels.js` 的 id 順序、`tools/build.mjs` 的 `sceneIds`、`src/art.js` 的 `sceneIds`/`renderers`、`src/scenes/` 檔名必須一致（build 會檢查）。關卡數量不再寫死：`app.js` 用 `TOTAL=levels.length`，`core.levelCount()` / `run.js` 讀 `window.KittingLevels.length`（沒有資料時退回 10）。測試裡的數量（`tests/integration.cjs` 的 `N`、`bundle.cjs`、`mechanisms.cjs` 的 `ids`）要手動更新。
 - **直接跳關**：`?level=N`（1～總關數）直接開第 N 關，方便測試。這種連線是**預覽模式**：讀取存檔但絕不寫入，所以不會給進度，也不會留下不連續的存檔。超出範圍或非數字就忽略。
 - **存檔與舊版相容**：成績（`bestResult`/`lastResult`）會記 `total`（關卡數）；舊存檔沒有 `total` 視為 10 關。舊的 10 關最佳紀錄會在載入時被淘汰（`bestMs` 歸零），但不算壞檔（`validStored` 的 `retiredBest` 例外），已解的 10 關收藏保留，玩家可以接著玩第 11 關。
@@ -76,13 +89,15 @@
 
 - **暗號模糊比對**（`dialogue.js`，忽略大小寫、空白與標點；英文關鍵字可以夾在長字裡）：
   - 告白 `isLove()`：同時含 (`love`|`like`|`愛`) 與 (`google`|完整單字 `you`/`u`/`ya`|`你`/`妳`)，例如 `love u google`、`i love google`、`我愛你`。「可愛」不算愛（`你很可愛` 是誇獎）。→ 解鎖並展開字母提示、清空輸入框。
+  - **答案判定** `core.judge(level, guess)` → `correct`／`near`／`wrong`（`accepts()` = `correct`）：冠詞 a/an/the 可有可無；6 個字母以上的答案容許 1 個拼字錯誤（魔王關不適用，`die to live` 不算）；`level.near = {words, line}` 是「差一點點」：不算作答、不算答錯、不累積洩題，小姐用該關台詞害羞回應（魔王關用 belt 高音）。near 比錯字容許先判斷，所以 `perfect` 不會因為接近別名 `purfect` 而過關。第 21 關另收 `dead also love`、`die also love` 等中式直譯別名。
+  - 鎖住時 `#love-code` 只寫「字母提示已上鎖 · 點擊下方按鈕查看解鎖條件」，不透露暗號。點「🔤 字母提示 · 告白解鎖」→ 按鈕上的 🔒 搖晃（`.lock-shake`），小姐變害羞臉並說（氣泡＋語音）「想看提示？除非你在輸入框用英文對我說『我愛你』，不然免談！」。
   - 誇獎 `isPraise()`：含 `pretty`|`cute`|`beautiful`|`gorgeous`|`lovely`|`漂亮`|`可愛`|`美` 任一個即可（不必提 google）。
   - 21 關的答案和別名都不會誤觸暗號（有測試檢查）；`submit()` 也會先判斷答案，答對的輸入不會被當成暗號。按鈕下班時在輸入框按 Enter／手機「前往」照樣會送出。
 - **按鈕下班（隨機關卡）**：每局開始時 `core.retirementPlan()` 為每一關（目前 21 關）各抽一次（`Math.random()<0.4`），且**不會連續 3 關都抽中**（平均約 7.6 關/局，重新挑戰時重抽）。只有抽中的關卡在有效計時 25 秒未答對時，送出按鈕才會「下班」消失（每關最多一次，`retiredOnce`）。此時：
   - 輸入任一誇獎關鍵字 → `isPraise()` → 召回按鈕（「哼，算你識相」，按鈕淡入、輸入框清空、小姐變害羞臉）。
   - 按鈕不在時即使打對答案也不收，要先哄小姐。
   - 沒抽中的關卡超過 25 秒按鈕也不會消失。
-- **答錯回嘴**（`dialogue.create().respond`）：
+- **答錯回嘴**（`dialogue.create().respond`）：每類台詞是一個池子（一般答錯 15 句、打招呼 10、亂打 10、中文 8、WTF／告白／誇獎各 6，魔王關另有 11 句 `BOSS_ROASTS`），`pick()` 不會連續抽到同一句；「別想套近乎」開場只在每關第一次閒聊出現。
   - 依輸入分類回應：`love / praise / greeting(hi, hello) / wtf / chinese / random(亂打鍵盤) / wrong`。
   - **洩題門檻隨機**：每關開始（`resetLevel()`）與每次洩題後，以 `Math.floor(Math.random()*3)+2` 重抽 2～4 次。連續亂答達門檻就「不小心」說出答案，接著說害羞台詞（粉紅 `blush` 氣泡）。第一次與之後的洩題台詞不同（`guard` 全域計數）。
   - 第 3 次答錯另外會加一句「還、沒、猜、到、嗎？」慢速羞辱（rate .6 / pitch .7，刻意的效果）。
@@ -92,13 +107,25 @@
 - **過關慶祝**：`mascot.win()` 讓黑貓彈簧式跳起來（`blackcat-spring-up`，接著跳舞、雙爪揮舞），並搭配全螢幕紙花、勝利音效與英文朗讀。黑貓會**一直站著慶祝到進下一關**，`render()` 呼叫 `mascot.reset()` 時才「啪」一聲癱回去（`cat-flop` 音效、`blackcat-flop-thud`）。60 秒只是保險用的計時。
 - **機關呼吸燈標籤**：`mechanisms.js addCue()` 在當前機關目標上方畫一個呼吸閃爍的標籤 `.mech-cue`。預設文字依模式是「👆 點我」「👆 拖曳我」「👆 搖一搖」，可以用 stage 的 `cueLabel` 覆寫（第 1 關是「👆 點擊敲碎」）。第一次互動或拖曳中就會隱藏。
 
+## 手機與首次體驗
+
+- **鍵盤避讓**：Google 小姐列（`#google-row`）與手機黑貓按鈕放在輸入框**上方**。輸入框聚焦且 `visualViewport` 高度縮到 80% 以下時，`body.keyboard-open` 讓頭像縮小、隱藏次要文字，`keepGoogleInView()` 捲動讓小姐和輸入框同時在鍵盤上方（新台詞出現時也會再對齊一次）。
+- 輸入框：`autocorrect="off" autocapitalize="off" autocomplete="off" spellcheck="false"`，佔位文字「輸入你猜到的英文諧音 / 俚語...」。暗號提示寫「按鍵盤送出 / 前往鍵」，不寫 Enter。
+- **聲音提示**：要聲音但還沒點過、或 `audio.status` 是 blocked/suspended 時，左下角 `#sound-unlock` 顯示「🔇 點一下開啟聲音」（點過仍被擋則提示關閉 iPhone 靜音模式）。第一次 pointerdown 會送一句無聲的 `speechSynthesis` 預熱 iOS 語音。
+- **搖晃機關**：標籤「👆 左右甩一甩（或搖晃手機）」；除了拖曳左右甩，也聽 `devicemotion`（每次明顯晃動算一下）。iOS 需要權限，第一次碰搖晃目標時呼叫 `DeviceMotionEvent.requestPermission()`。
+- **首次玩法小卡** `#first-tip`：0 收藏、非 `?level` 預覽、沒關過時出現；關掉後記在 localStorage `kitting-lite-tip-seen`。
+- **稱號與分享**：`share.title(result)`（零失誤・諧音梗之神／諧音梗之王／被 Google 小姐罵哭 X 次…）顯示在結算畫面、成績 PNG 和分享文字；分享文字另附一句依成績固定的挑釁邀請。
+
 ## 進度重置與開發者模式
 
 - 新玩家一律從第 1 關、0 / 21 開始（`core.blank()`），程式裡沒有預設全解鎖。
-- **重置進度**：收藏圖鑑最下面的低調按鈕，要按兩次確認（5 秒內）。會清空收藏、成績和本輪紀錄，回到第 1 關，但保留音效設定（`resetProgress()`）。
+- **重置進度**：收藏圖鑑最下面的低調按鈕「🗑️ 重置所有進度」，按下後先展開確認面板（`#reset-confirm`：確定歸零／取消）。確定後清空收藏、成績和本輪紀錄，回到第 1 關，但保留音效設定（`resetProgress()`）；若在 `?level` 預覽中，還會清掉存檔並導回不帶 `level` 的網址。
+- **`?reset=1`**：**不會**自己刪檔（避免群組連結誤清朋友存檔），而是開一個確認視窗（`reset-url-confirm`／`reset-url-cancel`）；確定才 `resetProgress()`，兩種選擇都會把 `reset`／`level` 從網址拿掉。只有 `?dev=1&reset=1` 會開機前直接刪除存檔。
 - **`?dev=1`**：右下角出現 DEV 面板，有跳關選單（以 `?dev=1&level=N` 預覽模式開啟）和「一鍵全解鎖」（把全部關卡設為已解並存檔；在 `?level` 預覽中不寫入）。一般網址不會出現。
 
 ### 黑貓手勢與小動作（`src/mascot.js` + `app.js`）
+
+- **桌機黑貓舞台**（≥1001px，`style.css` 與 `mascot.css` 最後的 media query）：`Think outside the litter box.` 縮成頂部一行標語（`.editorial-tagline`，桌機隱藏 `<br>`），`.editorial-art` 約占卡片 60% 高、黑貓 SVG 放大到寬 104%，旁邊有手繪道具 `.cat-prop`（打翻的咖啡杯 `.prop-coffee`、毛線球 `.prop-yarn`，寫在 `index.html`）。翻白眼時躺姿會一起歪頭，慶祝站姿放大 1.1 倍。平板與手機維持原本版面（道具隱藏）。
 
 - **手勢判斷集中在 `mascot.tap()`**：桌機點黑貓 SVG（或按 Enter／空白鍵）、手機點 `#cat-surprise` 按鈕都走這裡。
   - 每次點擊都記下時間。**最近 2 秒內累積到 4 下** → 立刻判定為嚕貓（`purr`），取消等待中的單擊／雙擊判定。

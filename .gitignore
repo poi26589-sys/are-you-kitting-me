@@ -3,3 +3,11 @@ checks/
 __pycache__/
 .env
 .env.*
+
+# Hand-drawn source art (2-3 MB PNGs each). Only the web-sized JPGs in assets/images/ are committed.
+art-source/
+public/images/*.png
+# Build output copied from assets/images/ by tools/build.mjs
+public/images/
+# Local Claude Code permissions (per machine)
+.claude/settings.local.json

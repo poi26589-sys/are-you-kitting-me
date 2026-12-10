@@ -8,7 +8,16 @@
  <meta name="description" content="二十一個荒謬畫面：十句道地英文俚語、十題英文諧音冷笑話，外加一場最終魔王關。看圖找線索，親手打出答案，收藏屬於大人的生活與職場用法。">
  <meta property="og:title" content="Are You KITTING Me?">
  <meta property="og:description" content="Think outside the litter box. 二十一關輕量看圖打字解謎，看看你的英文腦洞有多大。">
+ <meta property="og:type" content="website">
+ <meta property="og:site_name" content="Are You KITTING Me?">
+ <meta property="og:locale" content="zh_TW">
+ __SOCIAL__
+ <meta name="twitter:card" content="summary_large_image">
+ <meta name="twitter:title" content="Are You KITTING Me?">
+ <meta name="twitter:description" content="Think outside the litter box. 二十一關看圖打字解謎，看看你的英文腦洞有多大。">
  <link rel="icon" href="data:image/svg+xml,__FAVICON__">
+ <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.jpg">
+ <link rel="icon" type="image/jpeg" sizes="512x512" href="images/app-icon.jpg">
  <style>__STYLE__</style>
 </head>
 <body>
@@ -20,7 +29,7 @@
   <main class="layout">
    <aside class="editorial">
     <span class="eyebrow"><i></i> A LITTLE WEIRD. VERY ENGLISH.</span>
-    <h2>Think<br>outside<br>the <em>litter box.</em></h2>
+    <h2 class="editorial-tagline">Think <br>outside <br>the <em>litter box.</em></h2>
     <p>別逐字翻譯。<br>好吧，這裡就是要你逐字翻譯。</p>
     <div class="editorial-art"><span class="speech-sticker">WAKE ME<br>WHEN YOU WIN.</span>__MASCOT__<span class="doodle-star">✳</span></div>
     <div class="editorial-bottom"><span>21 PUZZLES.<br>ZERO COMMON SENSE.</span><button id="how-open">玩法說明 <span aria-hidden="true">↗</span></button></div>
@@ -30,57 +39,28 @@
     <div class="chapter-row"><div><span class="eyebrow">PUZZLE <b id="level-number">01</b> <span class="muted" id="level-total">/ 21</span></span><span id="tier" class="tier">入門高頻</span></div><button id="hint-open" class="hint-button"><span>💡 提示 <span aria-hidden="true">↗</span></span><small>測試版免費看提示</small></button></div>
     <nav id="level-map" class="level-map" aria-label="關卡進度"></nav>
     <div class="puzzle-heading"><h2 id="scene-title">這顆石頭，居然在解微積分？</h2><p id="scene-note">先讓石頭鬆口，再把甜點拖給算式。</p></div>
+    <div id="first-tip" class="first-tip" role="note" hidden><img class="first-tip-hero" src="images/hero-banner.jpg" alt="黑貓趴在書堆上，Google 小姐托著下巴，兩個都一臉問號" width="1200" height="676" loading="lazy" decoding="async"><div class="first-tip-body"><p><b>一句話玩法：</b>先點／甩下面的機關找線索，再輸入你猜到的英文諧音或俚語。</p><button type="button" id="first-tip-close" aria-label="關閉玩法小卡">知道了 ✕</button></div></div>
     <div id="scene-board" class="scene-board"><div class="evidence"><span>EVIDENCE <b id="evidence-letter">A</b></span><span>↘ 點、搖、拖出線索</span></div><div id="scene-art">__INITIAL_SCENE__</div><div id="egg-message" class="egg-message" role="status" aria-live="polite"></div><span class="boss-badge" id="boss-badge" hidden></span><span class="board-sticker" id="scene-tag">THE EASY ONE</span></div>
-    <form id="answer-form" class="answer-form" novalidate>
-     <label for="answer">你的腦洞，英文怎麼說？ <span>YOUR GUESS</span></label>
-     <div class="input-line"><input id="answer" name="answer" type="text" placeholder="Type the idiom here…" inputmode="text" lang="en" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" maxlength="100" aria-describedby="answer-feedback prank-instructions"><button id="submit-answer" type="submit" aria-label="送出答案"><span>送出答案</span><b aria-hidden="true">↗</b></button></div>
-     <div id="answer-feedback" class="answer-feedback" role="status" aria-live="polite">大小寫、標點不計較。腦洞，才是重點。</div>
-     <div id="prank-instructions" class="prank-instructions" role="status" aria-live="polite"><p id="button-code" hidden></p><p id="love-code">字母提示待解鎖。（請輸入: love you 或 我愛你，按 Enter）</p></div>
-     <button id="letter-hint" type="button" class="letter-hint" aria-expanded="false" data-locked="true">🔤 字母提示 · 告白解鎖 <span aria-hidden="true">＋</span></button>
-     <div id="letters" class="letters" hidden></div>
-    </form>
     <div id="google-row" class="google-row" data-face="idle">
      <div id="miss-google" class="miss-google" data-face="idle" role="img" aria-label="Google 小姐：面無表情">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#252722" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-       <path d="M20 58q-6-36 30-42 36 6 30 42l-4 20H24Z" fill="#252722"/>
-       <path d="M30 92q20-16 40 0" fill="#fffcf2"/>
-       <g class="mg-bow"><path d="M38 86l12 5-12 5ZM62 86l-12 5 12 5Z" fill="#7fb3d5"/><circle cx="50" cy="91" r="3" fill="#fffcf2"/></g>
-       <ellipse cx="50" cy="56" rx="25" ry="27" fill="#f7dcc4"/>
-       <path d="M25 50q4-24 25-24 18 0 26 18-14-4-24-14-6 12-27 20Z" fill="#252722"/>
-       <g class="mg-face mg-face-idle">
-        <path d="M33 56q6-4 12 0-6 4-12 0ZM55 56q6-4 12 0-6 4-12 0Z" fill="#fffcf2" stroke-width="1.6"/>
-        <circle cx="38" cy="54" r="2.1" fill="#252722" stroke="none"/><circle cx="60" cy="54" r="2.1" fill="#252722" stroke="none"/>
-        <path d="M32 54.5h14M54 54.5h14" fill="none" stroke-width="3"/>
-        <path d="M44 72h12" fill="none"/>
-       </g>
-       <g class="mg-face mg-face-annoyed">
-        <path d="M32 49l12 4M68 49l-12 4" fill="none" stroke-width="3"/>
-        <path d="M34 58h10M56 58h10" fill="none" stroke-width="3"/>
-        <path d="M43 75q7-6 14 0" fill="none"/>
-        <g class="mg-vein" stroke="#c8202f" stroke-width="2.6"><path d="M70 30q3 4 0 8M76 30q-3 4 0 8M68 33q4 1 10 0M68 36q4-1 10 0" fill="none"/></g>
-        <path class="mg-gloom" d="M36 30v8M42 28v9M48 27v9" fill="none" stroke="#9fb2c8" stroke-width="2.2"/>
-       </g>
-       <g class="mg-face mg-face-shy">
-        <ellipse cx="34" cy="66" rx="6" ry="3.5" fill="#f08aa6" stroke="none"/><ellipse cx="66" cy="66" rx="6" ry="3.5" fill="#f08aa6" stroke="none"/>
-        <path d="M35 56q5-4 10 0M55 56q5-4 10 0" fill="none"/>
-        <circle cx="44" cy="57" r="1.8" fill="#252722" stroke="none"/><circle cx="64" cy="57" r="1.8" fill="#252722" stroke="none"/>
-        <path d="M42 73q3-3 5 0t5 0 5 0" fill="none"/>
-        <g class="mg-steam" fill="none" stroke="#b9b6a8" stroke-width="2.2"><path d="M34 22q-4-5 0-9t0-9"/><path d="M50 18q-4-5 0-9t0-9"/><path d="M66 22q-4-5 0-9t0-9"/></g>
-       </g>
-       <g class="mg-face mg-face-shocked">
-        <circle cx="39" cy="54" r="6" fill="#fffcf2"/><circle cx="61" cy="54" r="6" fill="#fffcf2"/>
-        <circle cx="39" cy="54" r="1.6" fill="#252722" stroke="none"/><circle cx="61" cy="54" r="1.6" fill="#252722" stroke="none"/>
-        <ellipse cx="50" cy="74" rx="4.5" ry="6" fill="#252722"/>
-        <path class="mg-sweat" d="M74 40q4 6 0 9-4-3 0-9Z" fill="#7fb3d5" stroke-width="1.6"/>
-       </g>
-       <g class="mg-glasses" fill="none" stroke-width="1.8"><rect x="31" y="48" width="16" height="12" rx="4"/><rect x="53" y="48" width="16" height="12" rx="4"/><path d="M47 53h6M31 53l-6-2M69 53l6-2"/></g>
-      </g></svg>
+      <span class="mg-frame" aria-hidden="true"><img class="mg-photo mg-face-idle" src="images/google-idle.jpg" alt="" width="320" height="320" decoding="async">
+      <img class="mg-photo mg-face-annoyed" src="images/google-annoyed.jpg" alt="" width="320" height="320" decoding="async">
+      <img class="mg-photo mg-face-shy" src="images/google-shy.jpg" alt="" width="320" height="320" decoding="async">
+      <img class="mg-photo mg-face-shocked" src="images/google-shocked.jpg" alt="" width="320" height="320" decoding="async"></span>
       <span class="mg-name">MISS GOOGLE</span>
      </div>
      <div id="sass-bubble" class="sass-bubble" role="status" aria-live="polite" hidden></div>
      <p class="google-status">待命中 · 隨時準備吐槽你的英文</p>
     </div>
     <button id="cat-surprise" type="button" class="cat-mobile-entry">黑貓睡著了 · 勿擾 ↗</button>
+    <form id="answer-form" class="answer-form" novalidate>
+     <label for="answer">你的腦洞，英文怎麼說？ <span>YOUR GUESS</span></label>
+     <div class="input-line"><input id="answer" name="answer" type="text" placeholder="輸入你猜到的英文諧音 / 俚語..." inputmode="text" lang="en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="100" aria-describedby="answer-feedback prank-instructions"><button id="submit-answer" type="submit" aria-label="送出答案"><span>送出答案</span><b aria-hidden="true">↗</b></button></div>
+     <div id="answer-feedback" class="answer-feedback" role="status" aria-live="polite">大小寫、標點不計較。腦洞，才是重點。</div>
+     <div id="prank-instructions" class="prank-instructions" role="status" aria-live="polite"><p id="button-code" hidden></p><p id="love-code">字母提示已上鎖 · 點擊下方按鈕查看解鎖條件</p></div>
+     <button id="letter-hint" type="button" class="letter-hint" aria-expanded="false" data-locked="true"><span class="lock-icon" aria-hidden="true">🔒</span> 🔤 字母提示 · 告白解鎖 <span aria-hidden="true">＋</span></button>
+     <div id="letters" class="letters" hidden></div>
+    </form>
     <div class="run-strip"><div><span class="timer-dot" aria-hidden="true"></span><span>本輪用時 <b id="run-time">00:00</b></span><small id="run-status">首次操作起算</small></div><button id="result-open" hidden>上次成績卡 ↗</button></div>
     <div class="game-bottom"><span id="solved-counter">COLLECTED 00 / 21</span><button id="mobile-how">怎麼玩？</button><span>NO ADS. JUST BAD IDEAS.</span></div>
    </section>
@@ -88,6 +68,7 @@
   <footer class="site-footer"><span>© ARE YOU KITTING ME?</span><span>MADE FOR GROWN-UPS WITH QUESTIONABLE HUMOR.</span><span>輕量原生版 · 免登入</span></footer>
  </div>
  <dialog id="modal" aria-labelledby="modal-title"><div class="modal-inner" id="modal-content"></div></dialog>
+ <button id="sound-unlock" type="button" class="sound-unlock" hidden>🔇 點一下開啟聲音</button>
  <div id="toast" class="toast" role="status" hidden></div>
  <script>__SCRIPT__</script>
 </body>

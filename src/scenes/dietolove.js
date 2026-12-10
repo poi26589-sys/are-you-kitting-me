@@ -17,20 +17,20 @@
   root.KittingSceneDefs[20]={
     id:'dietolove',
     title:'【FINAL BOSS】就算進度歸零、系統當機，就算「死了都要愛」！',
-    note:'把這句經典搖滾神曲直翻成最直白的中式英文（三個英文單字，字面就是「死、去、愛」），讓 Google 小姐飆高音唱出來吧！',
+    note:'華語 KTV 必點破音搖滾神曲！別想用高級文法，試著用老外聽了會以為你要跟誰同歸於盡的三字中式直譯，讓 Google 小姐飆高音唱出來吧！',
     stages:[
       {mode:'shake',target:'guitar',count:2,instruction:'抓住電吉他用力搖兩下，把搖滾魂搖醒。',cue:'clang',
-        svg:`<svg class="scene mech-dietolove" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="魔王關舞台上的電吉他">
+        svg:`<svg class="scene scene-dark mech-dietolove" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="魔王關舞台上的電吉他">
   <rect width="480" height="350" fill="#1d0b0e"/>
   <g stroke="#252722" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${stage}${google}${guitar(true)}${amp()}${text('最終舞台，吉他還沒插電。')}</g>
 </svg>`},
       {mode:'tap',target:'amp',count:3,instruction:'連點音箱三下，把音量轉到 11。',cue:'clang',
-        svg:`<svg class="scene mech-dietolove" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="把音箱音量轉大">
+        svg:`<svg class="scene scene-dark mech-dietolove" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="把音箱音量轉大">
   <rect width="480" height="350" fill="#1d0b0e"/>
   <g stroke="#252722" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${stage}${google}${guitar()}${amp(true)}${text('還不夠大聲！')}</g>
 </svg>`},
       {mode:'drag',target:'mic',drop:'singer',count:1,instruction:'把麥克風拖給 Google 小姐，讓她開唱。',cue:'pop',
-        svg:`<svg class="scene mech-dietolove" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="把麥克風遞給 Google 小姐">
+        svg:`<svg class="scene scene-dark mech-dietolove" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="把麥克風遞給 Google 小姐">
   <rect width="480" height="350" fill="#1d0b0e"/>
   <g stroke="#252722" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${stage}${google}
     <rect data-drop="singer" x="196" y="116" width="108" height="180" rx="12" fill="none" stroke="#f9c94e" stroke-dasharray="9 7"/>
@@ -40,7 +40,7 @@
     revealMessage:'聚光燈亮起，全場等她飆出那三個英文字。',
     revealCue:'victory',
     spillOnReveal:false,
-    winSvg:`<svg class="scene scene-win-dietolove" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="Google 小姐飆高音，舞台燈爆掉">
+    winSvg:`<svg class="scene scene-dark scene-win-dietolove" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="Google 小姐飆高音，舞台燈爆掉">
   <rect width="480" height="350" fill="#1d0b0e"/>
   <g stroke="#252722" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">${stage}
     <g class="win-belt">${google}<g transform="translate(232 196)"><path d="M10 0l-6 40" stroke-width="5"/><circle cx="12" cy="-6" r="10" fill="#9a9a9a"/></g></g>

@@ -1,10 +1,21 @@
-import {readFile,mkdir,writeFile,copyFile} from 'node:fs/promises';
+import {readFile,mkdir,writeFile,copyFile,readdir} from 'node:fs/promises';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 // Scene files load in this order; it must match the level order in src/levels.js.
 const sceneIds=['cake','leg','beans','bullet','turkey','cost','bush','corners','thunder','tree','cheetah','slippers','copycat','problems','cheese','transparent','sourpuss','tears','purrfect','seconds','dietolove'];
+function vercelUrl(env){
+ const host=env.VERCEL_ENV==='production'&&env.VERCEL_PROJECT_PRODUCTION_URL||env.VERCEL_URL;
+ return host?'https://'+String(host).replace(/^https?:\/\//,''):'';
+}
+function siteUrl(value){
+ if(!value)return '';
+ let url;try{url=new URL(value);}catch(_){throw new Error('SITE_URL must be an absolute http(s) URL, got '+value);}
+ if(!/^https?:$/.test(url.protocol))throw new Error('SITE_URL must use http or https');
+ url.search='';url.hash='';if(!url.pathname.endsWith('/'))url.pathname+='/';
+ return url.href.replace(/["<>]/g,'');
+}
 export async function build(){
  const read=name=>readFile(path.join(root,'src',name),'utf8');
  const [template,css,levels,core,art,run,audio,share,effects,effectsCss,mechanisms,app,mascot,mascotCss,dialogue]=await Promise.all(['index.html','style.css','levels.js','core.js','art.js','run.js','audio.js','share.js','effects.js','effects.css','mechanisms.js','app.js','mascot.js','mascot.css','dialogue.js'].map(read));
@@ -29,7 +40,13 @@ export async function build(){
  const styles=[css,effectsCss,mascotCss,...defs.map(def=>def.css||'')].join('\n');
  new vm.Script(script,{filename:'inline-game.js'});
  // Callback replacements preserve authored SVG dollar signs and JavaScript text.
- const html=template.replace('__STYLE__',()=>styles).replaceAll('__CAT__',()=>cat).replace('__MASCOT__',()=>sandbox.window.KittingMascot.svg()).replace('__INITIAL_SCENE__',()=>defs[0].stages[0].svg).replace('__FAVICON__',()=>favicon).replace('__SCRIPT__',()=>script);
+ // Social previews: crawlers (LINE, Facebook, X) need an absolute og:image URL and do not run
+ // JavaScript. Set SITE_URL at build time (e.g. SITE_URL=https://example.com/kitting/); without
+ // it the tags stay relative, which local play and most hosts still accept.
+ // On Vercel, fall back to its system variables (production domain, else this deployment).
+ const site=siteUrl(process.env.SITE_URL||vercelUrl(process.env));
+ const socialTags=(site?`<meta property="og:url" content="${site}">\n `:'')+`<meta property="og:image" content="${site}images/og-image.jpg">\n <meta property="og:image:width" content="1200">\n <meta property="og:image:height" content="630">\n <meta name="twitter:image" content="${site}images/og-image.jpg">`;
+ const html=template.replace('__SOCIAL__',()=>socialTags).replace('__STYLE__',()=>styles).replaceAll('__CAT__',()=>cat).replace('__MASCOT__',()=>sandbox.window.KittingMascot.svg()).replace('__INITIAL_SCENE__',()=>defs[0].stages[0].svg).replace('__FAVICON__',()=>favicon).replace('__SCRIPT__',()=>script);
  const embedded=html.match(/<script>([\s\S]*?)<\/script>/);
  if(!embedded)throw new Error('Missing embedded game script');
  new vm.Script(embedded[1],{filename:'built-game.js'});
@@ -39,6 +56,9 @@ export async function build(){
  await copyFile(path.join(root,'src/favicon.svg'),path.join(root,'public/favicon.svg'));
  await mkdir(path.join(root,'public/assets'),{recursive:true});
  await copyFile(path.join(root,'assets/logo.svg'),path.join(root,'public/assets/logo.svg'));
- return {html,bytes:Buffer.byteLength(html)};
+ // Web-sized illustrations (made by tools/optimize-images.ps1 from the source PNGs).
+ await mkdir(path.join(root,'public/images'),{recursive:true});
+ for(const name of await readdir(path.join(root,'assets/images')))if(/\.jpg$/.test(name))await copyFile(path.join(root,'assets/images',name),path.join(root,'public/images',name));
+ return {html,bytes:Buffer.byteLength(html),site};
 }
-if(process.argv[1]===fileURLToPath(import.meta.url)){const result=await build();console.log(`Built self-contained HTML: ${result.bytes} bytes (no runtime dependencies)`);}
+if(process.argv[1]===fileURLToPath(import.meta.url)){const result=await build();console.log(`Built self-contained HTML: ${result.bytes} bytes (no runtime dependencies)`+(result.site?` · social previews use ${result.site}`:' · social previews use relative URLs (set SITE_URL for LINE)'));}

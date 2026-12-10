@@ -109,3 +109,88 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 .dev-panel b{width:100%;letter-spacing:1px}
 .dev-panel select,.dev-panel button{font:10px monospace;padding:4px 6px;border:1px solid #252722;border-radius:4px;background:#fffcf2}
 @media (prefers-reduced-motion:reduce){.miss-google svg,.miss-google .mg-vein,.miss-google .mg-steam path,.mech-cue,.input-line.taunt-shake{animation:none}.miss-google .mg-glasses{transition:none}}
+
+/* Dark canvases: light text with a soft halo so labels never vanish on dark backgrounds. */
+.scene.scene-dark text:not([fill="#252722"]),
+.scene text[fill="#fffcf2"],.scene text[fill="#f6f3e9"],.scene text[fill="#FAF7F0"],.scene text[fill="#fff"],.scene text[fill="#ffffff"],.scene text[fill="#FFFFFF"]{
+ fill:#FAF7F0;stroke:rgba(18,6,8,.6);stroke-width:3px;stroke-linejoin:round;paint-order:stroke fill;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+
+/* Locked letter hint: the padlock shakes when the player pokes it. */
+.letter-hint .lock-icon{display:inline-block;transform-origin:50% 20%}
+.letter-hint .lock-icon.lock-shake{animation:lock-shake .55s ease-in-out}
+@keyframes lock-shake{0%,100%{transform:rotate(0)}15%{transform:rotate(-18deg)}35%{transform:rotate(15deg)}55%{transform:rotate(-10deg)}75%{transform:rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.letter-hint .lock-icon.lock-shake{animation:none}}
+
+/* Album reset: low-key trigger, explicit confirm panel. */
+.reset-confirm{margin:16px auto 0;max-width:360px;padding:12px 14px;border:1px dashed #c8202f;border-radius:10px;background:#fff6f2;text-align:center;font-size:12px;color:var(--ink)}
+.reset-confirm p{margin:0 0 10px;line-height:1.5}
+.reset-confirm button{margin:0 5px;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:700}
+.reset-confirm .reset-yes{background:#c8202f;color:#fff}
+.reset-confirm .reset-no{background:transparent;border:1px solid #9aa08f;color:var(--ink)}
+
+/* Desktop: the tagline shrinks to a single headline and the black cat gets the stage. */
+@media(min-width:1001px){
+ .editorial{padding:24px 30px 20px}
+ .editorial h2.editorial-tagline{font-size:clamp(22px,7cqw,31px);letter-spacing:-.8px;line-height:1.12;margin:12px 0 6px}
+ .editorial h2.editorial-tagline br{display:none}
+ .editorial>p{font-size:12px;line-height:1.7}
+ .editorial-art{flex:0 0 auto;height:clamp(420px,60%,600px);min-height:0;margin:auto -30px}
+ .editorial-art::before{display:none}
+ .speech-sticker{left:26px;top:10px;font-size:11px}
+ .doodle-star{top:6px;right:22px;font-size:58px}
+}
+
+/* Miss Google: four hand-drawn faces, multiplied onto a paper medallion so the PNG white disappears. */
+.miss-google{width:84px}
+.miss-google .mg-frame{display:block;position:relative;width:84px;height:84px;border-radius:50%;overflow:hidden;background:var(--paper);border:2px solid #252722;box-shadow:2px 2px 0 #e87447;transform-origin:50% 90%;isolation:isolate}
+.miss-google .mg-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;mix-blend-mode:multiply;filter:contrast(1.08) saturate(1.05);opacity:0;transition:opacity .16s ease}
+.miss-google[data-face="idle"] .mg-face-idle,.miss-google[data-face="annoyed"] .mg-face-annoyed,.miss-google[data-face="shy"] .mg-face-shy,.miss-google[data-face="shocked"] .mg-face-shocked{opacity:1}
+.miss-google[data-face="shocked"] .mg-frame{animation:mg-jolt .4s ease-out}
+.miss-google[data-face="annoyed"] .mg-frame{animation:mg-huff .5s ease-in-out}
+.miss-google[data-face="shy"] .mg-frame{animation:mg-fidget 1.2s ease-in-out infinite alternate;box-shadow:2px 2px 0 #c97f96}
+@media (prefers-reduced-motion:reduce){.miss-google .mg-frame{animation:none!important}.miss-google .mg-photo{transition:none}}
+.google-row{margin:14px 0 4px}
+
+/* Phones: Miss Google now sits above the input. While the on-screen keyboard is open
+   (body.keyboard-open, set from visualViewport) she shrinks so she and the input both fit. */
+@media(max-width:700px){
+ .miss-google,.miss-google .mg-frame{width:64px}
+ .miss-google .mg-frame{height:64px}
+ .cat-mobile-entry{margin:4px 0 8px}
+ body.keyboard-open .google-row{margin:6px 0 2px;gap:8px}
+ body.keyboard-open .miss-google,body.keyboard-open .miss-google .mg-frame{width:46px}
+ body.keyboard-open .miss-google .mg-frame{height:46px}
+ body.keyboard-open .miss-google .mg-name,body.keyboard-open .google-status,body.keyboard-open .cat-mobile-entry{display:none}
+ body.keyboard-open .google-row .sass-bubble{max-height:30vh;overflow:auto;padding:8px 11px}
+}
+
+/* Level clue illustrations (shown after the mechanisms): multiply the PNG white into the paper. */
+.scene-illustration .illustration-art{mix-blend-mode:multiply;filter:contrast(1.08) saturate(1.04)}
+.scene-illustration .illustration-prop{cursor:pointer;transform-box:view-box;transform-origin:50% 55%;outline:none}
+.scene-illustration .illustration-prop:focus-visible .illustration-art{filter:contrast(1.08) drop-shadow(0 0 4px #e87447)}
+.scene-illustration .illustration-prop.poked{animation:illustration-poke .55s cubic-bezier(.3,1.5,.5,1)}
+@keyframes illustration-poke{0%{transform:scale(1)}30%{transform:scale(1.045) rotate(-1.2deg)}60%{transform:scale(.985) rotate(.8deg)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.scene-illustration .illustration-prop.poked{animation:none}}
+
+/* First visit: hero illustration + one-line "how to play", dismissed for good. Kept short so
+   the level-1 puzzle is still on the first screen (desktop: side by side; phone: a thin strip). */
+.first-tip{display:flex;align-items:stretch;gap:0;margin:0 0 12px;border:2px solid #252722;border-radius:12px;background:#fff6d8;box-shadow:3px 3px 0 #e87447;overflow:hidden;color:#252722}
+.first-tip[hidden]{display:none}
+.first-tip-hero{flex:0 0 42%;width:42%;height:auto;max-height:150px;object-fit:cover;object-position:50% 45%;mix-blend-mode:multiply;border-right:2px solid #252722;display:block}
+.first-tip-body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:10px 14px;font-size:12px;line-height:1.6}
+.first-tip p{margin:0}
+.first-tip b{color:#c8202f}
+.first-tip button{align-self:flex-start;flex:none;padding:6px 11px;border-radius:999px;background:#252722;color:#fff9de;font-size:11px;font-weight:700}
+@media(max-width:700px){
+ .first-tip{flex-direction:column}
+ .first-tip-hero{flex:none;width:100%;height:96px;max-height:none;border-right:0;border-bottom:2px solid #252722;object-position:50% 38%}
+ .first-tip-body{flex-direction:row;align-items:center;padding:8px 10px}
+ .first-tip button{align-self:center}
+}
+
+/* Sound blocked by autoplay rules or the iPhone silent switch: say so in a corner chip. */
+.sound-unlock{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:60;max-width:calc(100vw - 28px);padding:9px 14px;border-radius:999px;background:#252722;color:#fff9de;border:2px solid #f9c94e;box-shadow:3px 3px 0 #e87447;font-size:12px;font-weight:700;animation:sound-chip-in .3s ease}
+.sound-unlock[hidden]{display:none}
+@keyframes sound-chip-in{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.sound-unlock{animation:none}}
+.result-badge{display:inline-block;margin:8px 0 0;padding:5px 12px;border-radius:999px;background:#252722;color:#f9c94e;font-weight:900;font-size:13px}

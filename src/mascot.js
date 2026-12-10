@@ -17,12 +17,23 @@
     think: function () {},
     activity: function () {}
   };
-  var STATIC_SVG = '<svg class="blackcat-svg blackcat-lazy" viewBox="0 0 320 220" preserveAspectRatio="xMidYMax meet" focusable="false" role="button" tabindex="0" aria-label="一隻正在睡覺的黑貓" data-pose="lying">' +
-    '<title>懶洋洋的黑貓</title>' +
+  /* Hand-drawn illustrations (assets/images, served as images/*.jpg). They sit first in each
+     pose group, so pose animations move them and the boss crown (inserted after .blackcat-head)
+     still draws on top. CSS hides the vector cat parts once .blackcat-illustrated is set. */
+  var ART = {
+    paper: { class: 'blackcat-paper', x: '4', y: '4', width: '312', height: '212', rx: '16' },
+    idle: { class: 'blackcat-art blackcat-art-idle', href: 'images/cat-idle.jpg', x: '21', y: '12', width: '278', height: '200', preserveAspectRatio: 'xMidYMid meet' },
+    celebrate: { class: 'blackcat-art blackcat-art-celebrate', href: 'images/cat-celebrate.jpg', x: '48', y: '8', width: '225', height: '206', preserveAspectRatio: 'xMidYMid meet' }
+  };
+  function artTag(tag, attrs) {
+    return '<' + tag + Object.keys(attrs).map(function (key) { return ' ' + key + '="' + attrs[key] + '"'; }).join('') + '/>';
+  }
+  var STATIC_SVG = '<svg class="blackcat-svg blackcat-lazy blackcat-illustrated" viewBox="0 0 320 220" preserveAspectRatio="xMidYMax meet" focusable="false" role="button" tabindex="0" aria-label="一隻正在睡覺的黑貓" data-pose="lying">' +
+    '<title>懶洋洋的黑貓</title>' + artTag('rect', ART.paper) +
     '<ellipse class="blackcat-backdrop" cx="160" cy="190" rx="145" ry="23" fill="#dfe8d5" stroke="#f6f3e9" stroke-width="2"/>' +
     '<ellipse class="blackcat-ground" cx="160" cy="194" rx="128" ry="12" fill="#f6f3e9" stroke="#252722" stroke-width="2"/>' +
     '<path class="blackcat-star" d="M274 42l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#f9c94e" stroke="#252722" stroke-width="2"/>' +
-    '<g class="blackcat-lazy-pose" data-pose="lying">' +
+    '<g class="blackcat-lazy-pose" data-pose="lying">' + artTag('image', ART.idle) +
       '<path class="blackcat-tail" d="M238 157c35 3 48 18 37 31-8 9-27 5-26-5 1-8 12-11 21-6" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<ellipse class="blackcat-body" cx="165" cy="153" rx="91" ry="35" fill="#070807"/>' +
       '<ellipse class="blackcat-hind-paw" cx="229" cy="174" rx="25" ry="11" fill="#070807"/>' +
@@ -39,7 +50,7 @@
       '<path class="blackcat-happy-eyes" d="M65 145q9-8 18 0M92 145q9-8 18 0" fill="none" stroke="#f6f3e9" stroke-width="3" stroke-linecap="round"/>' +
       '<path class="blackcat-smile" d="M80 153q4 5 7 0q4 5 7 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round"/>' +
     '</g>' +
-    '<g class="blackcat-upright-pose" data-pose="standing">' +
+    '<g class="blackcat-upright-pose" data-pose="standing">' + artTag('image', ART.celebrate) +
       '<path class="blackcat-tail blackcat-tail-upright" d="M209 146c34 11 47 34 32 45-10 7-23 0-19-10 3-6 11-8 17-3" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<ellipse class="blackcat-body blackcat-upright-body" cx="161" cy="139" rx="48" ry="49" fill="#070807"/>' +
       '<path class="blackcat-leg" d="M133 157v32q0 7 9 7t9-7v-31zm38 0v31q0 8 9 8t9-8v-33z" fill="#070807"/>' +
@@ -99,7 +110,7 @@
     if (!originalSvg || !originalSvg.parentNode) return EMPTY_API;
 
     var svg = svgNode('svg', {
-      class: 'blackcat-svg blackcat-lazy',
+      class: 'blackcat-svg blackcat-lazy blackcat-illustrated',
       viewBox: '0 0 320 220',
       preserveAspectRatio: 'xMidYMax meet',
       focusable: 'false',
@@ -110,6 +121,7 @@
     });
     var title = add(svg, 'title', {});
     title.textContent = '懶洋洋的黑貓';
+    add(svg, 'rect', ART.paper);
 
     /* The pale shapes remain inside the replacement SVG so the black body
        stays readable even when the sidebar background is nearly black. */
@@ -126,6 +138,7 @@
     });
 
     var lazy = add(svg, 'g', { class: 'blackcat-lazy-pose', 'data-pose': 'lying' });
+    add(lazy, 'image', ART.idle);
     add(lazy, 'path', {
       class: 'blackcat-tail',
       d: 'M238 157c35 3 48 18 37 31-8 9-27 5-26-5 1-8 12-11 21-6',
@@ -195,6 +208,7 @@
     });
 
     var upright = add(svg, 'g', { class: 'blackcat-upright-pose', 'data-pose': 'standing' });
+    add(upright, 'image', ART.celebrate);
     add(upright, 'path', {
       class: 'blackcat-tail blackcat-tail-upright',
       d: 'M209 146c34 11 47 34 32 45-10 7-23 0-19-10 3-6 11-8 17-3',

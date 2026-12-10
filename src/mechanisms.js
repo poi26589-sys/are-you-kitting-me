@@ -19,7 +19,7 @@
    const def=definition();ensureChrome();
    board.dataset.mechanism=def?.id||'';board.classList.toggle('mechanism-ready',ready);
    if(ready){
-    host.innerHTML=root.KittingArt.scene(index);
+    host.innerHTML=typeof root.KittingArt.illustration==='function'?root.KittingArt.illustration(index):root.KittingArt.scene(index);
     status.textContent='機關拆開了。現在，把荒謬翻成英文。';helper.hidden=true;return;
    }
    const step=stage();
@@ -37,11 +37,11 @@
    addCue(svg,step);
    status.textContent='機關 '+(stageIndex+1)+' / '+def.stages.length+' · '+step.instruction+(step.count>1?' ['+hits+'/'+step.count+']':'');
    helper.hidden=false;
-   helper.textContent=step.mode==='tap'?'敲一下／Enter 也可以':step.mode==='shake'?'不方便搖？點這裡連敲':'不方便拖？點這裡完成組合';
+   helper.textContent=step.mode==='tap'?'不方便點？點這裡也可以敲':step.mode==='shake'?'不方便甩或搖？點這裡連敲':'不方便拖？點這裡完成組合';
   }
   // A breathing "touch me" tag above the active target, so players notice the
   // picture is interactive before guessing blind. It fades once they interact.
-  const CUE_LABELS={tap:'👆 點我',drag:'👆 拖曳我',shake:'👆 搖一搖'};
+  const CUE_LABELS={tap:'👆 點我',drag:'👆 拖曳我',shake:'👆 左右甩一甩（或搖晃手機）'};
   function addCue(svg,step){
    const target=svg&&svg.querySelector('[data-mech="'+step.target+'"]');
    if(!target||typeof target.getBBox!=='function')return;
@@ -57,6 +57,23 @@
    for(const [key,value] of Object.entries({x,y:y-9,'text-anchor':'middle','font-size':14,'font-weight':900,fill:'#fff9de',stroke:'none','font-family':'sans-serif'}))text.setAttribute(key,String(value));
    text.textContent=label;cue.append(rect,text);svg.append(cue);
   }
+  let motionAsked=false,lastShake=0,lastAccel=null;
+  function askMotion(){
+   if(motionAsked)return;motionAsked=true;
+   const Motion=root.DeviceMotionEvent;
+   try{if(Motion&&typeof Motion.requestPermission==='function')Motion.requestPermission().catch(()=>{});}catch(_){}
+  }
+  function motion(event){
+   if(ready||winning||stage()?.mode!=='shake')return;
+   const a=event.accelerationIncludingGravity||event.acceleration;if(!a||a.x==null)return;
+   const now=Date.now();
+   if(lastAccel){
+    const jolt=Math.abs(a.x-lastAccel.x)+Math.abs((a.y||0)-lastAccel.y)+Math.abs((a.z||0)-lastAccel.z);
+    if(jolt>24&&now-lastShake>380){lastShake=now;call(onInteract);advance();}
+   }
+   lastAccel={x:a.x,y:a.y||0,z:a.z||0};
+  }
+  if(typeof root.addEventListener==='function')root.addEventListener('devicemotion',motion);
   function releaseGesture(){
    if(gesture){try{gesture.target.releasePointerCapture(gesture.id);}catch(_){}gesture.target.style.transform='';gesture=null;}
    board.classList.remove('mechanism-dragging');
@@ -114,6 +131,7 @@
    if(ready||winning||event.button>0||gesture||event.isPrimary===false)return;
    const step=stage(),target=event.target.closest('[data-mech]');
    if(!target||target.dataset.mech!==step?.target||step.mode==='tap')return;
+   if(step.mode==='shake')askMotion();
    call(onInteract);
    gesture={target,id:event.pointerId,x:event.clientX,y:event.clientY,lastX:event.clientX,direction:0,reversals:0,travel:0,moved:false};
    try{target.setPointerCapture(event.pointerId);}catch(_){}
@@ -153,7 +171,7 @@
   }
   const listeners=[['click',click],['keydown',key],['pointerdown',down],['pointermove',move],['pointerup',end],['pointercancel',cancelled]];
   for(const [name,fn] of listeners)host.addEventListener(name,fn);
-  function destroy(){reset();destroyed=true;for(const [name,fn] of listeners)host.removeEventListener(name,fn);helper?.remove();status?.remove();}
+  function destroy(){reset();destroyed=true;if(typeof root.removeEventListener==='function')root.removeEventListener('devicemotion',motion);for(const [name,fn] of listeners)host.removeEventListener(name,fn);helper?.remove();status?.remove();}
   return {mount,reveal,win,reset,destroy,get ready(){return ready;},get stage(){return stageIndex;},get hits(){return hits;},get definition(){return definition();}};
  }
  root.KittingMechanisms={create};

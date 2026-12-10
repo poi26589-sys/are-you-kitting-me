@@ -254,3 +254,22 @@
  .blackcat-svg.blackcat-eyeroll .blackcat-pupil{animation:none}
  .blackcat-svg.blackcat-eyeroll .blackcat-pupil{transform:translate(1px,-3px) scale(1.4)}
 }
+
+/* Desktop stage: a much bigger cat, with poses that read from across the room. */
+@media(min-width:1001px){
+ .editorial-art>svg.blackcat-svg{width:88%;left:6%;max-height:none;bottom:12%;filter:drop-shadow(0 8px 0 rgba(0,0,0,.22))}
+ .editorial-art .blackcat-thought{bottom:auto;top:20%;left:9%;font-size:13px;max-width:min(300px,70%)}
+ .blackcat-svg.blackcat-eyeroll .blackcat-lazy-pose{animation:blackcat-eyeroll-tilt 1.5s ease-in-out both}
+ .blackcat-svg.blackcat-celebrating .blackcat-upright-pose{scale:1.1}
+}
+@keyframes blackcat-eyeroll-tilt{0%,100%{transform:rotate(0)}35%{transform:rotate(-3deg) translateY(-4px)}70%{transform:rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.blackcat-svg.blackcat-eyeroll .blackcat-lazy-pose{animation:none}}
+
+/* Hand-drawn PNG cat: a cream print card inside the dark panel. multiply removes the PNG's
+   white so only the ink and colour sit on the card; the vector cat parts are hidden. */
+.blackcat-svg .blackcat-paper{fill:#f6f3e9;stroke:#f9c94e;stroke-width:3}
+.blackcat-svg .blackcat-art{mix-blend-mode:multiply;filter:contrast(1.12) saturate(1.05)}
+.blackcat-svg.blackcat-illustrated .blackcat-backdrop,.blackcat-svg.blackcat-illustrated .blackcat-ground,.blackcat-svg.blackcat-illustrated .blackcat-star{display:none}
+.blackcat-illustrated .blackcat-lazy-pose>:not(.blackcat-art):not(.boss-head-crown),
+.blackcat-illustrated .blackcat-upright-pose>:not(.blackcat-art):not(.boss-head-crown){display:none}
+.blackcat-svg.blackcat-illustrated .blackcat-heart{stroke:#252722;stroke-width:1.2}

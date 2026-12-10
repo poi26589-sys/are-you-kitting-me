@@ -22,22 +22,22 @@
   root.KittingSceneDefs[14]={
     id:'cheese',
     title:'貓咪改行當攝影師，按快門前最愛喊哪個字？',
-    note:'先把起司塞給老鼠模特兒，再按下快門。',
+    note:'先把點心塞給老鼠模特兒，再按下快門。',
     stages:[
       {
         mode:'drag',
         target:'cheese',
         drop:'model',
         count:1,
-        instruction:'把起司拖給一臉嚴肅的老鼠模特兒。',
+        instruction:'把點心拖給一臉嚴肅的老鼠模特兒。',
         cue:'pop',
-        svg:`<svg class="scene mech-cheese" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="把起司拖給老鼠模特兒">
+        svg:`<svg class="scene mech-cheese" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="把點心拖給老鼠模特兒">
   <g stroke="#252722" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
     ${camera()}
     ${mouse(false)}
     <rect data-drop="model" x="290" y="150" width="120" height="150" rx="10" fill="none" stroke="#ed764a" stroke-dasharray="9 7"/>
-    <g data-mech="cheese" tabindex="0" role="button" aria-label="拖曳起司">
-      <title>拖曳起司給老鼠</title>
+    <g data-mech="cheese" tabindex="0" role="button" aria-label="拖曳點心">
+      <title>拖曳點心給老鼠</title>
       <g transform="translate(206 70)">
         <path d="M0 50 90 10v60L0 90Z" fill="#f9c94e"/>
         <path d="M0 50 90 10l20 10-90 40Z" fill="#f9c94e"/>

@@ -36,4 +36,10 @@ check(longest<=2,'never more than two consecutive armed levels');const rate=arme
 check(core.retirementPlan(()=>0).join()===[true,true,false,true,true,false,true,true,false,true].join(),'always-hit roll still breaks every third level');
 check(core.retirementPlan(()=>.4).every(x=>!x)&&core.retirementPlan(()=>.39).filter(Boolean).length===7,'threshold is strictly below .4');
 check(core.retirementPlan(()=>{throw Error('x')}).every(x=>!x)&&core.retirementPlan(()=>NaN).every(x=>!x),'broken random arms nothing');
+// judge(): articles optional, near misses, one-letter typos on longer answers, never on the boss.
+{const by=id=>levels.find(level=>level.id===id),J=(id,v)=>core.judge(by(id),v);
+ for(const [id,v] of [['cake','the piece of cake'],['leg','broke a leg'],['beans','spill beans'],['cost','cost an arm and leg'],['corners','cutting the corners'],['thunder','steal the thunder'],['tree','barking up wrong tree'],['slippers','slipers'],['transparent','see-through'],['dietolove','dead also love'],['dietolove','DIE TO LOVE!']])check(J(id,v)==='correct',id+' accepts '+v);
+ for(const [id,v] of [['cheetah','cheater'],['purrfect','perfect'],['dietolove','love to death'],['dietolove','dying to love'],['cake','easy as pie']])check(J(id,v)==='near'&&!core.accepts(by(id),v),id+' near miss '+v);
+ for(const [id,v] of [['dietolove','die to live'],['tears','bears'],['cake','cake'],['leg','']])check(J(id,v)==='wrong',id+' rejects '+JSON.stringify(v));
+ for(const level of levels)for(const word of level.near?.words||[])check(!core.accepts(level,word),level.id+' near word is never accepted: '+word);}
 console.log(`PASS ${checks} core/content/SVG checks across all ${levels.length} levels`);

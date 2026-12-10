@@ -31,5 +31,7 @@ global.File=class extends Blob{constructor(parts,name,options){super(parts,optio
  check(await share.copy(result)&&copied.includes('02:03'),'clipboard success');
  navigator.clipboard.writeText=()=>Promise.reject(Error('denied'));check(!await share.copy(result),'clipboard denied');
  share.release(card);share.release(null);check(!share.download(null),'no false download success');
+ check(share.title({...result,complete:true,mistakes:0})==='零失誤・諧音梗之神'&&share.title({...result,complete:true,mistakes:3})==='諧音梗之王'&&share.title({...result,complete:true,mistakes:12}).includes('罵哭 12 次')&&share.title({...result,complete:false,solved:2,total:21,mistakes:1})==='剛被黑貓絆倒的新手','titles follow the run');
+ check(share.text({...result,complete:true,mistakes:0}).includes('【零失誤・諧音梗之神】')&&share.text(result)===share.text(result),'share text carries the title and a stable taunt');
  console.log(`PASS ${checks} PNG/share/copy/download branch checks (DOM and share APIs mocked)`);
 })().catch(error=>{console.error(error);process.exitCode=1});

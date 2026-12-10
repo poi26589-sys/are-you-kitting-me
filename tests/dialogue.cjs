@@ -43,9 +43,10 @@ for(const love of ['love u google','i love google','love you','LOVE U!!','i like
 check(!dialogue.isLove('你很可愛')&&dialogue.isPraise('你很可愛')&&dialogue.isLove('你很可愛，我愛你'),'可愛 is praise, not a confession');
 for(const plain of ['love','i love it','google','you','die to love','your love','buy it','like this'])check(!dialogue.isLove(plain),'not love: '+plain);
 
-// Existing generic roast strings remain available verbatim and are selected by random().
+// Existing generic roast strings remain available verbatim (first 5 of a 15-line pool).
+const ROAST_POOL=15;
 for(let n=0;n<ROASTS.length;n++){
- const instance=dialogue.create({random:()=>n/ROASTS.length});
+ const instance=dialogue.create({random:()=>n/ROAST_POOL});
  const result=instance.respond('ordinary wrong answer','Piece of cake');
  exact(result.kind,'wrong','generic wrong kind '+n);
  check(!result.leaked,'generic wrong is not a leak '+n);
@@ -74,6 +75,19 @@ for(const [guess,kind] of categories){
  check(result.lines.length>=2,guess+' has differentiated follow-up');
  result.lines.forEach((item,n)=>normalLine(item,guess+' line '+n));
 }
+// Pools never repeat the same line twice in a row, even when random() keeps returning 0.
+{const same=dialogue.create({random:()=>0,leakThreshold:99});const seen=[];for(let n=0;n<6;n++)seen.push(same.respond('nope'+n,'Piece of cake').lines[0].text);
+ check(seen.every((t,n)=>n===0||t!==seen[n-1]),'wrong roasts never repeat back to back');
+ const chat=dialogue.create({random:()=>0,leakThreshold:99});const g1=chat.respond('hello','x'),g2=chat.respond('hi','x'),g3=chat.respond('hello again','x');
+ check(g1.lines[0].text===FIRST&&g2.lines[0].text!==FIRST&&g2.lines[0].text!==g1.lines[1].text&&g3.lines[0].text!==g2.lines[0].text,'guard line only opens the first chat; greetings rotate');
+ chat.resetLevel();check(chat.respond('hello','x').lines[0].text===FIRST,'guard line returns on a new level');
+ const pools={greeting:'hello ',random:'asdf'};for(const [kind,prefix] of Object.entries(pools)){const d=dialogue.create({random:Math.random,leakThreshold:999});const texts=new Set();for(let n=0;n<400;n++){const r=d.respond(prefix+(kind==='random'?'':n),'x');texts.add(r.lines.at(-1).text);}check(texts.size>=10,kind+' pool has at least 10 lines (got '+texts.size+')');}
+ const wrongTexts=new Set();const w=dialogue.create({random:Math.random,leakThreshold:999});for(let n=0;n<400;n++)wrongTexts.add(w.respond('nope','x').lines[0].text);check(wrongTexts.size>=10,'wrong-answer pool has at least 10 lines');
+ const boss={id:'dietolove',boss:{pitch:1.45},leak:'x'};const b=dialogue.create({random:Math.random,leakThreshold:999});const bossTexts=new Set();for(let n=0;n<400;n++)bossTexts.add(b.respond('nope','Die to love',boss).lines[0].text);
+ check(bossTexts.size>=10&&[...bossTexts].every(t=>!ROASTS.includes(t)),'boss stage has its own 10+ roasts');
+ const near=dialogue.create().nearMiss({near:{line:'差一點'}});check(near.kind==='near'&&!near.leaked&&near.lines[0].text==='差一點'&&near.lines[0].mood==='blush','near miss uses the level line, shy');
+ const bossNear=dialogue.create().nearMiss({boss:{pitch:1.45},near:{line:'吼'}});check(bossNear.lines[0].mood==='belt'&&bossNear.lines[0].pitch===1.45,'boss near miss is belted');
+ check(dialogue.create().nearMiss({}).lines[0].text.includes('差一點點'),'near miss has a default line');}
 const thisResult=dialogue.create().respond('this','Piece of cake');
 check(thisResult.kind!=='greeting','this is not hi');
 const loveYouResult=dialogue.create().respond('loveyou google','Piece of cake');

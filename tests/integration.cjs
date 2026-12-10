@@ -28,7 +28,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
   addEventListener(type,fn){if(!events.has(type))events.set(type,[]);events.get(type).push(fn)},
   KittingAudio:{create(){audioCreated++;return audio;}},
   KittingMascot:{create(options){mascotRef.options=options;const poke=()=>{effectCalls.cat++;options.onCue('meow');options.onMeow?.();};return {win(){effectCalls.mascotWin++;},reset(){},poke,tap:poke,think(text){thoughts.push(text);},eyeRoll(text){effectCalls.eyeRoll=(effectCalls.eyeRoll||0)+1;thoughts.push(text);},activity(){effectCalls.activity++;}};}},
-  KittingEffects:{create(){return effects;}},KittingSceneDefs:Array.from({length:N},()=>({})),location:{search},URLSearchParams,
+  KittingEffects:{create(){return effects;}},KittingSceneDefs:Array.from({length:N},()=>({})),location:{search,href:'http://localhost:3000/'+search},URLSearchParams,URL,history:{replaced:null,replaceState(_s,_t,url){this.replaced=url;}},
   KittingMechanisms:{create(){return {mount(){},reset(){},win(){},ready:false,stage:0,hits:0};}},
   KittingShare:{release(){},prepare:()=>Promise.resolve({url:'blob:test',blob:{},filename:'score.png'}),nativeShare:()=>Promise.resolve('cancelled'),copy:()=>Promise.resolve(false),download:()=>true,text:()=> 'test-score'},
   SpeechSynthesisUtterance:class{constructor(text){this.text=text}},speechSynthesis:{cancel(){},getVoices:()=>[],speak(line){spoken++;speechLines.push({text:line.text,lang:line.lang,rate:line.rate,pitch:line.pitch});if(line.onstart)line.onstart();if(line.onend)line.onend();}},
@@ -150,8 +150,10 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  check(!pausedWin.$('modal').open,'background never skips gag into hidden card');pausedWin.lifecycle('focus');
  check(pausedWin.effectCalls.confetti===2&&!pausedWin.$('modal').open,'return replays visible victory before card');pausedWin.flush(2000);check(pausedWin.$('modal').open,'card follows complete replayed two-second gag');
  const pranks=setup();check(!pranks.ctx.Kitting.pranks.lettersUnlocked&&pranks.$('letters').hidden,'letters start locked per level');
- check(pranks.$('love-code').textContent.includes('love you 或 我愛你')&&!pranks.$('love-code').hidden,'love safety code is always readable while locked');
- pranks.click('#letter-hint');check(pranks.$('sass-bubble').textContent.includes('love you 或 我愛你')&&pranks.speechLines.at(-1).text.includes('想要提示'),'locked hint responds with spoken condition and explicit code');
+ check(pranks.$('love-code').textContent==='字母提示已上鎖 · 點擊下方按鈕查看解鎖條件'&&!/love|我愛你/i.test(pranks.$('love-code').textContent)&&!pranks.$('love-code').hidden,'locked hint text no longer spells out the code word');
+ check(pranks.$('letter-hint').querySelector('.lock-icon'),'locked hint button shows a padlock');
+ pranks.click('#letter-hint');check(pranks.$('sass-bubble').textContent.includes('想看提示？除非你在輸入框用英文對我說『我愛你』，不然免談！')&&pranks.speechLines.at(-1).text==='想看提示？除非你在輸入框用英文對我說『我愛你』，不然免談！','locked hint: tsundere line in bubble and voice');
+ check(pranks.$('letter-hint').querySelector('.lock-icon').classList.contains('lock-shake')&&pranks.$('miss-google').dataset.face==='shy','locked hint shakes the padlock and Miss Google turns shy');
  pranks.submit('I LOVE YOU MISS GOOGLE!');check(pranks.ctx.Kitting.pranks.lettersUnlocked&&!pranks.$('letters').hidden&&pranks.document.querySelectorAll('.letter-word').length===3,'case-insensitive love unlocks and expands current answer initials');
  check(pranks.ctx.Kitting.run.attempts===0&&pranks.$('answer').value===''&&pranks.$('sass-bubble').dataset.mood==='blush','love is a shy command, not a wrong answer');
  pranks.click('#letter-hint');check(pranks.$('letters').hidden,'unlocked letters collapse');pranks.click('#letter-hint');check(!pranks.$('letters').hidden,'unlocked letters reopen');
@@ -225,7 +227,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  const hidePrank=setup();hidePrank.fire(hidePrank.$('answer'),'focus');hidePrank.addTime(10000);hidePrank.lifecycle('pagehide');hidePrank.addTime(60000);hidePrank.flush(25000);check(!hidePrank.ctx.Kitting.pranks.buttonAway&&hidePrank.ctx.Kitting.run.elapsedMs===10000,'pagehide cancels prank timer and pauses without relying on blur');hidePrank.lifecycle('pageshow');hidePrank.addTime(15000);hidePrank.flush(15000);check(hidePrank.ctx.Kitting.pranks.buttonAway,'pageshow safely resumes active remaining duration');
  chat.submit(chat.ctx.KittingLevels[0].answer);chat.flush(2000);chat.click('[data-action="next"]');chat.flush(0);chat.submit('hello');chat.submit('中文');chat.submit('!!!');check(chat.ctx.Kitting.pranks.guard===2&&chat.speechLines.some(line=>line.text.includes('這次我絕對不會')&&line.text.includes(chat.ctx.KittingLevels[1].answer)),'guard persists across levels while Chinese and symbols count toward second leak');
  const partialSpeech=setup();partialSpeech.submit('hello');partialSpeech.submit('中文');let failedOnce=false;partialSpeech.ctx.speechSynthesis.speak=line=>{if(!failedOnce){failedOnce=true;line.onstart();line.onerror({error:'synthesis-failed'});}};partialSpeech.submit('wtf');partialSpeech.flush(1800);check(partialSpeech.$('sass-bubble').dataset.mood==='blush'&&partialSpeech.$('sass-bubble').textContent.includes('我、我才沒有幫你'),'voice failure after onstart still shows pending shy denial subtitle');
- const syncReject=setup();let queued=0;syncReject.ctx.speechSynthesis.speak=line=>{if(++queued===1){line.onstart();line.onend();}else throw Error('sync reject');};syncReject.submit('hello');syncReject.flush(1800);check(syncReject.$('sass-bubble').textContent.includes('招呼我收到了'),'second utterance synchronous rejection still shows chat follow-up');
+ const syncReject=setup();let queued=0;syncReject.ctx.speechSynthesis.speak=line=>{if(++queued===1){line.onstart();line.onend();}else throw Error('sync reject');};syncReject.submit('hello');syncReject.flush(1800);check(!syncReject.$('sass-bubble').hidden&&!syncReject.$('sass-bubble').textContent.includes('套、近、乎')&&syncReject.$('sass-bubble').textContent.length>12,'second utterance synchronous rejection still shows chat follow-up');
  const syncLeak=setup();syncLeak.submit('hello');syncLeak.submit('中文');let leakQueued=0;syncLeak.ctx.speechSynthesis.speak=line=>{if(++leakQueued===1){line.onstart();line.onend();}else throw Error('sync reject');};syncLeak.submit('wtf');syncLeak.flush(1800);check(syncLeak.$('sass-bubble').dataset.mood==='blush'&&syncLeak.$('sass-bubble').textContent.includes('我、我才沒有幫你'),'synchronous failure of shy line cannot suppress pink denial');
  pranks.click('[data-level="0"]');pranks.addTime(25000);pranks.flush(25000);check(pranks.ctx.Kitting.current===0&&pranks.ctx.Kitting.pranks.retiredOnce&&!pranks.ctx.Kitting.pranks.buttonAway,'returning to a previously retired level cannot retire the button again');
  pranks.click('[data-level="1"]');for(let n=1;n<N;n++){pranks.submit(pranks.ctx.KittingLevels[n].answer);pranks.flush(2000);pranks.click('[data-action="next"]');pranks.flush(0);}pranks.click('[data-action="replay"]');pranks.flush(0);check(!pranks.ctx.Kitting.pranks.retiredOnce&&!pranks.ctx.Kitting.run.started,'replay clears prior-level retirement history');pranks.fire(pranks.$('answer'),'focus');pranks.addTime(25000);pranks.flush(25000);check(pranks.ctx.Kitting.pranks.buttonAway,'new round permits its own first retirement');
@@ -276,14 +278,25 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  // 1. Fresh players start at 0 / N on level 1; no dev panel without ?dev=1.
  const fresh=setup();check(fresh.ctx.Kitting.current===0&&fresh.$('solved-counter').textContent==='COLLECTED 00 / '+N&&fresh.$('collection-count').textContent==='0/'+N,'new player starts at 0 / '+N+' on level 1');
  check(!fresh.document.getElementById('dev-panel'),'no developer panel on a normal URL');
- // Reset progress: two-step confirm in the album.
+ // Reset progress: low-key album button, then an explicit confirm panel.
  const progressed=setup({...oldBest,bestMs:null,bestResult:null,lastResult:null,sound:false});progressed.click('#collection-open');
- const resetBtn=progressed.document.querySelector('[data-action="reset-progress"]');check(resetBtn&&resetBtn.textContent.includes('0 / '+N),'album has a low-key reset button');
- progressed.fire(resetBtn,'click');check(progressed.ctx.Kitting.solved.length===10&&resetBtn.dataset.armed==='true'&&resetBtn.textContent.includes('再按一次'),'first click only arms the reset');
- progressed.fire(resetBtn,'click');progressed.flush(0);
+ const resetBtn=progressed.document.querySelector('[data-action="reset-progress"]');const confirmBox=progressed.$('reset-confirm');check(resetBtn&&resetBtn.textContent==='🗑️ 重置所有進度'&&confirmBox&&confirmBox.hidden,'album has a low-key reset button with a hidden confirm panel');
+ progressed.fire(resetBtn,'click');check(progressed.ctx.Kitting.solved.length===10&&!confirmBox.hidden&&resetBtn.hidden&&confirmBox.textContent.includes('0 / '+N),'first click only opens the confirm prompt');
+ progressed.fire(confirmBox.querySelector('[data-action="reset-cancel"]'),'click');check(confirmBox.hidden&&!resetBtn.hidden&&progressed.ctx.Kitting.solved.length===10,'cancel keeps all progress');
+ progressed.fire(resetBtn,'click');progressed.fire(confirmBox.querySelector('[data-action="reset-confirm"]'),'click');progressed.flush(0);
  const wiped=JSON.parse(progressed.map.get('kitting-lite-v1'));
  check(progressed.ctx.Kitting.solved.length===0&&progressed.ctx.Kitting.current===0&&wiped.solved.length===0&&wiped.current===0&&wiped.sound===false,'second click resets to level 1 and 0 / N, keeping sound settings');
  check(progressed.$('solved-counter').textContent==='COLLECTED 00 / '+N,'counter shows 0 after reset');
+ // ?reset=1 (a link anyone can paste in a group chat) only asks; nothing is wiped until confirmed.
+ const saved10={...oldBest,bestMs:null,bestResult:null,lastResult:null};
+ const asked=setup(saved10,{search:'?reset=1&level=5'});
+ check(asked.ctx.Kitting.solved.length===10&&JSON.parse(asked.map.get('kitting-lite-v1')).solved.length===10&&asked.$('modal').open&&asked.document.querySelector('[data-action="reset-url-confirm"]'),'?reset=1 keeps the save and opens a confirm dialog');
+ asked.click('[data-action="reset-url-cancel"]');
+ check(asked.ctx.Kitting.solved.length===10&&JSON.parse(asked.map.get('kitting-lite-v1')).solved.length===10&&!asked.$('modal').open&&asked.ctx.history.replaced==='/','cancelling keeps progress and cleans the URL');
+ const agreed=setup(saved10,{search:'?reset=1'});agreed.click('[data-action="reset-url-confirm"]');agreed.flush(0);
+ check(agreed.ctx.Kitting.current===0&&agreed.ctx.Kitting.solved.length===0&&JSON.parse(agreed.map.get('kitting-lite-v1')).solved.length===0&&agreed.$('solved-counter').textContent==='COLLECTED 00 / '+N&&agreed.ctx.history.replaced==='/','confirming resets to level 1 at 0 / '+N);
+ const devWipe=setup(saved10,{search:'?dev=1&reset=1'});
+ check(devWipe.ctx.Kitting.solved.length===0&&!devWipe.$('modal').open&&devWipe.ctx.history.replaced==='/?dev=1','?dev=1&reset=1 wipes immediately (got '+devWipe.ctx.history.replaced+')');
  // ?dev=1: level menu plus one-click unlock.
  const dev=setup(null,{search:'?dev=1'});const panel=dev.document.getElementById('dev-panel');
  check(panel&&panel.querySelectorAll('#dev-jump option').length===N,'?dev=1 shows the level jump menu');
@@ -308,11 +321,19 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  // 4. Repeat cat clicks: eye roll + joke, no second leak.
  const jokes=setup();jokes.click('#cat-surprise');jokes.flush(650);const spokenAfterFirst=jokes.speechLines.length;jokes.click('#cat-surprise');jokes.flush(650);
  check(jokes.effectCalls.eyeRoll===1&&/翻白眼/.test(jokes.thoughts.at(-1))&&jokes.speechLines.length===spokenAfterFirst,'second cat click rolls its eyes with a joke and does not leak again');
+ // Near miss: right idea, wrong word. No attempt, no mistake, a shy custom line.
+ const near=setup();near.submit('Easy as pie');
+ check(near.ctx.Kitting.run.attempts===0&&near.ctx.Kitting.run.mistakes===0&&near.ctx.Kitting.solved.length===0&&near.$('sass-bubble').textContent.includes('差一點點')&&near.$('miss-google').dataset.face==='shy','near miss costs nothing and gets its own line');
+ near.submit('the piece of cake');check(near.ctx.Kitting.solved.length===1,'articles are optional when answering');
+ // First visit: one-line how-to card, dismissed for good; never for returning players or previews.
+ const tipNew=setup();check(!tipNew.$('first-tip').hidden,'brand-new player sees the one-line how-to card');
+ tipNew.click('#first-tip-close');check(tipNew.$('first-tip').hidden&&tipNew.map.get('kitting-lite-tip-seen')==='1','closing the card remembers it');
+ check(setup({...oldBest,bestMs:null,bestResult:null,lastResult:null}).$('first-tip').hidden&&setup(null,{search:'?level=3'}).$('first-tip').hidden,'returning players and ?level previews skip the card');
  // 5. More than three wrong answers: input shake and a taunting placeholder.
  const taunt=setup();for(let n=0;n<3;n++)taunt.submit('wrong '+n);
- check(!taunt.document.querySelector('.input-line').classList.contains('taunt-shake')&&taunt.$('answer').placeholder==='Type the idiom here…','three misses: no taunt yet');
+ check(!taunt.document.querySelector('.input-line').classList.contains('taunt-shake')&&taunt.$('answer').placeholder==='輸入你猜到的英文諧音 / 俚語...','three misses: no taunt yet');
  taunt.submit('wrong 3');check(taunt.document.querySelector('.input-line').classList.contains('taunt-shake')&&taunt.$('answer').placeholder==='猜不出來？試試看對 Miss Google 說 love you','fourth miss shakes the box and taunts in the placeholder');
  taunt.submit(taunt.ctx.KittingLevels[0].answer);taunt.flush(2000);taunt.click('[data-action="next"]');taunt.flush(0);
- check(taunt.$('answer').placeholder==='Type the idiom here…'&&!taunt.document.querySelector('.input-line').classList.contains('taunt-shake'),'next level restores the normal placeholder');
+ check(taunt.$('answer').placeholder==='輸入你猜到的英文諧音 / 俚語...'&&!taunt.document.querySelector('.input-line').classList.contains('taunt-shake'),'next level restores the normal placeholder');
  console.log(`PASS ${checks} non-browser DOM integration checks (share and audio APIs mocked)`);
 })().catch(error=>{console.error(error);process.exitCode=1});

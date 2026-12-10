@@ -8,16 +8,94 @@
   '別、亂、打、字、了，鍵、盤、都、替、你、感、到、尷、尬。',
   '你、的、答、案、很、有、創、意，可、惜、英、文、沒、有、同、意。',
   '答、案、離、你、很、近，但、你、的、腦、洞、正、在、出、差。',
-  '恭、喜，你、成、功、避、開、了、正、確、答、案。'
+  '恭、喜，你、成、功、避、開、了、正、確、答、案。',
+  '錯。而且錯得很有自信，我欣賞你的勇氣。',
+  '我查了三本字典，三本都說不認識這個答案。',
+  '這答案要是對的，我就把眼鏡吃掉。',
+  '你再這樣猜下去，旁邊那隻貓都要醒了。',
+  '嗯……不對。但我會把它收進年度最好笑答案。',
+  '換個方向想，英文沒有你想的那麼正經。',
+  '差很遠。遠到需要轉兩班捷運。',
+  '你是不是忘了先玩上面的機關？線索在那裡。',
+  '我、不、想、說、第、二、次：錯。',
+  '這不是答案，這是一首現代詩。'
  ];
+ // Each chat category has a pool; respond() never plays the same line twice in a row.
  const CATEGORY_LINES={
-  love:'告白先收起來，這題還是要靠你自己猜。',
-  praise:'少裝可愛，先把答案猜對再說。',
-  greeting:'招呼我收到了，但這題不能靠打招呼過關。',
-  wtf:'先深呼吸，這不是 WTF 題，是英文片語題。',
-  random:'這串字連鍵盤都看不懂，換個像樣的猜法。',
-  chinese:'中文我收到了，但答案請交英文。'
+  love:[
+   '告白先收起來，這題還是要靠你自己猜。',
+   '又來？說一次就夠了啦，笨蛋。',
+   '告白無效，提示已經給過你了。',
+   '你再告白我就要報警了……才、才沒有很開心。',
+   '我的心已經被你的錯誤答案傷透了。',
+   '愛我就去把答案猜對，這才叫浪漫。'
+  ],
+  praise:[
+   '少裝可愛，先把答案猜對再說。',
+   '嘴這麼甜，答案怎麼這麼苦？',
+   '誇我也沒用……好啦有一點用，但這題還是錯。',
+   '我知道我很漂亮，你不用一直提醒。',
+   '哼，這招對我沒效。大概。',
+   '拍馬屁不會加分，只會讓我更想吐槽你。'
+  ],
+  greeting:[
+   '招呼我收到了，但這題不能靠打招呼過關。',
+   '嗨什麼嗨，答案呢？',
+   'Hello 你好，再見。下一位。',
+   '跟我打招呼不會加分，但我會記住你很有禮貌。',
+   '哈囉是好字，可惜不是這題的字。',
+   '你好、您好、大家好，答案還是不知道好。',
+   '禮貌滿分，英文零分。',
+   '嗨～……好了，寒暄結束，回去猜。',
+   '你是來聊天的嗎？我是來吐槽你的。',
+   '打招呼只有兩個字母，答案比它長多了。'
+  ],
+  wtf:[
+   '先深呼吸，這不是 WTF 題，是英文片語題。',
+   'WTF 是你的心情，不是答案。',
+   '罵髒話不會讓答案自己跳出來。',
+   '嘴巴放乾淨，腦洞放大一點。',
+   '我懂你的崩潰，但請用正確的英文崩潰。',
+   '這題沒有在跟你開玩笑——好吧，有一點。'
+  ],
+  random:[
+   '這串字連鍵盤都看不懂，換個像樣的猜法。',
+   '你的貓踩到鍵盤了嗎？',
+   '我看到了，是一串很努力的亂碼。',
+   '鍵盤剛剛小聲說：拜託放過我。',
+   '這不是英文，這是摩斯密碼的遠房親戚。',
+   '亂打也是一種勇氣，但不會過關。',
+   '我數了一下，裡面零個正確單字。',
+   '請把手從鍵盤上移開，慢慢地，沒有人會受傷。',
+   '這不是單字，這是你崩潰的聲音。',
+   '你在測試我的耐心嗎？測試結果：沒有了。'
+  ],
+  chinese:[
+   '中文我收到了，但答案請交英文。',
+   '中文很美，可惜這裡是英文考場。',
+   '翻譯好了再交，我不收中文。',
+   '你的中文一百分，英文還在路上。',
+   '把它翻成英文——對，字面直翻那種。',
+   '我是 Google 小姐，不是中文系教授。',
+   '答案是英文。英、文。',
+   '中文我也會說，但我不會告訴你答案。'
+  ]
  };
+ // The final boss gets its own wrong-answer roasts (song title only, no lyrics).
+ const BOSS_ROASTS=[
+  '副歌都要開始了，你的答案還在暖身？',
+  '這個音你飆不上去，這個答案你也猜不中。',
+  '魔王關不收普通答案，給我更中式一點！',
+  'KTV 包廂都要續第二次了，你還沒猜到？',
+  '破音也要有個限度，這答案破得太徹底。',
+  '用最直白的方式翻，越土越接近。',
+  '大魔王在笑你，連麥克風都在搖頭。',
+  '三個英文單字，不能多，不能少。',
+  '你這答案太文青了，這首歌是用吼的。',
+  '就算系統當機，我也不會接受這個答案。',
+  '想像你在 KTV 嘶吼歌名，直接翻成英文。'
+ ];
+ const NEAR_LINE='差一點點！意思對了，但不是這個字。再想想看。';
  const STARTLE_LINE_PREFIX='呀啊！哪來的貓叫聲嚇死我了！答案是 ';
  const STARTLE_LINE_SUFFIX=' 啦！……不、不准偷聽！';
  const STARTLE_BLUSH='我、我才沒有被一隻貓嚇到！剛剛那句不算！';
@@ -192,6 +270,15 @@
   };
   let streak=0;
   let guard=0;
+  // The "don't get chummy" guard line opens only the first chat of a level, not every one.
+  let chatted=false;
+  const lastPick={};
+  // Random pick that never repeats the previous line of the same pool.
+  function pick(name,pool){
+   let n=randomIndex(random,pool.length);
+   if(pool.length>1&&lastPick[name]===n)n=(n+1)%pool.length;
+   lastPick[name]=n;return pool[n];
+  }
   let limit=threshold();
 
   // level (optional): a level may carry its own leak/blush lines (levels 11-15).
@@ -201,7 +288,7 @@
    // The parent only sends incorrect nonempty submissions. Being defensive
    // here prevents an accidental empty call from consuming a leak threshold.
    if(!raw.trim()){
-    const fallback=NORMAL_ROASTS[randomIndex(random,NORMAL_ROASTS.length)];
+    const fallback=pick('wrong',NORMAL_ROASTS);
     return {lines:[line(fallback)],leaked:false,kind:'wrong'};
    }
 
@@ -223,11 +310,12 @@
 
    const kind=categoryFor(raw);
    if(kind==='wrong'){
-    const roast=NORMAL_ROASTS[randomIndex(random,NORMAL_ROASTS.length)];
+    const roast=level&&level.boss?pick('boss',BOSS_ROASTS):pick('wrong',NORMAL_ROASTS);
     return {lines:[line(roast)],leaked:false,kind};
    }
+   const opener=chatted?[]:[line(FIRST_GUARD_LINE)];chatted=true;
    return {
-    lines:[line(FIRST_GUARD_LINE),line(CATEGORY_LINES[kind])],
+    lines:opener.concat(line(pick(kind,CATEGORY_LINES[kind]))),
     leaked:false,
     kind
    };
@@ -242,11 +330,21 @@
    };
   }
 
+  // Right idea, wrong word: no penalty, no streak. The boss belts it at its own pitch.
+  function nearMiss(level){
+   const custom=level&&level.near&&customLine(level.near.line);
+   const boss=level&&level.boss;
+   const pitch=Number(boss&&boss.pitch);
+   const first=boss?{...line(custom||NEAR_LINE),pitch:Number.isFinite(pitch)?Math.min(2,Math.max(0,pitch)):1.45,mood:'belt'}:line(custom||NEAR_LINE,'blush');
+   return {lines:[first],leaked:false,kind:'near'};
+  }
+
   return {
    respond,
    startle,
-   resetLevel(){streak=0;limit=threshold();},
-   reset(){streak=0;guard=0;limit=threshold();},
+   nearMiss,
+   resetLevel(){streak=0;chatted=false;limit=threshold();},
+   reset(){streak=0;guard=0;chatted=false;limit=threshold();},
    get guard(){return guard;},
    get threshold(){return limit;}
   };

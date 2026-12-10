@@ -4,15 +4,46 @@
  function normalize(value){
   return String(value).normalize('NFKC').toLowerCase().replace(/[’'`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
  }
- function accepts(level,value){
+ // Articles are optional ("a piece of cake" = "piece of cake", "cut the corners" = "cut corners").
+ function bare(text){return text.split(' ').filter(word=>word&&word!=='a'&&word!=='an'&&word!=='the').join(' ');}
+ // Edit distance with an early exit once it exceeds max (we only ever ask "is it <= 1?").
+ function within(a,b,max){
+  if(Math.abs(a.length-b.length)>max)return false;
+  let prev=Array.from({length:b.length+1},(_,n)=>n);
+  for(let i=1;i<=a.length;i++){
+   const row=[i];let best=i;
+   for(let j=1;j<=b.length;j++){const cost=a[i-1]===b[j-1]?0:1;row[j]=Math.min(prev[j]+1,row[j-1]+1,prev[j-1]+cost);if(row[j]<best)best=row[j];}
+   if(best>max)return false;prev=row;
+  }
+  return prev[b.length]<=max;
+ }
+ // Near misses: right idea, wrong word (cheater for cheetah, perfect for purrfect). Checked
+ // before the typo allowance so "perfect" is never accepted as a one-letter slip of "purfect".
+ function isNear(level,value){
+  const answer=bare(normalize(value));
+  return !!answer&&(level.near?.words||[]).some(word=>bare(normalize(word))===answer);
+ }
+ // "correct" | "near" | "wrong".
+ function judge(level,value){
+  if(exact(level,value))return 'correct';
+  if(isNear(level,value))return 'near';
+  // One slip of the finger is forgiven on longer answers, never on the boss stage, where a
+  // single letter is the whole joke (die to love / die to live).
+  const answer=bare(normalize(value));
+  if(!level.boss&&answer.replace(/ /g,'').length>=6&&[level.answer,...level.aliases].some(x=>{const want=bare(normalize(x));return want.replace(/ /g,'').length>=6&&within(answer,want,1);}))return 'correct';
+  return 'wrong';
+ }
+ function accepts(level,value){return judge(level,value)==='correct';}
+ function exact(level,value){
   const answer=normalize(value);
   if(!answer)return false;
   if([level.answer,...level.aliases].some(x=>normalize(x)===answer))return true;
+  if(answer&&[level.answer,...level.aliases].some(x=>bare(normalize(x))===bare(answer)))return true;
   const inflections={beans:['spills the beans'],bullet:['bites the bullet'],turkey:['goes cold turkey','quitting cold turkey'],bush:['beats around the bush','beats about the bush'],tree:['barks up the wrong tree']};
-  if((inflections[level.id]||[]).includes(answer))return true;
+  if((inflections[level.id]||[]).some(x=>x===answer||bare(x)===bare(answer)))return true;
   if(level.id==='cost'&&/^costs? (me|you|him|her|us|them) an arm and a leg$/.test(answer))return true;
   // Possessive is an open slot, not a different idiom (e.g. Maya's thunder).
-  return level.id==='thunder' && /^(steal|steals|stealing|stole) (someones|somebodys|my|your|his|her|their|our|[a-z]+s) thunder$/.test(answer);
+  return level.id==='thunder' && (/^(steal|steals|stealing|stole) (someones|somebodys|my|your|his|her|their|our|[a-z]+s) thunder$/.test(answer)||/^(steal|steals|stealing|stole|stolen) thunder$/.test(bare(answer)));
  }
  const MAX_MS=100*60*60*1000-1;
  // The level count comes from the loaded level data; saves and results written
@@ -97,6 +128,6 @@
   }
   return plan;
  }
- const api={normalize,accepts,clean,validStored,store,blank,blankRun,retirementPlan,levelCount,MAX_MS,KEY};
+ const api={normalize,accepts,judge,isNear,clean,validStored,store,blank,blankRun,retirementPlan,levelCount,MAX_MS,KEY};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.KittingCore=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -51,7 +51,7 @@
         cue:'tap',
         svg:`<svg class="scene mech-copycat" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="連按影印鍵">
   <g stroke="#252722" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
-    ${copier(`<g data-mech="copy" tabindex="0" role="button" aria-label="按影印鍵"><title>按影印鍵</title><circle cx="352" cy="244" r="22" fill="#9fbea0"/><text x="337" y="250" fill="#252722" stroke="none" font-size="14" font-family="sans-serif" font-weight="900">COPY</text></g>`)}
+    ${copier(`<g data-mech="copy" tabindex="0" role="button" aria-label="按影印鍵"><title>按影印鍵</title><circle cx="352" cy="244" r="22" fill="#9fbea0"/><text x="337" y="250" fill="#252722" stroke="none" font-size="14" font-family="sans-serif" font-weight="900">GO!</text></g>`)}
     ${kitten(270,120,1.1)}
     <g class="copy-out">
       ${kitten(414,214,.55,'copy-1')}
