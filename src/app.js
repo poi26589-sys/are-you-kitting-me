@@ -33,7 +33,8 @@
  // Repeat clicks on the cat: an eye roll and a bad joke, never the same twice in a row.
  const CAT_JOKES=['喵。（翻白眼）我不是懶，我在省電模式。','喵。（翻白眼）黑貓為什麼過馬路？為了到對面睡覺。','喵。（翻白眼）What do you call a pile of cats? A meowntain.','喵。（翻白眼）貓最愛的顏色？Purr-ple。','喵。（翻白眼）為什麼貓不玩躲貓貓？因為牠本來就是貓。','喵。（翻白眼）別戳了，再戳就收你罐罐錢。','喵。（翻白眼）貓咪的英文考試考幾分？Purr-fect，跟你不一樣。','喵。（翻白眼）我九條命，一條都不想拿來陪你猜謎。'];
  let lastJoke=-1;
- function catJoke(){let n=Math.floor(Math.random()*CAT_JOKES.length);if(n===lastJoke)n=(n+1)%CAT_JOKES.length;lastJoke=n;return CAT_JOKES[n];}
+ const CAT_LINES=CAT_JOKES.concat((window.KittingMascot.tsundere||[]).map(line=>'喵！（翻白眼）'+line));
+ function catJoke(){let n=Math.floor(Math.random()*CAT_LINES.length);if(n===lastJoke)n=(n+1)%CAT_LINES.length;lastJoke=n;return CAT_LINES[n];}
  // Miss Google's face: idle / annoyed / shy / shocked. Shy and annoyed relax back
  // to idle after a while; shocked holds until the next level renders.
  const FACE_LABELS={idle:'面無表情',annoyed:'不耐煩',shy:'害羞',shocked:'震驚'},FACE_HOLD_MS=7000;
@@ -49,7 +50,7 @@
  const mistakesByLevel=Array(TOTAL).fill(0);
  const clock=run.clock(state.run.elapsedMs),audio=window.KittingAudio.create({music:state.music,sfx:state.sfx,volume:state.musicVolume});
  const modal=$('modal'),board=$('scene-board'),input=$('answer');
- const mascot=window.KittingMascot.create({host:document.querySelector('.editorial-art'),onCue:name=>{if(name==='meow'||name==='purr')audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT IS OFF DUTY'),onMeow:startleGoogle,onPeek:catPeek,onPurr:catPurr});
+ const mascot=window.KittingMascot.create({host:document.querySelector('.editorial-art'),onCue:name=>{if(['meow','purr','boing','hiss'].includes(name))audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT IS OFF DUTY'),onMeow:startleGoogle,onPeek:catPeek,onPurr:catPurr,onRage:catRage});
  const effects=window.KittingEffects.create({board,input,form:$('answer-form'),onCue:name=>{audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT HAS OPINIONS'),onInteract:()=>audio.activate()});
  const mechanisms=window.KittingMechanisms.create({host:$('scene-art'),board,onInteract:beginInteraction,onCue:name=>audio.cue(name),onBubble:message=>bubble(message,'EVIDENCE IS MISBEHAVING'),onReveal:def=>{if(def?.spillOnReveal)effects.spill();}});
  function isModalOpen(){return modal.hasAttribute('open');}
@@ -253,6 +254,8 @@
   if(mistakesByLevel[index]===3)lines.push({text:'還、沒、猜、到、嗎？',lang:'zh-TW',rate:.6,pitch:.7,subtitle:'還、沒、猜、到、嗎？（慢速羞辱模式）',mood:response.leaked?'blush':'normal'});
   presentLines(lines);
  }
+ // 5+ pokes in 3s. On phones the sidebar cat is hidden, so the line goes to the speech bubble.
+ function catRage(line){audio.activate();const button=$('cat-surprise');if(button){button.classList.remove('cat-rage-shake');void button.offsetWidth;button.classList.add('cat-rage-shake');}if(window.matchMedia&&window.matchMedia('(max-width:700px)').matches)bubble('喵嘶——！'+line,'THE CAT IS OFF DUTY');}
  function startleGoogle(){
   clearTimeout(catTimer);catTimer=0;
   const level=index;

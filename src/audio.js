@@ -42,6 +42,19 @@
    {at:.28,frequency:1110,slide:-260,duration:.16},
    {at:.43,frequency:850,slide:-230,duration:.15}
   ]},
+  // Rubber-hose "boing!": a short, high, wobbling spring-mew.
+  boing:{duration:.34,volume:.13,type:'sine',sequence:[
+   {at:0,frequency:420,slide:820,duration:.06},
+   {at:.06,frequency:1240,slide:-560,duration:.07},
+   {at:.13,frequency:700,slide:420,duration:.06},
+   {at:.19,frequency:1120,slide:-520,duration:.13}
+  ]},
+  // Fluffed-up meltdown: a low, raspy growl-hiss.
+  hiss:{duration:.62,volume:.11,type:'sawtooth',sequence:[
+   {at:0,frequency:210,slide:-70,duration:.22},
+   {at:.2,frequency:170,slide:60,duration:.2},
+   {at:.4,frequency:230,slide:-120,duration:.2}
+  ]},
   // Warm ~1.5s purr: a low buzzy tone, slowly wandering in pitch, whose
   // loudness pulses ~22 times a second like a cat's rumble.
   purr:{frequency:72,slide:-10,duration:1.5,volume:.2,type:'sawtooth',vibrato:3,vibratoRate:1.4,tremolo:.85,tremoloRate:22},

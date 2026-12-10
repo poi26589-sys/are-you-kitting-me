@@ -31,7 +31,7 @@ mascot.poke();check(svg.classList.contains('blackcat-poked'),'poke marks only it
 mascot.win();check(timers.size>0,'win owns a cleanup-safe timer');mascot.destroy();check(timers.size===0&&host.querySelector('svg')===host.querySelector('svg[aria-hidden="true"]'),'destroy clears timers and restores the original SVG');check(host.querySelector('.speech-sticker')===sticker&&host.classList.contains('blackcat-host')===false,'destroy preserves siblings and removes its host marker');mascot.win();mascot.poke();advance(3000);check(cues.length===2&&bubbles.length===2&&meows===2,'destroy makes later API calls harmless');
 // Gesture classifier: single / double / four-tap purr, plus idle yawn.
 {
- let ev=[];const cat2=ctx.KittingMascot.create({host,now:()=>now,onCue:name=>ev.push('cue:'+name),onBubble:()=>{},onMeow:()=>ev.push('single'),onPeek:()=>ev.push('double'),onPurr:()=>ev.push('purr')});
+ let ev=[];const boings=[];const cat2=ctx.KittingMascot.create({host,now:()=>now,onCue:name=>name==='boing'?boings.push(now):ev.push('cue:'+name),onRage:line=>ev.push('rage:'+line),onBubble:()=>{},onMeow:()=>ev.push('single'),onPeek:()=>ev.push('double'),onPurr:()=>ev.push('purr')});
  const svg2=host.querySelector('svg.blackcat-svg');const thought=host.querySelector('.blackcat-thought');
  check(svg2&&thought&&thought.hidden,'second mascot mounts with a hidden thought bubble');
  check(svg2.querySelector('.blackcat-yawn-mouth')&&svg2.querySelector('.blackcat-happy-eyes')&&svg2.querySelector('.blackcat-smile')&&svg2.querySelectorAll('.blackcat-heart').length===4,'expression layers and four hearts exist');
@@ -51,6 +51,25 @@ mascot.win();check(timers.size>0,'win owns a cleanup-safe timer');mascot.destroy
  ev=[];advance(2100);
  cat2.tap();advance(700);cat2.tap();advance(700);cat2.tap();advance(700);cat2.tap();advance(300);
  check(!ev.includes('purr'),'four taps spread over more than 2s do not purr');
+ // Rubber-hose reaction on every tap; 5+ taps inside 3s is a full meltdown.
+ ev=[];advance(3100);boings.length=0;
+ cat2.tap();check(boings.length===1&&svg2.classList.contains('blackcat-boing')&&svg2.classList.contains('blackcat-shock-face'),'a tap springs right away: boing cue, squash-and-stretch and the startled drawing');
+ check(svg2.querySelector('image.blackcat-art-shocked')?.getAttribute('href')==='images/cat-shocked.jpg','startled drawing is in the lying pose');
+ check(host.querySelectorAll('.blackcat-fx').length>=2,'surprise symbols burst out');
+ advance(899);check(svg2.classList.contains('blackcat-shock-face'),'startled face holds ~0.9s');advance(1);check(!svg2.classList.contains('blackcat-shock-face')&&!svg2.classList.contains('blackcat-boing'),'then the cat flops back to the idle drawing');
+ advance(100);check(host.querySelectorAll('.blackcat-fx').length===0,'symbols clean themselves up');
+ check(ctx.KittingMascot.tsundere.includes(thought.textContent),'a poke shows a tsundere thought line');
+ ev=[];advance(3100);
+ for(let i=0;i<4;i++){cat2.tap();advance(800);}
+ check(!ev.some(e=>e.startsWith('rage:')),'taps with pauses over 0.7s never add up to a meltdown');
+ ev=[];advance(3100);
+ for(let i=0;i<5;i++){cat2.tap();advance(200);}
+ check(ev.includes('rage:'+ctx.KittingMascot.rageLine)&&ev.includes('cue:hiss'),'five taps within 3s trigger the meltdown with a hiss');
+ check(host.classList.contains('blackcat-rage-shake')&&svg2.classList.contains('blackcat-raging')&&host.querySelectorAll('.blackcat-fx-smoke').length>=3,'meltdown shakes the card and puffs black smoke');
+ check(thought.textContent==='夠了沒！有這力氣還不去猜題！','meltdown line shows above the cat');
+ const afterRage=ev.length;advance(400);check(ev.length===afterRage,'meltdown cancels the pending poke/peek');
+ advance(1400);check(!host.classList.contains('blackcat-rage-shake')&&!svg2.classList.contains('blackcat-raging'),'meltdown settles after ~1.7s');
+ ev=[];advance(3100);
  // Idle yawn after 12s with no activity; any activity interrupts it.
  ev=[];cat2.activity();advance(11999);check(!svg2.classList.contains('blackcat-yawning'),'no yawn before 12s of inactivity');
  advance(1);check(svg2.classList.contains('blackcat-yawning')&&!thought.hidden&&['呼啊～好睏...','人類想太久了吧...','ZZZ...'].includes(thought.textContent),'12s idle plays a yawn with a sleepy thought');

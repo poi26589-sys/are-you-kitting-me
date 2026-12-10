@@ -273,3 +273,45 @@
 .blackcat-illustrated .blackcat-lazy-pose>:not(.blackcat-art):not(.boss-head-crown),
 .blackcat-illustrated .blackcat-upright-pose>:not(.blackcat-art):not(.boss-head-crown){display:none}
 .blackcat-svg.blackcat-illustrated .blackcat-heart{stroke:#252722;stroke-width:1.2}
+
+/* ---- Rubber-hose tap reactions (mascot.js jolt / rage) ---- */
+/* Startled drawing swapped in for ~0.9s on every tap. */
+.blackcat-art-shocked{opacity:0}
+.blackcat-illustrated.blackcat-shock-face .blackcat-art-idle{opacity:0}
+.blackcat-illustrated.blackcat-shock-face .blackcat-art-shocked{opacity:1}
+/* 1930s squash -> stretch hop -> wobble -> settle. */
+.blackcat-art-idle,.blackcat-art-shocked{transform-box:fill-box;transform-origin:50% 100%}
+.blackcat-boing .blackcat-lazy-pose .blackcat-art{animation:blackcat-boing .72s linear both}
+@keyframes blackcat-boing{
+ 0%{transform:none}
+ 13%{transform:translateY(3px) scale(1.12,.85)}
+ 34%{transform:translateY(-14px) rotate(-4deg) scale(.93,1.1)}
+ 52%{transform:translateY(-11px) rotate(4deg) scale(1.02,.98)}
+ 70%{transform:translateY(2px) rotate(-2deg) scale(1.07,.93)}
+ 85%{transform:translateY(-2px) rotate(1deg) scale(.98,1.03)}
+ 100%{transform:none}}
+.blackcat-raging .blackcat-lazy-pose .blackcat-art{animation:blackcat-rage-jitter .11s linear 12}
+@keyframes blackcat-rage-jitter{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-3px,1px) rotate(-3deg) scale(1.04,.97)}75%{transform:translate(3px,-2px) rotate(3deg) scale(.97,1.04)}}
+.blackcat-rage-shake{animation:blackcat-card-shake .65s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes blackcat-card-shake{10%,90%{transform:translate(-2px,1px) rotate(-.6deg)}20%,80%{transform:translate(5px,-2px) rotate(1deg)}30%,50%,70%{transform:translate(-8px,2px) rotate(-1.4deg)}40%,60%{transform:translate(8px,-1px) rotate(1.4deg)}}
+/* Surprise symbols bursting around the head. */
+.blackcat-fx{position:absolute;z-index:4;pointer-events:none;font:900 28px/1 Georgia,"Times New Roman",serif;color:#ed764a;text-shadow:-1.5px -1.5px 0 #252722,1.5px -1.5px 0 #252722,-1.5px 1.5px 0 #252722,1.5px 1.5px 0 #252722,3px 3px 0 #f6f3e9;opacity:0;animation:blackcat-fx-pop .9s cubic-bezier(.2,1.5,.4,1) both}
+.blackcat-fx:nth-of-type(2n){color:#f9c94e}
+@keyframes blackcat-fx-pop{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}
+ 22%{opacity:1;transform:translate(calc(-50% + var(--dx) * .8),calc(-50% + var(--dy) * .8)) scale(1.3) rotate(var(--r))}
+ 70%{opacity:1}
+ 100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) - 10px)) scale(.9) rotate(var(--r))}}
+/* Meltdown: black smoke puffs (cream outline so they read on the dark panel) and an anger mark. */
+.blackcat-fx-smoke{width:34px;height:26px;border-radius:50%;background:radial-gradient(circle at 28% 58%,#252722 33%,transparent 35%),radial-gradient(circle at 60% 38%,#34372f 40%,transparent 42%),radial-gradient(circle at 72% 66%,#252722 31%,transparent 33%);filter:drop-shadow(0 0 1.5px #f6f3e9) drop-shadow(0 0 1px #f6f3e9);animation:blackcat-smoke 1.4s ease-out both}
+.blackcat-fx-smoke:nth-of-type(2n){color:inherit}
+@keyframes blackcat-smoke{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}
+ 20%{opacity:.95;transform:translate(calc(-50% + var(--dx) * .5),calc(-50% + var(--dy) * .5)) scale(1)}
+ 100%{opacity:0;transform:translate(calc(-50% + var(--dx) * 1.4),calc(-50% + var(--dy) * 1.4 - 24px)) scale(1.7)}}
+.blackcat-fx-anger{font-size:30px;text-shadow:none;animation:blackcat-fx-pop 1.2s cubic-bezier(.2,1.5,.4,1) both}
+/* Phone: the cat button shakes instead. */
+.cat-rage-shake{animation:blackcat-card-shake .65s cubic-bezier(.36,.07,.19,.97) both}
+@media(prefers-reduced-motion:reduce){
+ .blackcat-boing .blackcat-lazy-pose .blackcat-art,.blackcat-raging .blackcat-lazy-pose .blackcat-art,.blackcat-rage-shake,.cat-rage-shake{animation:none}
+ .blackcat-fx,.blackcat-fx-smoke{animation-duration:.01s}}

@@ -591,6 +591,48 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 .blackcat-illustrated .blackcat-upright-pose>:not(.blackcat-art):not(.boss-head-crown){display:none}
 .blackcat-svg.blackcat-illustrated .blackcat-heart{stroke:#252722;stroke-width:1.2}
 
+/* ---- Rubber-hose tap reactions (mascot.js jolt / rage) ---- */
+/* Startled drawing swapped in for ~0.9s on every tap. */
+.blackcat-art-shocked{opacity:0}
+.blackcat-illustrated.blackcat-shock-face .blackcat-art-idle{opacity:0}
+.blackcat-illustrated.blackcat-shock-face .blackcat-art-shocked{opacity:1}
+/* 1930s squash -> stretch hop -> wobble -> settle. */
+.blackcat-art-idle,.blackcat-art-shocked{transform-box:fill-box;transform-origin:50% 100%}
+.blackcat-boing .blackcat-lazy-pose .blackcat-art{animation:blackcat-boing .72s linear both}
+@keyframes blackcat-boing{
+ 0%{transform:none}
+ 13%{transform:translateY(3px) scale(1.12,.85)}
+ 34%{transform:translateY(-14px) rotate(-4deg) scale(.93,1.1)}
+ 52%{transform:translateY(-11px) rotate(4deg) scale(1.02,.98)}
+ 70%{transform:translateY(2px) rotate(-2deg) scale(1.07,.93)}
+ 85%{transform:translateY(-2px) rotate(1deg) scale(.98,1.03)}
+ 100%{transform:none}}
+.blackcat-raging .blackcat-lazy-pose .blackcat-art{animation:blackcat-rage-jitter .11s linear 12}
+@keyframes blackcat-rage-jitter{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-3px,1px) rotate(-3deg) scale(1.04,.97)}75%{transform:translate(3px,-2px) rotate(3deg) scale(.97,1.04)}}
+.blackcat-rage-shake{animation:blackcat-card-shake .65s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes blackcat-card-shake{10%,90%{transform:translate(-2px,1px) rotate(-.6deg)}20%,80%{transform:translate(5px,-2px) rotate(1deg)}30%,50%,70%{transform:translate(-8px,2px) rotate(-1.4deg)}40%,60%{transform:translate(8px,-1px) rotate(1.4deg)}}
+/* Surprise symbols bursting around the head. */
+.blackcat-fx{position:absolute;z-index:4;pointer-events:none;font:900 28px/1 Georgia,"Times New Roman",serif;color:#ed764a;text-shadow:-1.5px -1.5px 0 #252722,1.5px -1.5px 0 #252722,-1.5px 1.5px 0 #252722,1.5px 1.5px 0 #252722,3px 3px 0 #f6f3e9;opacity:0;animation:blackcat-fx-pop .9s cubic-bezier(.2,1.5,.4,1) both}
+.blackcat-fx:nth-of-type(2n){color:#f9c94e}
+@keyframes blackcat-fx-pop{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}
+ 22%{opacity:1;transform:translate(calc(-50% + var(--dx) * .8),calc(-50% + var(--dy) * .8)) scale(1.3) rotate(var(--r))}
+ 70%{opacity:1}
+ 100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) - 10px)) scale(.9) rotate(var(--r))}}
+/* Meltdown: black smoke puffs (cream outline so they read on the dark panel) and an anger mark. */
+.blackcat-fx-smoke{width:34px;height:26px;border-radius:50%;background:radial-gradient(circle at 28% 58%,#252722 33%,transparent 35%),radial-gradient(circle at 60% 38%,#34372f 40%,transparent 42%),radial-gradient(circle at 72% 66%,#252722 31%,transparent 33%);filter:drop-shadow(0 0 1.5px #f6f3e9) drop-shadow(0 0 1px #f6f3e9);animation:blackcat-smoke 1.4s ease-out both}
+.blackcat-fx-smoke:nth-of-type(2n){color:inherit}
+@keyframes blackcat-smoke{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}
+ 20%{opacity:.95;transform:translate(calc(-50% + var(--dx) * .5),calc(-50% + var(--dy) * .5)) scale(1)}
+ 100%{opacity:0;transform:translate(calc(-50% + var(--dx) * 1.4),calc(-50% + var(--dy) * 1.4 - 24px)) scale(1.7)}}
+.blackcat-fx-anger{font-size:30px;text-shadow:none;animation:blackcat-fx-pop 1.2s cubic-bezier(.2,1.5,.4,1) both}
+/* Phone: the cat button shakes instead. */
+.cat-rage-shake{animation:blackcat-card-shake .65s cubic-bezier(.36,.07,.19,.97) both}
+@media(prefers-reduced-motion:reduce){
+ .blackcat-boing .blackcat-lazy-pose .blackcat-art,.blackcat-raging .blackcat-lazy-pose .blackcat-art,.blackcat-rage-shake,.cat-rage-shake{animation:none}
+ .blackcat-fx,.blackcat-fx-smoke{animation-duration:.01s}}
+
 
 .mech-cake .mech-crack-1,.mech-cake .mech-crack-2{opacity:0;transition:opacity .18s ease-out}
 .mech-cake.mech-hit-1 .mech-crack-1,.mech-cake.mech-hit-2 .mech-crack-1,.mech-cake.mech-hit-2 .mech-crack-2{opacity:1}
@@ -848,7 +890,7 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
     <span class="eyebrow"><i></i> A LITTLE WEIRD. VERY ENGLISH.</span>
     <h2 class="editorial-tagline">Think <br>outside <br>the <em>litter box.</em></h2>
     <p>別逐字翻譯。<br>好吧，這裡就是要你逐字翻譯。</p>
-    <div class="editorial-art"><span class="speech-sticker">WAKE ME<br>WHEN YOU WIN.</span><svg class="blackcat-svg blackcat-lazy blackcat-illustrated" viewBox="0 0 320 220" preserveAspectRatio="xMidYMax meet" focusable="false" role="button" tabindex="0" aria-label="一隻正在睡覺的黑貓" data-pose="lying"><title>懶洋洋的黑貓</title><rect class="blackcat-paper" x="4" y="4" width="312" height="212" rx="16"/><ellipse class="blackcat-backdrop" cx="160" cy="190" rx="145" ry="23" fill="#dfe8d5" stroke="#f6f3e9" stroke-width="2"/><ellipse class="blackcat-ground" cx="160" cy="194" rx="128" ry="12" fill="#f6f3e9" stroke="#252722" stroke-width="2"/><path class="blackcat-star" d="M274 42l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#f9c94e" stroke="#252722" stroke-width="2"/><g class="blackcat-lazy-pose" data-pose="lying"><image class="blackcat-art blackcat-art-idle" href="images/cat-idle.jpg" x="21" y="12" width="278" height="200" preserveAspectRatio="xMidYMid meet"/><path class="blackcat-tail" d="M238 157c35 3 48 18 37 31-8 9-27 5-26-5 1-8 12-11 21-6" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><ellipse class="blackcat-body" cx="165" cy="153" rx="91" ry="35" fill="#070807"/><ellipse class="blackcat-hind-paw" cx="229" cy="174" rx="25" ry="11" fill="#070807"/><path class="blackcat-front-paw" d="M105 156c-8 15-5 30 10 31 12 1 17-8 13-19-4-11-12-16-23-12z" fill="#070807"/><path class="blackcat-head" d="M59 146l1-35 18 16c8-4 17-5 26-1l15-15 4 36c0 24-14 37-32 37-19 0-32-14-32-38z" fill="#070807"/><path class="blackcat-ear-inner" d="M67 119l-1 17 10-10zm45 2l2 17-11-12z" fill="#f6f3e9" opacity=".3"/><path class="blackcat-eye" d="M66 143q8-7 17 0-8 5-17 0zm27 0q8-7 17 0-8 5-17 0z" fill="#f6f3e9"/><ellipse class="blackcat-pupil" cx="75" cy="143" rx="2" ry="1.5" fill="#070807"/><ellipse class="blackcat-pupil" cx="102" cy="143" rx="2" ry="1.5" fill="#070807"/><path class="blackcat-eye-lid" d="M64 141q10-6 21 0M91 141q10-6 21 0" fill="none" stroke="#070807" stroke-width="3.5" stroke-linecap="round"/><path class="blackcat-mouth" d="M83 154q4 4 8 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".72"/><path class="blackcat-sleep-line" d="M122 121q7-6 14 0m-8-8q7-6 14 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".7"/><ellipse class="blackcat-yawn-mouth" cx="87" cy="158" rx="6" ry="6" fill="#e87447" stroke="#f6f3e9" stroke-width="1.5"/><path class="blackcat-happy-eyes" d="M65 145q9-8 18 0M92 145q9-8 18 0" fill="none" stroke="#f6f3e9" stroke-width="3" stroke-linecap="round"/><path class="blackcat-smile" d="M80 153q4 5 7 0q4 5 7 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round"/></g><g class="blackcat-upright-pose" data-pose="standing"><image class="blackcat-art blackcat-art-celebrate" href="images/cat-celebrate.jpg" x="48" y="8" width="225" height="206" preserveAspectRatio="xMidYMid meet"/><path class="blackcat-tail blackcat-tail-upright" d="M209 146c34 11 47 34 32 45-10 7-23 0-19-10 3-6 11-8 17-3" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><ellipse class="blackcat-body blackcat-upright-body" cx="161" cy="139" rx="48" ry="49" fill="#070807"/><path class="blackcat-leg" d="M133 157v32q0 7 9 7t9-7v-31zm38 0v31q0 8 9 8t9-8v-33z" fill="#070807"/><path class="blackcat-paw-raised blackcat-paw-left" d="M127 113c-23-10-34-27-24-34 8-6 19 2 17 10-1 5-6 7-11 5" fill="none" stroke="#070807" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path class="blackcat-paw-raised blackcat-paw-right" d="M195 113c23-10 34-27 24-34-8-6-19-2-17 10 1 5 6 7 11 5" fill="none" stroke="#070807" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path class="blackcat-head blackcat-upright-head" d="M123 92l3-38 19 18c10-5 21-5 31 0l18-18 5 38c0 25-16 40-38 40-22 0-38-15-38-40z" fill="#070807"/><path class="blackcat-upright-eye" d="M139 86q8-8 16 0-8 7-16 0zm28 0q8-8 16 0-8 7-16 0z" fill="#f6f3e9"/><circle class="blackcat-upright-pupil" cx="147" cy="85" r="2.5" fill="#070807"/><circle class="blackcat-upright-pupil" cx="175" cy="85" r="2.5" fill="#070807"/><path class="blackcat-mouth" d="M155 98q6 5 12 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".8"/></g><g class="blackcat-hearts" aria-hidden="true"><g transform="translate(52 96)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#e87447"/></g><g transform="translate(128 92)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#f9c94e"/></g><g transform="translate(200 112)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#e87447"/></g><g transform="translate(250 136)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#f6f3e9"/></g></g><g class="blackcat-confetti" aria-hidden="true"><rect class="blackcat-confetti-piece" x="69" y="59" width="8" height="14" fill="#f9c94e"/><circle class="blackcat-confetti-piece" cx="91" cy="39" r="5" fill="#f6f3e9"/><path class="blackcat-confetti-piece" d="M111 53l8-5 5 8-8 5z" fill="#a9be9d"/><rect class="blackcat-confetti-piece" x="139" y="22" width="7" height="14" fill="#e87447"/><circle class="blackcat-confetti-piece" cx="164" cy="17" r="4" fill="#f9c94e"/><path class="blackcat-confetti-piece" d="M184 34l8-5 5 8-8 5z" fill="#f6f3e9"/><rect class="blackcat-confetti-piece" x="213" y="51" width="8" height="14" fill="#a9be9d"/><circle class="blackcat-confetti-piece" cx="239" cy="42" r="5" fill="#e87447"/><path class="blackcat-confetti-piece" d="M252 72l8-5 5 8-8 5z" fill="#f9c94e"/><rect class="blackcat-confetti-piece" x="97" y="87" width="7" height="13" fill="#e87447"/><circle class="blackcat-confetti-piece" cx="221" cy="92" r="4" fill="#f6f3e9"/><path class="blackcat-confetti-piece" d="M72 89l8-5 5 8-8 5z" fill="#a9be9d"/></g></svg><span class="doodle-star">✳</span></div>
+    <div class="editorial-art"><span class="speech-sticker">WAKE ME<br>WHEN YOU WIN.</span><svg class="blackcat-svg blackcat-lazy blackcat-illustrated" viewBox="0 0 320 220" preserveAspectRatio="xMidYMax meet" focusable="false" role="button" tabindex="0" aria-label="一隻正在睡覺的黑貓" data-pose="lying"><title>懶洋洋的黑貓</title><rect class="blackcat-paper" x="4" y="4" width="312" height="212" rx="16"/><ellipse class="blackcat-backdrop" cx="160" cy="190" rx="145" ry="23" fill="#dfe8d5" stroke="#f6f3e9" stroke-width="2"/><ellipse class="blackcat-ground" cx="160" cy="194" rx="128" ry="12" fill="#f6f3e9" stroke="#252722" stroke-width="2"/><path class="blackcat-star" d="M274 42l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#f9c94e" stroke="#252722" stroke-width="2"/><g class="blackcat-lazy-pose" data-pose="lying"><image class="blackcat-art blackcat-art-idle" href="images/cat-idle.jpg" x="21" y="12" width="278" height="200" preserveAspectRatio="xMidYMid meet"/><image class="blackcat-art blackcat-art-shocked" href="images/cat-shocked.jpg" x="67" y="8" width="186" height="206" preserveAspectRatio="xMidYMid meet"/><path class="blackcat-tail" d="M238 157c35 3 48 18 37 31-8 9-27 5-26-5 1-8 12-11 21-6" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><ellipse class="blackcat-body" cx="165" cy="153" rx="91" ry="35" fill="#070807"/><ellipse class="blackcat-hind-paw" cx="229" cy="174" rx="25" ry="11" fill="#070807"/><path class="blackcat-front-paw" d="M105 156c-8 15-5 30 10 31 12 1 17-8 13-19-4-11-12-16-23-12z" fill="#070807"/><path class="blackcat-head" d="M59 146l1-35 18 16c8-4 17-5 26-1l15-15 4 36c0 24-14 37-32 37-19 0-32-14-32-38z" fill="#070807"/><path class="blackcat-ear-inner" d="M67 119l-1 17 10-10zm45 2l2 17-11-12z" fill="#f6f3e9" opacity=".3"/><path class="blackcat-eye" d="M66 143q8-7 17 0-8 5-17 0zm27 0q8-7 17 0-8 5-17 0z" fill="#f6f3e9"/><ellipse class="blackcat-pupil" cx="75" cy="143" rx="2" ry="1.5" fill="#070807"/><ellipse class="blackcat-pupil" cx="102" cy="143" rx="2" ry="1.5" fill="#070807"/><path class="blackcat-eye-lid" d="M64 141q10-6 21 0M91 141q10-6 21 0" fill="none" stroke="#070807" stroke-width="3.5" stroke-linecap="round"/><path class="blackcat-mouth" d="M83 154q4 4 8 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".72"/><path class="blackcat-sleep-line" d="M122 121q7-6 14 0m-8-8q7-6 14 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".7"/><ellipse class="blackcat-yawn-mouth" cx="87" cy="158" rx="6" ry="6" fill="#e87447" stroke="#f6f3e9" stroke-width="1.5"/><path class="blackcat-happy-eyes" d="M65 145q9-8 18 0M92 145q9-8 18 0" fill="none" stroke="#f6f3e9" stroke-width="3" stroke-linecap="round"/><path class="blackcat-smile" d="M80 153q4 5 7 0q4 5 7 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round"/></g><g class="blackcat-upright-pose" data-pose="standing"><image class="blackcat-art blackcat-art-celebrate" href="images/cat-celebrate.jpg" x="48" y="8" width="225" height="206" preserveAspectRatio="xMidYMid meet"/><path class="blackcat-tail blackcat-tail-upright" d="M209 146c34 11 47 34 32 45-10 7-23 0-19-10 3-6 11-8 17-3" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><ellipse class="blackcat-body blackcat-upright-body" cx="161" cy="139" rx="48" ry="49" fill="#070807"/><path class="blackcat-leg" d="M133 157v32q0 7 9 7t9-7v-31zm38 0v31q0 8 9 8t9-8v-33z" fill="#070807"/><path class="blackcat-paw-raised blackcat-paw-left" d="M127 113c-23-10-34-27-24-34 8-6 19 2 17 10-1 5-6 7-11 5" fill="none" stroke="#070807" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path class="blackcat-paw-raised blackcat-paw-right" d="M195 113c23-10 34-27 24-34-8-6-19-2-17 10 1 5 6 7 11 5" fill="none" stroke="#070807" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path class="blackcat-head blackcat-upright-head" d="M123 92l3-38 19 18c10-5 21-5 31 0l18-18 5 38c0 25-16 40-38 40-22 0-38-15-38-40z" fill="#070807"/><path class="blackcat-upright-eye" d="M139 86q8-8 16 0-8 7-16 0zm28 0q8-8 16 0-8 7-16 0z" fill="#f6f3e9"/><circle class="blackcat-upright-pupil" cx="147" cy="85" r="2.5" fill="#070807"/><circle class="blackcat-upright-pupil" cx="175" cy="85" r="2.5" fill="#070807"/><path class="blackcat-mouth" d="M155 98q6 5 12 0" fill="none" stroke="#f6f3e9" stroke-width="2" stroke-linecap="round" opacity=".8"/></g><g class="blackcat-hearts" aria-hidden="true"><g transform="translate(52 96)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#e87447"/></g><g transform="translate(128 92)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#f9c94e"/></g><g transform="translate(200 112)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#e87447"/></g><g transform="translate(250 136)"><path class="blackcat-heart" d="M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z" fill="#f6f3e9"/></g></g><g class="blackcat-confetti" aria-hidden="true"><rect class="blackcat-confetti-piece" x="69" y="59" width="8" height="14" fill="#f9c94e"/><circle class="blackcat-confetti-piece" cx="91" cy="39" r="5" fill="#f6f3e9"/><path class="blackcat-confetti-piece" d="M111 53l8-5 5 8-8 5z" fill="#a9be9d"/><rect class="blackcat-confetti-piece" x="139" y="22" width="7" height="14" fill="#e87447"/><circle class="blackcat-confetti-piece" cx="164" cy="17" r="4" fill="#f9c94e"/><path class="blackcat-confetti-piece" d="M184 34l8-5 5 8-8 5z" fill="#f6f3e9"/><rect class="blackcat-confetti-piece" x="213" y="51" width="8" height="14" fill="#a9be9d"/><circle class="blackcat-confetti-piece" cx="239" cy="42" r="5" fill="#e87447"/><path class="blackcat-confetti-piece" d="M252 72l8-5 5 8-8 5z" fill="#f9c94e"/><rect class="blackcat-confetti-piece" x="97" y="87" width="7" height="13" fill="#e87447"/><circle class="blackcat-confetti-piece" cx="221" cy="92" r="4" fill="#f6f3e9"/><path class="blackcat-confetti-piece" d="M72 89l8-5 5 8-8 5z" fill="#a9be9d"/></g></svg><span class="doodle-star">✳</span></div>
     <div class="editorial-bottom"><span>21 PUZZLES.<br>ZERO COMMON SENSE.</span><button id="how-open">玩法說明 <span aria-hidden="true">↗</span></button></div>
    </aside>
    <section class="game" aria-label="英文俚語看圖打字挑戰">
@@ -1194,6 +1236,19 @@ window.KittingLevels = [
    {at:.13,frequency:1020,slide:90,duration:.16},
    {at:.28,frequency:1110,slide:-260,duration:.16},
    {at:.43,frequency:850,slide:-230,duration:.15}
+  ]},
+  // Rubber-hose "boing!": a short, high, wobbling spring-mew.
+  boing:{duration:.34,volume:.13,type:'sine',sequence:[
+   {at:0,frequency:420,slide:820,duration:.06},
+   {at:.06,frequency:1240,slide:-560,duration:.07},
+   {at:.13,frequency:700,slide:420,duration:.06},
+   {at:.19,frequency:1120,slide:-520,duration:.13}
+  ]},
+  // Fluffed-up meltdown: a low, raspy growl-hiss.
+  hiss:{duration:.62,volume:.11,type:'sawtooth',sequence:[
+   {at:0,frequency:210,slide:-70,duration:.22},
+   {at:.2,frequency:170,slide:60,duration:.2},
+   {at:.4,frequency:230,slide:-120,duration:.2}
   ]},
   // Warm ~1.5s purr: a low buzzy tone, slowly wandering in pitch, whose
   // loudness pulses ~22 times a second like a cat's rumble.
@@ -3728,6 +3783,9 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var doc = root && root.document;
   var POKE_MESSAGE = '喵～！？';
+  /* Tsundere "inner voice" lines for a poke (also mixed into the app's repeat-click pool). */
+  var TSUNDERE_LINES = ['幹嘛戳我！本喵在睡覺！', '嚇死貓了，答案不在我肚子下面！', '再戳我要扣你時間囉！', '本喵的肚子不是提示按鈕！', '你戳的是貓，不是答案。', '哼！要摸請先預約。', '我、我才沒有被嚇到咧！'];
+  var RAGE_LINE = '夠了沒！有這力氣還不去猜題！';
   var CELEBRATE_MAX_MS = 60000;
   var EMPTY_API = {
     win: function () {},
@@ -3746,6 +3804,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
   var ART = {
     paper: { class: 'blackcat-paper', x: '4', y: '4', width: '312', height: '212', rx: '16' },
     idle: { class: 'blackcat-art blackcat-art-idle', href: 'images/cat-idle.jpg', x: '21', y: '12', width: '278', height: '200', preserveAspectRatio: 'xMidYMid meet' },
+    shocked: { class: 'blackcat-art blackcat-art-shocked', href: 'images/cat-shocked.jpg', x: '67', y: '8', width: '186', height: '206', preserveAspectRatio: 'xMidYMid meet' },
     celebrate: { class: 'blackcat-art blackcat-art-celebrate', href: 'images/cat-celebrate.jpg', x: '48', y: '8', width: '225', height: '206', preserveAspectRatio: 'xMidYMid meet' }
   };
   function artTag(tag, attrs) {
@@ -3756,7 +3815,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
     '<ellipse class="blackcat-backdrop" cx="160" cy="190" rx="145" ry="23" fill="#dfe8d5" stroke="#f6f3e9" stroke-width="2"/>' +
     '<ellipse class="blackcat-ground" cx="160" cy="194" rx="128" ry="12" fill="#f6f3e9" stroke="#252722" stroke-width="2"/>' +
     '<path class="blackcat-star" d="M274 42l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#f9c94e" stroke="#252722" stroke-width="2"/>' +
-    '<g class="blackcat-lazy-pose" data-pose="lying">' + artTag('image', ART.idle) +
+    '<g class="blackcat-lazy-pose" data-pose="lying">' + artTag('image', ART.idle) + artTag('image', ART.shocked) +
       '<path class="blackcat-tail" d="M238 157c35 3 48 18 37 31-8 9-27 5-26-5 1-8 12-11 21-6" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<ellipse class="blackcat-body" cx="165" cy="153" rx="91" ry="35" fill="#070807"/>' +
       '<ellipse class="blackcat-hind-paw" cx="229" cy="174" rx="25" ry="11" fill="#070807"/>' +
@@ -3862,6 +3921,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
 
     var lazy = add(svg, 'g', { class: 'blackcat-lazy-pose', 'data-pose': 'lying' });
     add(lazy, 'image', ART.idle);
+    add(lazy, 'image', ART.shocked);
     add(lazy, 'path', {
       class: 'blackcat-tail',
       d: 'M238 157c35 3 48 18 37 31-8 9-27 5-26-5 1-8 12-11 21-6',
@@ -4014,6 +4074,13 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
     var onMeow = options.onMeow;
     var onPeek = options.onPeek;
     var onPurr = options.onPurr;
+    var onRage = options.onRage;
+    var joltTimer = 0;
+    var shockTimer = 0;
+    var rageTimer = 0;
+    var rageTaps = [];
+    var fxNodes = [];
+    var lastTsundere = -1;
     var clock = typeof options.now === 'function' ? options.now : function () {
       return root && root.performance && typeof root.performance.now === 'function' ? root.performance.now() : Date.now();
     };
@@ -4140,6 +4207,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
       if (!celebrating) safeClass(svg, 'blackcat-startled', true);
       cue('meow');
       bubble(POKE_MESSAGE);
+      think(tsundere(), 3400);
       if (typeof onMeow === 'function') {
         try { onMeow(); } catch (_) {}
       }
@@ -4223,15 +4291,123 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
       }
     }
 
+    function tsundere() {
+      var n = Math.floor(Math.random() * TSUNDERE_LINES.length);
+      if (n === lastTsundere) n = (n + 1) % TSUNDERE_LINES.length;
+      lastTsundere = n;
+      return TSUNDERE_LINES[n];
+    }
+    function restartClass(node, name) {
+      safeClass(node, name, false);
+      if (node && node.getBoundingClientRect) node.getBoundingClientRect();
+      safeClass(node, name, true);
+    }
+
+    /* Cartoon symbols bursting around the cat's head (HTML overlay in the host). */
+    function spawnFx(items, extraClass, life) {
+      var host = thought.parentNode;
+      if (!host || typeof doc.createElement !== 'function') return;
+      var hr = host.getBoundingClientRect ? host.getBoundingClientRect() : null;
+      var sr = svg.getBoundingClientRect ? svg.getBoundingClientRect() : null;
+      /* Head position inside the 320x220 viewBox: lying cat vs. cheering cat. */
+      var hx = celebrating ? 160 : 210, hy = celebrating ? 40 : 60;
+      var x = 0, y = 0;
+      if (hr && sr && sr.width) { x = sr.left - hr.left + sr.width * hx / 320; y = sr.top - hr.top + sr.height * hy / 220; }
+      items.forEach(function (text, i) {
+        var node = doc.createElement('span');
+        var spread = items.length > 1 ? i / (items.length - 1) : .5;
+        var angle = (-160 + spread * 140 + (Math.random() * 16 - 8)) * Math.PI / 180;
+        var dist = 46 + Math.random() * 18;
+        node.className = 'blackcat-fx' + (extraClass ? ' ' + extraClass : '');
+        node.setAttribute('aria-hidden', 'true');
+        node.textContent = text;
+        if (node.style && node.style.setProperty) {
+          node.style.setProperty('left', Math.round(x) + 'px');
+          node.style.setProperty('top', Math.round(y) + 'px');
+          node.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+          node.style.setProperty('--dy', Math.round(Math.sin(angle) * dist) + 'px');
+          node.style.setProperty('--r', Math.round(Math.random() * 40 - 20) + 'deg');
+          node.style.setProperty('animation-delay', i * 45 + 'ms');
+        }
+        host.appendChild(node);
+        fxNodes.push(node);
+        later(function () {
+          if (node.parentNode) node.parentNode.removeChild(node);
+          fxNodes = fxNodes.filter(function (other) { return other !== node; });
+        }, life || 950);
+      });
+    }
+
+    /* Every tap, right away: 1930s rubber-hose squash-and-stretch hop, the startled
+       drawing for ~0.9s, a spring "boing" and a few surprise symbols. The gesture
+       (poke / peek / purr / rage) is decided afterwards by tap(). */
+    var FX_SETS = [['⁉', '⚡'], ['!', '⁉', '⚡'], ['⚡', '!?', '⚡'], ['⁉', '✶', '!']];
+    function jolt() {
+      if (dead) return;
+      stopYawn();
+      joltTimer = cancel(joltTimer);
+      restartClass(svg, 'blackcat-boing');
+      joltTimer = later(function () { joltTimer = 0; if (!dead) safeClass(svg, 'blackcat-boing', false); }, 760);
+      if (!celebrating) {
+        shockTimer = cancel(shockTimer);
+        safeClass(svg, 'blackcat-shock-face', true);
+        shockTimer = later(function () { shockTimer = 0; if (!dead) safeClass(svg, 'blackcat-shock-face', false); }, 900);
+      }
+      cue('boing');
+      spawnFx(FX_SETS[Math.floor(Math.random() * FX_SETS.length)], '', 950);
+    }
+
+    /* 5+ taps within 3s: full fluffed-up meltdown - the card shakes, black smoke puffs out. */
+    function rage() {
+      if (dead) return;
+      clearMood();
+      var card = thought.parentNode;
+      rageTimer = cancel(rageTimer);
+      restartClass(card, 'blackcat-rage-shake');
+      if (!celebrating) safeClass(svg, 'blackcat-shock-face', true);
+      safeClass(svg, 'blackcat-raging', true);
+      shockTimer = cancel(shockTimer);
+      rageTimer = later(function () {
+        rageTimer = 0;
+        if (dead) return;
+        safeClass(card, 'blackcat-rage-shake', false);
+        safeClass(svg, 'blackcat-raging', false);
+        safeClass(svg, 'blackcat-shock-face', false);
+      }, 1700);
+      cue('hiss');
+      spawnFx(['', '', '', '', ''], 'blackcat-fx-smoke', 1500);
+      spawnFx(['💢'], 'blackcat-fx-anger', 1300);
+      think(RAGE_LINE, 3600);
+      if (typeof onRage === 'function') {
+        try { onRage(RAGE_LINE); } catch (_) {}
+      }
+    }
+
     /* Gesture classifier. Every tap is timestamped: four inside a 2s window
        purr immediately; otherwise a burst is settled once no further tap
        arrives within 250ms - one tap is a single (poke), two or more a double. */
     var TAP_GAP_MS = 250;
     var PURR_WINDOW_MS = 2000;
     var PURR_TAPS = 4;
+    var RAGE_WINDOW_MS = 3000;
+    var RAGE_TAPS = 5;
+    var RAGE_GAP_MS = 700;
     function tap() {
       if (dead) return;
       var t = clock();
+      jolt();
+      /* Only a continuous spree counts: a pause longer than RAGE_GAP_MS starts over. */
+      if (rageTaps.length && t - rageTaps[rageTaps.length - 1] > RAGE_GAP_MS) rageTaps = [];
+      rageTaps = rageTaps.filter(function (at) { return t - at <= RAGE_WINDOW_MS; });
+      rageTaps.push(t);
+      if (rageTaps.length >= RAGE_TAPS) {
+        rageTaps = [];
+        taps = [];
+        burst = 0;
+        tapTimer = cancel(tapTimer);
+        rage();
+        return;
+      }
       taps = taps.filter(function (at) { return t - at <= PURR_WINDOW_MS; });
       taps.push(t);
       tapTimer = cancel(tapTimer);
@@ -4323,6 +4499,12 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
       idleTimer = cancel(idleTimer);
       yawnTimer = cancel(yawnTimer);
       thoughtTimer = cancel(thoughtTimer);
+      joltTimer = cancel(joltTimer);
+      shockTimer = cancel(shockTimer);
+      rageTimer = cancel(rageTimer);
+      fxNodes.forEach(function (node) { if (node.parentNode) node.parentNode.removeChild(node); });
+      fxNodes = [];
+      safeClass(host, 'blackcat-rage-shake', false);
       if (thought.parentNode) thought.parentNode.removeChild(thought);
       dead = true;
       celebrating = false;
@@ -4335,11 +4517,11 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
 
     return {
       win: win, reset: reset, destroy: destroy, poke: poke,
-      tap: tap, peek: peek, purr: purr, think: think, activity: activity, eyeRoll: eyeRoll
+      tap: tap, peek: peek, purr: purr, rage: rage, think: think, activity: activity, eyeRoll: eyeRoll
     };
   }
 
-  root.KittingMascot = { create: create, svg: staticSvg };
+  root.KittingMascot = { create: create, svg: staticSvg, tsundere: TSUNDERE_LINES.slice(), rageLine: RAGE_LINE };
 }(typeof window === 'undefined' ? globalThis : window));
 
 (function(root){
@@ -4734,7 +4916,8 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
  // Repeat clicks on the cat: an eye roll and a bad joke, never the same twice in a row.
  const CAT_JOKES=['喵。（翻白眼）我不是懶，我在省電模式。','喵。（翻白眼）黑貓為什麼過馬路？為了到對面睡覺。','喵。（翻白眼）What do you call a pile of cats? A meowntain.','喵。（翻白眼）貓最愛的顏色？Purr-ple。','喵。（翻白眼）為什麼貓不玩躲貓貓？因為牠本來就是貓。','喵。（翻白眼）別戳了，再戳就收你罐罐錢。','喵。（翻白眼）貓咪的英文考試考幾分？Purr-fect，跟你不一樣。','喵。（翻白眼）我九條命，一條都不想拿來陪你猜謎。'];
  let lastJoke=-1;
- function catJoke(){let n=Math.floor(Math.random()*CAT_JOKES.length);if(n===lastJoke)n=(n+1)%CAT_JOKES.length;lastJoke=n;return CAT_JOKES[n];}
+ const CAT_LINES=CAT_JOKES.concat((window.KittingMascot.tsundere||[]).map(line=>'喵！（翻白眼）'+line));
+ function catJoke(){let n=Math.floor(Math.random()*CAT_LINES.length);if(n===lastJoke)n=(n+1)%CAT_LINES.length;lastJoke=n;return CAT_LINES[n];}
  // Miss Google's face: idle / annoyed / shy / shocked. Shy and annoyed relax back
  // to idle after a while; shocked holds until the next level renders.
  const FACE_LABELS={idle:'面無表情',annoyed:'不耐煩',shy:'害羞',shocked:'震驚'},FACE_HOLD_MS=7000;
@@ -4750,7 +4933,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
  const mistakesByLevel=Array(TOTAL).fill(0);
  const clock=run.clock(state.run.elapsedMs),audio=window.KittingAudio.create({music:state.music,sfx:state.sfx,volume:state.musicVolume});
  const modal=$('modal'),board=$('scene-board'),input=$('answer');
- const mascot=window.KittingMascot.create({host:document.querySelector('.editorial-art'),onCue:name=>{if(name==='meow'||name==='purr')audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT IS OFF DUTY'),onMeow:startleGoogle,onPeek:catPeek,onPurr:catPurr});
+ const mascot=window.KittingMascot.create({host:document.querySelector('.editorial-art'),onCue:name=>{if(['meow','purr','boing','hiss'].includes(name))audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT IS OFF DUTY'),onMeow:startleGoogle,onPeek:catPeek,onPurr:catPurr,onRage:catRage});
  const effects=window.KittingEffects.create({board,input,form:$('answer-form'),onCue:name=>{audio.activate();audio.cue(name);},onBubble:message=>bubble(message,'THE CAT HAS OPINIONS'),onInteract:()=>audio.activate()});
  const mechanisms=window.KittingMechanisms.create({host:$('scene-art'),board,onInteract:beginInteraction,onCue:name=>audio.cue(name),onBubble:message=>bubble(message,'EVIDENCE IS MISBEHAVING'),onReveal:def=>{if(def?.spillOnReveal)effects.spill();}});
  function isModalOpen(){return modal.hasAttribute('open');}
@@ -4954,6 +5137,8 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
   if(mistakesByLevel[index]===3)lines.push({text:'還、沒、猜、到、嗎？',lang:'zh-TW',rate:.6,pitch:.7,subtitle:'還、沒、猜、到、嗎？（慢速羞辱模式）',mood:response.leaked?'blush':'normal'});
   presentLines(lines);
  }
+ // 5+ pokes in 3s. On phones the sidebar cat is hidden, so the line goes to the speech bubble.
+ function catRage(line){audio.activate();const button=$('cat-surprise');if(button){button.classList.remove('cat-rage-shake');void button.offsetWidth;button.classList.add('cat-rage-shake');}if(window.matchMedia&&window.matchMedia('(max-width:700px)').matches)bubble('喵嘶——！'+line,'THE CAT IS OFF DUTY');}
  function startleGoogle(){
   clearTimeout(catTimer);catTimer=0;
   const level=index;

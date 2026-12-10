@@ -67,6 +67,7 @@ $jobs = @()
 foreach ($n in 1..21) { $jobs += ,@(('level-{0:D2}' -f $n), 1100, 800, $true, 0, 0) }
 $jobs += ,@('cat-idle', 760, 520, $true, 0, 0)
 $jobs += ,@('cat-celebrate', 620, 560, $true, 0, 0)
+$jobs += ,@('cat-shocked', 600, 600, $true, 0, 0)
 foreach ($face in 'idle','shy','annoyed','shocked') { $jobs += ,@("google-$face", 320, 320, $false, 0, 0) }
 $jobs += ,@('og-image', 0, 0, $false, 1200, 630)
 $jobs += ,@('hero-banner', 1200, 676, $false, 0, 0)

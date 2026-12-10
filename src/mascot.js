@@ -5,6 +5,9 @@
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var doc = root && root.document;
   var POKE_MESSAGE = '喵～！？';
+  /* Tsundere "inner voice" lines for a poke (also mixed into the app's repeat-click pool). */
+  var TSUNDERE_LINES = ['幹嘛戳我！本喵在睡覺！', '嚇死貓了，答案不在我肚子下面！', '再戳我要扣你時間囉！', '本喵的肚子不是提示按鈕！', '你戳的是貓，不是答案。', '哼！要摸請先預約。', '我、我才沒有被嚇到咧！'];
+  var RAGE_LINE = '夠了沒！有這力氣還不去猜題！';
   var CELEBRATE_MAX_MS = 60000;
   var EMPTY_API = {
     win: function () {},
@@ -23,6 +26,7 @@
   var ART = {
     paper: { class: 'blackcat-paper', x: '4', y: '4', width: '312', height: '212', rx: '16' },
     idle: { class: 'blackcat-art blackcat-art-idle', href: 'images/cat-idle.jpg', x: '21', y: '12', width: '278', height: '200', preserveAspectRatio: 'xMidYMid meet' },
+    shocked: { class: 'blackcat-art blackcat-art-shocked', href: 'images/cat-shocked.jpg', x: '67', y: '8', width: '186', height: '206', preserveAspectRatio: 'xMidYMid meet' },
     celebrate: { class: 'blackcat-art blackcat-art-celebrate', href: 'images/cat-celebrate.jpg', x: '48', y: '8', width: '225', height: '206', preserveAspectRatio: 'xMidYMid meet' }
   };
   function artTag(tag, attrs) {
@@ -33,7 +37,7 @@
     '<ellipse class="blackcat-backdrop" cx="160" cy="190" rx="145" ry="23" fill="#dfe8d5" stroke="#f6f3e9" stroke-width="2"/>' +
     '<ellipse class="blackcat-ground" cx="160" cy="194" rx="128" ry="12" fill="#f6f3e9" stroke="#252722" stroke-width="2"/>' +
     '<path class="blackcat-star" d="M274 42l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#f9c94e" stroke="#252722" stroke-width="2"/>' +
-    '<g class="blackcat-lazy-pose" data-pose="lying">' + artTag('image', ART.idle) +
+    '<g class="blackcat-lazy-pose" data-pose="lying">' + artTag('image', ART.idle) + artTag('image', ART.shocked) +
       '<path class="blackcat-tail" d="M238 157c35 3 48 18 37 31-8 9-27 5-26-5 1-8 12-11 21-6" fill="none" stroke="#070807" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<ellipse class="blackcat-body" cx="165" cy="153" rx="91" ry="35" fill="#070807"/>' +
       '<ellipse class="blackcat-hind-paw" cx="229" cy="174" rx="25" ry="11" fill="#070807"/>' +
@@ -139,6 +143,7 @@
 
     var lazy = add(svg, 'g', { class: 'blackcat-lazy-pose', 'data-pose': 'lying' });
     add(lazy, 'image', ART.idle);
+    add(lazy, 'image', ART.shocked);
     add(lazy, 'path', {
       class: 'blackcat-tail',
       d: 'M238 157c35 3 48 18 37 31-8 9-27 5-26-5 1-8 12-11 21-6',
@@ -291,6 +296,13 @@
     var onMeow = options.onMeow;
     var onPeek = options.onPeek;
     var onPurr = options.onPurr;
+    var onRage = options.onRage;
+    var joltTimer = 0;
+    var shockTimer = 0;
+    var rageTimer = 0;
+    var rageTaps = [];
+    var fxNodes = [];
+    var lastTsundere = -1;
     var clock = typeof options.now === 'function' ? options.now : function () {
       return root && root.performance && typeof root.performance.now === 'function' ? root.performance.now() : Date.now();
     };
@@ -417,6 +429,7 @@
       if (!celebrating) safeClass(svg, 'blackcat-startled', true);
       cue('meow');
       bubble(POKE_MESSAGE);
+      think(tsundere(), 3400);
       if (typeof onMeow === 'function') {
         try { onMeow(); } catch (_) {}
       }
@@ -500,15 +513,123 @@
       }
     }
 
+    function tsundere() {
+      var n = Math.floor(Math.random() * TSUNDERE_LINES.length);
+      if (n === lastTsundere) n = (n + 1) % TSUNDERE_LINES.length;
+      lastTsundere = n;
+      return TSUNDERE_LINES[n];
+    }
+    function restartClass(node, name) {
+      safeClass(node, name, false);
+      if (node && node.getBoundingClientRect) node.getBoundingClientRect();
+      safeClass(node, name, true);
+    }
+
+    /* Cartoon symbols bursting around the cat's head (HTML overlay in the host). */
+    function spawnFx(items, extraClass, life) {
+      var host = thought.parentNode;
+      if (!host || typeof doc.createElement !== 'function') return;
+      var hr = host.getBoundingClientRect ? host.getBoundingClientRect() : null;
+      var sr = svg.getBoundingClientRect ? svg.getBoundingClientRect() : null;
+      /* Head position inside the 320x220 viewBox: lying cat vs. cheering cat. */
+      var hx = celebrating ? 160 : 210, hy = celebrating ? 40 : 60;
+      var x = 0, y = 0;
+      if (hr && sr && sr.width) { x = sr.left - hr.left + sr.width * hx / 320; y = sr.top - hr.top + sr.height * hy / 220; }
+      items.forEach(function (text, i) {
+        var node = doc.createElement('span');
+        var spread = items.length > 1 ? i / (items.length - 1) : .5;
+        var angle = (-160 + spread * 140 + (Math.random() * 16 - 8)) * Math.PI / 180;
+        var dist = 46 + Math.random() * 18;
+        node.className = 'blackcat-fx' + (extraClass ? ' ' + extraClass : '');
+        node.setAttribute('aria-hidden', 'true');
+        node.textContent = text;
+        if (node.style && node.style.setProperty) {
+          node.style.setProperty('left', Math.round(x) + 'px');
+          node.style.setProperty('top', Math.round(y) + 'px');
+          node.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+          node.style.setProperty('--dy', Math.round(Math.sin(angle) * dist) + 'px');
+          node.style.setProperty('--r', Math.round(Math.random() * 40 - 20) + 'deg');
+          node.style.setProperty('animation-delay', i * 45 + 'ms');
+        }
+        host.appendChild(node);
+        fxNodes.push(node);
+        later(function () {
+          if (node.parentNode) node.parentNode.removeChild(node);
+          fxNodes = fxNodes.filter(function (other) { return other !== node; });
+        }, life || 950);
+      });
+    }
+
+    /* Every tap, right away: 1930s rubber-hose squash-and-stretch hop, the startled
+       drawing for ~0.9s, a spring "boing" and a few surprise symbols. The gesture
+       (poke / peek / purr / rage) is decided afterwards by tap(). */
+    var FX_SETS = [['⁉', '⚡'], ['!', '⁉', '⚡'], ['⚡', '!?', '⚡'], ['⁉', '✶', '!']];
+    function jolt() {
+      if (dead) return;
+      stopYawn();
+      joltTimer = cancel(joltTimer);
+      restartClass(svg, 'blackcat-boing');
+      joltTimer = later(function () { joltTimer = 0; if (!dead) safeClass(svg, 'blackcat-boing', false); }, 760);
+      if (!celebrating) {
+        shockTimer = cancel(shockTimer);
+        safeClass(svg, 'blackcat-shock-face', true);
+        shockTimer = later(function () { shockTimer = 0; if (!dead) safeClass(svg, 'blackcat-shock-face', false); }, 900);
+      }
+      cue('boing');
+      spawnFx(FX_SETS[Math.floor(Math.random() * FX_SETS.length)], '', 950);
+    }
+
+    /* 5+ taps within 3s: full fluffed-up meltdown - the card shakes, black smoke puffs out. */
+    function rage() {
+      if (dead) return;
+      clearMood();
+      var card = thought.parentNode;
+      rageTimer = cancel(rageTimer);
+      restartClass(card, 'blackcat-rage-shake');
+      if (!celebrating) safeClass(svg, 'blackcat-shock-face', true);
+      safeClass(svg, 'blackcat-raging', true);
+      shockTimer = cancel(shockTimer);
+      rageTimer = later(function () {
+        rageTimer = 0;
+        if (dead) return;
+        safeClass(card, 'blackcat-rage-shake', false);
+        safeClass(svg, 'blackcat-raging', false);
+        safeClass(svg, 'blackcat-shock-face', false);
+      }, 1700);
+      cue('hiss');
+      spawnFx(['', '', '', '', ''], 'blackcat-fx-smoke', 1500);
+      spawnFx(['💢'], 'blackcat-fx-anger', 1300);
+      think(RAGE_LINE, 3600);
+      if (typeof onRage === 'function') {
+        try { onRage(RAGE_LINE); } catch (_) {}
+      }
+    }
+
     /* Gesture classifier. Every tap is timestamped: four inside a 2s window
        purr immediately; otherwise a burst is settled once no further tap
        arrives within 250ms - one tap is a single (poke), two or more a double. */
     var TAP_GAP_MS = 250;
     var PURR_WINDOW_MS = 2000;
     var PURR_TAPS = 4;
+    var RAGE_WINDOW_MS = 3000;
+    var RAGE_TAPS = 5;
+    var RAGE_GAP_MS = 700;
     function tap() {
       if (dead) return;
       var t = clock();
+      jolt();
+      /* Only a continuous spree counts: a pause longer than RAGE_GAP_MS starts over. */
+      if (rageTaps.length && t - rageTaps[rageTaps.length - 1] > RAGE_GAP_MS) rageTaps = [];
+      rageTaps = rageTaps.filter(function (at) { return t - at <= RAGE_WINDOW_MS; });
+      rageTaps.push(t);
+      if (rageTaps.length >= RAGE_TAPS) {
+        rageTaps = [];
+        taps = [];
+        burst = 0;
+        tapTimer = cancel(tapTimer);
+        rage();
+        return;
+      }
       taps = taps.filter(function (at) { return t - at <= PURR_WINDOW_MS; });
       taps.push(t);
       tapTimer = cancel(tapTimer);
@@ -600,6 +721,12 @@
       idleTimer = cancel(idleTimer);
       yawnTimer = cancel(yawnTimer);
       thoughtTimer = cancel(thoughtTimer);
+      joltTimer = cancel(joltTimer);
+      shockTimer = cancel(shockTimer);
+      rageTimer = cancel(rageTimer);
+      fxNodes.forEach(function (node) { if (node.parentNode) node.parentNode.removeChild(node); });
+      fxNodes = [];
+      safeClass(host, 'blackcat-rage-shake', false);
       if (thought.parentNode) thought.parentNode.removeChild(thought);
       dead = true;
       celebrating = false;
@@ -612,9 +739,9 @@
 
     return {
       win: win, reset: reset, destroy: destroy, poke: poke,
-      tap: tap, peek: peek, purr: purr, think: think, activity: activity, eyeRoll: eyeRoll
+      tap: tap, peek: peek, purr: purr, rage: rage, think: think, activity: activity, eyeRoll: eyeRoll
     };
   }
 
-  root.KittingMascot = { create: create, svg: staticSvg };
+  root.KittingMascot = { create: create, svg: staticSvg, tsundere: TSUNDERE_LINES.slice(), rageLine: RAGE_LINE };
 }(typeof window === 'undefined' ? globalThis : window));
