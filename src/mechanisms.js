@@ -25,6 +25,7 @@
    const step=stage();
    if(!step){ready=true;draw();return;}
    host.innerHTML=retroSvg(step.svg);
+   photoStage(host.querySelector('svg'),step);
    board.dataset.stage=String(stageIndex);board.dataset.hits=String(hits);
    for(const target of host.querySelectorAll('[data-mech]')){
     if(typeof target.getBBox!=='function')continue;
@@ -38,6 +39,60 @@
    status.textContent='機關 '+(stageIndex+1)+' / '+def.stages.length+' · '+step.instruction+(step.count>1?' ['+hits+'/'+step.count+']':'');
    helper.hidden=false;
    helper.textContent=step.mode==='tap'?'不方便點？點這裡也可以敲':step.mode==='shake'?'不方便甩或搖？點這裡連敲':'不方便拖？點這裡完成組合';
+  }
+  // Picture mode: the level's hand-drawn mech-NN.jpg replaces the flat vector art.
+  // Tap / shake stages: the whole picture becomes the target (same data-mech id, so
+  // every rule, count, cue and sound is unchanged). Drag stages keep only the vector
+  // piece to drag and its drop zone, floating on the picture as cream-edged stickers.
+  const PHOTO_BOX={x:24,y:34,width:432,height:280};
+  function photoStage(svg,step){
+   const url=typeof root.KittingArt?.mechUrl==='function'?root.KittingArt.mechUrl(index):'';
+   if(!svg||!url||!step)return;
+   const ns='http://www.w3.org/2000/svg',drag=step.mode==='drag';
+   const anchors=drag?[...svg.querySelectorAll('[data-mech],[data-drop]')]:[];
+   const target=svg.querySelector('[data-mech="'+step.target+'"]');
+   const label=target?.getAttribute('aria-label')||step.instruction||'';
+   const keep=el=>anchors.some(a=>a===el||a.contains(el));
+   const chain=el=>anchors.some(a=>el.contains(a));
+   const hide=el=>{if(keep(el))return;if(chain(el)){for(const child of [...el.children])hide(child);return;}
+    const tag=String(el.tagName||'').toLowerCase();if(tag==='defs'||tag==='title')return;el.setAttribute('display','none');};
+   for(const child of [...svg.children])hide(child);
+   if(!drag)for(const el of svg.querySelectorAll('[data-mech]'))for(const name of ['data-mech','tabindex','role','aria-label'])el.removeAttribute(name);
+   const art=document.createElementNS(ns,'g');art.setAttribute('class','mech-photo-art');
+   if(!drag){art.setAttribute('data-mech',step.target);art.setAttribute('tabindex','0');art.setAttribute('role','button');art.setAttribute('aria-label',label);}
+   else art.setAttribute('aria-hidden','true');
+   const img=document.createElementNS(ns,'image');
+   for(const [k,v] of Object.entries({...PHOTO_BOX,href:url,preserveAspectRatio:'xMidYMid meet',class:'mech-photo-img'}))img.setAttribute(k,String(v));
+   const flash=document.createElementNS(ns,'rect');
+   for(const [k,v] of Object.entries({...PHOTO_BOX,rx:10,fill:'#fffbe9',class:'mech-photo-flash','pointer-events':'none'}))flash.setAttribute(k,String(v));
+   art.append(img,flash);
+   // Drop zones: same element (so the drop test is unchanged), drawn as a clean dashed "drop here" frame.
+   if(drag)for(const zone of svg.querySelectorAll('[data-drop]')){
+    let box=null;try{box=typeof zone.getBBox==='function'?zone.getBBox():null;}catch(_){}
+    zone.setAttribute('opacity','0');
+    if(!box||!box.width)continue;
+    const pad=6,marker=document.createElementNS(ns,'g');marker.setAttribute('class','mech-drop-marker');
+    const frame=document.createElementNS(ns,'rect');
+    for(const [k,v] of Object.entries({x:box.x-pad,y:box.y-pad,width:box.width+pad*2,height:box.height+pad*2,rx:14}))frame.setAttribute(k,String(v));
+    const tag=document.createElementNS(ns,'text');
+    for(const [k,v] of Object.entries({x:box.x+box.width/2,y:box.y+box.height/2+6,'text-anchor':'middle','font-size':17,'font-weight':900}))tag.setAttribute(k,String(v));
+    tag.textContent='放這裡 ⤵';marker.append(frame,tag);if(zone.getAttribute('transform'))marker.setAttribute('transform',zone.getAttribute('transform'));marker.setAttribute('pointer-events','none');zone.after(marker);
+   }
+   const first=[...svg.children].find(c=>String(c.tagName).toLowerCase()!=='defs');svg.insertBefore(art,first||null);
+   svg.classList.add('mech-photo','mech-photo-'+step.mode);
+   const count=Math.max(1,step.count||1);
+   if(count>1){
+    const bar=document.createElementNS(ns,'g');bar.setAttribute('class','mech-photo-progress');bar.setAttribute('aria-hidden','true');bar.setAttribute('pointer-events','none');
+    const w=Math.min(36,150/count),gap=6,total=count*w+(count-1)*gap,x0=240-total/2;
+    for(let i=0;i<count;i++){const seg=document.createElementNS(ns,'rect');
+     for(const [k,v] of Object.entries({x:x0+i*(w+gap),y:320,width:w,height:9,rx:4.5,'data-i':i,class:'mech-photo-seg'}))seg.setAttribute(k,String(v));bar.append(seg);}
+    svg.append(bar);
+   }
+   progress(svg,hits);
+  }
+  function progress(svg,n){
+   if(!svg)return;
+   for(const seg of svg.querySelectorAll('.mech-photo-seg'))seg.classList.toggle('filled',Number(seg.getAttribute('data-i'))<n);
   }
   function retroSvg(svg){return typeof root.KittingArt?.retro==='function'?root.KittingArt.retro(svg):svg;}
   function shade(svg){try{if(typeof root.KittingArt?.decorate==='function')root.KittingArt.decorate(svg);}catch(_){}}
@@ -82,7 +137,11 @@
    if(!box||!box.width)return;
    const label=String(step.cueLabel||CUE_LABELS[step.mode]||CUE_LABELS.tap),ns='http://www.w3.org/2000/svg';
    const width=Math.round(label.length*15+22),height=28;
-   const x=Math.min(480-width/2-6,Math.max(width/2+6,box.x+box.width/2)),y=Math.max(height+4,box.y-10);
+   const x=Math.min(480-width/2-6,Math.max(width/2+6,box.x+box.width/2));let y=Math.max(height+4,box.y-10);
+   // Never sit on a "drop here" frame: flip below the target instead.
+   const zones=[...svg.querySelectorAll('.mech-drop-marker rect')].map(r=>{try{return r.getBBox();}catch(_){return null;}}).filter(Boolean);
+   const covers=yy=>zones.some(z=>x-width/2<z.x+z.width&&z.x<x+width/2&&yy-height<z.y+z.height&&z.y<yy);
+   if(covers(y)){const below=Math.min(346,box.y+box.height+height+8);if(!covers(below))y=below;}
    const cue=document.createElementNS(ns,'g');cue.setAttribute('class','mech-cue');cue.setAttribute('aria-hidden','true');cue.setAttribute('pointer-events','none');
    const rect=document.createElementNS(ns,'rect');
    for(const [key,value] of Object.entries({x:x-width/2,y:y-height,width,height,rx:14,fill:'#252722',stroke:'#f9c94e','stroke-width':2.5}))rect.setAttribute(key,String(value));
@@ -118,7 +177,15 @@
   function mount(n,{revealed=false}={}){reset();index=n;stageIndex=0;hits=0;ready=revealed;draw();}
   function reveal(){
    if(ready||winning)return;
+   const before=host.querySelector('svg.mech-photo .mech-photo-img')?.getAttribute('href');
    ready=true;releaseGesture();draw();board.classList.add('mechanism-reveal');
+   // Cross-fade: the "before" picture melts away on top of the solved illustration.
+   const after=host.querySelector('svg.scene-illustration');
+   if(before&&after){
+    const fade=document.createElementNS('http://www.w3.org/2000/svg','image');
+    for(const [k,v] of Object.entries({...PHOTO_BOX,href:before,preserveAspectRatio:'xMidYMid meet',class:'mech-photo-fadeout','pointer-events':'none','aria-hidden':'true'}))fade.setAttribute(k,String(v));
+    after.append(fade);later(()=>fade.remove(),950);
+   }
    call(onCue,definition()?.revealCue||'clang');
    call(onBubble,definition()?.revealMessage||'原來，線索一直在裡面。');
    call(onReveal,definition());later(()=>board.classList.remove('mechanism-reveal'),1000);
@@ -128,6 +195,7 @@
    const step=stage();call(onInteract);call(onCue,step.mode==='tap'&&hits+1<(step.count||1)?'crack':step.cue||'tap');hits++;
    const svg=host.querySelector('svg');
    if(svg){for(let n=0;n<4;n++)svg.classList.remove('mech-hit-'+n);svg.classList.add('mech-hit-'+Math.min(hits,3));}
+   progress(svg,hits);
    board.dataset.hits=String(hits);
    if(hits<Math.max(1,step.count||1)){
     status.textContent='機關 '+(stageIndex+1)+' / '+definition().stages.length+' · '+step.instruction+' ['+hits+'/'+step.count+']';

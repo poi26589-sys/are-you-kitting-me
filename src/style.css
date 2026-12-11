@@ -205,7 +205,7 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
    The illustration shown after the mechanisms is already hand-drawn, so it is left alone. */
 .retro-defs{position:absolute;width:0;height:0;overflow:hidden}
 #scene-art{position:relative}
-#scene-art>svg.scene:not(.scene-illustration)>:not(.mech-cue):not(defs){filter:url(#retro-ink)}
+#scene-art>svg.scene:not(.scene-illustration)>:not(.mech-cue):not(defs):not(.mech-photo-art){filter:url(#retro-ink)}
 #scene-art::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;mix-blend-mode:multiply;opacity:.9;
  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22160%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.85%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%20.32%20%200%200%200%200%20.22%20%200%200%200%200%20.1%20%200%200%200%20-1.25%20.62%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22160%22%20height%3D%22160%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E"),radial-gradient(circle,#7a4a2433 .9px,transparent 1.25px);
  background-size:160px 160px,5px 5px}
@@ -229,3 +229,32 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 @keyframes mech-sweat{0%{opacity:0;transform:translateY(-4px) scale(.7)}25%{opacity:1;transform:none}100%{opacity:0;transform:translateY(16px) scale(.9)}}
 .mechanism-dragging .mech-action{display:none}
 @media(prefers-reduced-motion:reduce){.mech-action,.mech-action .mech-sweat{animation:none}}
+
+/* ---- Picture mode for locked mechanisms (mechanisms.js photoStage) ---- */
+.mech-photo .mech-photo-img{mix-blend-mode:multiply}
+.mech-photo .mech-photo-art{transform-box:view-box;transform-origin:50% 62%;cursor:pointer;outline:none}
+.mech-photo .mech-photo-art:focus-visible .mech-photo-img{filter:drop-shadow(0 0 4px #d96b52)}
+.mech-photo .mech-photo-flash{opacity:0;mix-blend-mode:screen}
+.mech-photo-shake .mech-photo-art{animation:photo-itch 2.6s ease-in-out infinite}
+.mech-photo-tap .mech-photo-art{animation:photo-breathe 2.4s ease-in-out infinite}
+.mechanism-bump .mech-photo .mech-photo-art{animation:photo-boing .6s cubic-bezier(.3,1.5,.5,1)}
+.mechanism-bump .mech-photo .mech-photo-flash{animation:photo-flash .5s ease-out}
+.mechanism-dragging .mech-photo .mech-photo-art{animation:none}
+@keyframes photo-itch{0%,82%,100%{transform:none}86%{transform:rotate(-1.6deg)}90%{transform:rotate(1.6deg)}94%{transform:rotate(-1deg)}}
+@keyframes photo-breathe{0%,100%{transform:none}50%{transform:scale(1.012)}}
+@keyframes photo-boing{0%{transform:none}16%{transform:scale(1.05,.93)}38%{transform:scale(.96,1.05) rotate(-2.2deg)}60%{transform:scale(1.02,.98) rotate(1.6deg)}80%{transform:rotate(-.6deg)}100%{transform:none}}
+@keyframes photo-flash{0%{opacity:.65}100%{opacity:0}}
+.mech-photo-progress .mech-photo-seg{fill:#f6f1e7;stroke:#1a1918;stroke-width:2;transition:fill .2s}
+.mech-photo-progress .mech-photo-seg.filled{fill:#d96b52}
+/* Drag stages: the piece and its drop zone float on the picture as stickers. */
+.mech-photo-drag [data-mech]{filter:drop-shadow(2px 0 0 #f6f1e7) drop-shadow(-2px 0 0 #f6f1e7) drop-shadow(0 2px 0 #f6f1e7) drop-shadow(0 -2px 0 #f6f1e7) drop-shadow(3px 4px 0 #1a191855)}
+.mech-photo-drag .mech-drop-marker{animation:photo-drop-pulse 1.5s ease-in-out infinite}
+@keyframes photo-drop-pulse{0%,100%{opacity:.75}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.mech-photo .mech-photo-art,.mech-photo-drag .mech-drop-marker{animation:none!important}}
+.mech-drop-marker rect{fill:#f6f1e7;fill-opacity:.12;stroke:#d96b52;stroke-width:3.5;stroke-dasharray:10 7}
+.scene.retro-print .mech-drop-marker text{fill:#1a1918;paint-order:stroke;stroke:#f6f1e7;stroke-width:5px}
+.mech-photo-fadeout{mix-blend-mode:multiply;animation:photo-fadeout .9s ease-in forwards}
+@keyframes photo-fadeout{0%{opacity:1}100%{opacity:0}}
+.mechanism-reveal .scene-illustration{animation:photo-reveal .9s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes photo-reveal{0%{transform:scale(.97)}60%{transform:scale(1.015)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.mech-photo-fadeout{animation:none;display:none}.mechanism-reveal .scene-illustration{animation:none}}

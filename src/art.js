@@ -69,7 +69,7 @@
   out=out.replace(/<svg\b([^>]*)>/,(tag,attrs)=>'<svg'+(/\bclass="/.test(attrs)?attrs.replace(/\bclass="/,'class="retro-print '):' class="retro-print"'+attrs)+'>'+RETRO_DEFS);
   return out;
  }
- const SHADE_SKIP='.mech-cue,.mech-action,title,defs,text,mask,pattern';
+ const SHADE_SKIP='.mech-cue,.mech-action,.mech-photo-art,.mech-drop-marker,.mech-photo [data-drop],[display="none"],title,defs,text,mask,pattern';
  function decorate(svg){
   if(!svg||typeof svg.querySelectorAll!=='function'||svg.dataset&&svg.dataset.retroShaded)return 0;
   if(svg.dataset)svg.dataset.retroShaded='1';
@@ -91,5 +91,7 @@
   }
   return added;
  }
- root.KittingArt={scene,catMark,illustration,illustrationUrl,retro,decorate,palette:RETRO_PALETTE};
+ /* Hand-drawn "before" picture shown while a level's mechanisms are still locked. */
+ function mechUrl(index){const n=Number(index)+1;return n>=1&&n<=sceneIds.length?'images/mech-'+String(n).padStart(2,'0')+'.jpg':'';}
+ root.KittingArt={scene,catMark,illustration,illustrationUrl,mechUrl,retro,decorate,palette:RETRO_PALETTE};
 })(typeof window==='undefined'?globalThis:window);

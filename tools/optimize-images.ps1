@@ -65,6 +65,7 @@ public static class KittingImages {
 New-Item -ItemType Directory -Force $Target | Out-Null
 $jobs = @()
 foreach ($n in 1..21) { $jobs += ,@(('level-{0:D2}' -f $n), 1100, 800, $true, 0, 0) }
+foreach ($n in 1..21) { $jobs += ,@(('mech-{0:D2}' -f $n), 1100, 800, $true, 0, 0) }
 $jobs += ,@('cat-idle', 760, 520, $true, 0, 0)
 $jobs += ,@('cat-celebrate', 620, 560, $true, 0, 0)
 $jobs += ,@('cat-shocked', 600, 600, $true, 0, 0)

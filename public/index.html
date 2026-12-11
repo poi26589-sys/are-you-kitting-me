@@ -228,7 +228,7 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
    The illustration shown after the mechanisms is already hand-drawn, so it is left alone. */
 .retro-defs{position:absolute;width:0;height:0;overflow:hidden}
 #scene-art{position:relative}
-#scene-art>svg.scene:not(.scene-illustration)>:not(.mech-cue):not(defs){filter:url(#retro-ink)}
+#scene-art>svg.scene:not(.scene-illustration)>:not(.mech-cue):not(defs):not(.mech-photo-art){filter:url(#retro-ink)}
 #scene-art::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;mix-blend-mode:multiply;opacity:.9;
  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22160%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.85%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22%2F%3E%3CfeColorMatrix%20values%3D%220%200%200%200%20.32%20%200%200%200%200%20.22%20%200%200%200%200%20.1%20%200%200%200%20-1.25%20.62%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22160%22%20height%3D%22160%22%20filter%3D%22url(%23n)%22%2F%3E%3C%2Fsvg%3E"),radial-gradient(circle,#7a4a2433 .9px,transparent 1.25px);
  background-size:160px 160px,5px 5px}
@@ -252,6 +252,35 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 @keyframes mech-sweat{0%{opacity:0;transform:translateY(-4px) scale(.7)}25%{opacity:1;transform:none}100%{opacity:0;transform:translateY(16px) scale(.9)}}
 .mechanism-dragging .mech-action{display:none}
 @media(prefers-reduced-motion:reduce){.mech-action,.mech-action .mech-sweat{animation:none}}
+
+/* ---- Picture mode for locked mechanisms (mechanisms.js photoStage) ---- */
+.mech-photo .mech-photo-img{mix-blend-mode:multiply}
+.mech-photo .mech-photo-art{transform-box:view-box;transform-origin:50% 62%;cursor:pointer;outline:none}
+.mech-photo .mech-photo-art:focus-visible .mech-photo-img{filter:drop-shadow(0 0 4px #d96b52)}
+.mech-photo .mech-photo-flash{opacity:0;mix-blend-mode:screen}
+.mech-photo-shake .mech-photo-art{animation:photo-itch 2.6s ease-in-out infinite}
+.mech-photo-tap .mech-photo-art{animation:photo-breathe 2.4s ease-in-out infinite}
+.mechanism-bump .mech-photo .mech-photo-art{animation:photo-boing .6s cubic-bezier(.3,1.5,.5,1)}
+.mechanism-bump .mech-photo .mech-photo-flash{animation:photo-flash .5s ease-out}
+.mechanism-dragging .mech-photo .mech-photo-art{animation:none}
+@keyframes photo-itch{0%,82%,100%{transform:none}86%{transform:rotate(-1.6deg)}90%{transform:rotate(1.6deg)}94%{transform:rotate(-1deg)}}
+@keyframes photo-breathe{0%,100%{transform:none}50%{transform:scale(1.012)}}
+@keyframes photo-boing{0%{transform:none}16%{transform:scale(1.05,.93)}38%{transform:scale(.96,1.05) rotate(-2.2deg)}60%{transform:scale(1.02,.98) rotate(1.6deg)}80%{transform:rotate(-.6deg)}100%{transform:none}}
+@keyframes photo-flash{0%{opacity:.65}100%{opacity:0}}
+.mech-photo-progress .mech-photo-seg{fill:#f6f1e7;stroke:#1a1918;stroke-width:2;transition:fill .2s}
+.mech-photo-progress .mech-photo-seg.filled{fill:#d96b52}
+/* Drag stages: the piece and its drop zone float on the picture as stickers. */
+.mech-photo-drag [data-mech]{filter:drop-shadow(2px 0 0 #f6f1e7) drop-shadow(-2px 0 0 #f6f1e7) drop-shadow(0 2px 0 #f6f1e7) drop-shadow(0 -2px 0 #f6f1e7) drop-shadow(3px 4px 0 #1a191855)}
+.mech-photo-drag .mech-drop-marker{animation:photo-drop-pulse 1.5s ease-in-out infinite}
+@keyframes photo-drop-pulse{0%,100%{opacity:.75}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.mech-photo .mech-photo-art,.mech-photo-drag .mech-drop-marker{animation:none!important}}
+.mech-drop-marker rect{fill:#f6f1e7;fill-opacity:.12;stroke:#d96b52;stroke-width:3.5;stroke-dasharray:10 7}
+.scene.retro-print .mech-drop-marker text{fill:#1a1918;paint-order:stroke;stroke:#f6f1e7;stroke-width:5px}
+.mech-photo-fadeout{mix-blend-mode:multiply;animation:photo-fadeout .9s ease-in forwards}
+@keyframes photo-fadeout{0%{opacity:1}100%{opacity:0}}
+.mechanism-reveal .scene-illustration{animation:photo-reveal .9s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes photo-reveal{0%{transform:scale(.97)}60%{transform:scale(1.015)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.mech-photo-fadeout{animation:none;display:none}.mechanism-reveal .scene-illustration{animation:none}}
 
 /* Kitting Effects: deliberately isolated from the game's authored styles. */
 .kfx-confetti-layer,.kfx-spill-layer,.kfx-spit-layer{position:fixed;inset:0;pointer-events:none;overflow:visible}
@@ -1202,7 +1231,7 @@ window.KittingLevels = [
   out=out.replace(/<svg\b([^>]*)>/,(tag,attrs)=>'<svg'+(/\bclass="/.test(attrs)?attrs.replace(/\bclass="/,'class="retro-print '):' class="retro-print"'+attrs)+'>'+RETRO_DEFS);
   return out;
  }
- const SHADE_SKIP='.mech-cue,.mech-action,title,defs,text,mask,pattern';
+ const SHADE_SKIP='.mech-cue,.mech-action,.mech-photo-art,.mech-drop-marker,.mech-photo [data-drop],[display="none"],title,defs,text,mask,pattern';
  function decorate(svg){
   if(!svg||typeof svg.querySelectorAll!=='function'||svg.dataset&&svg.dataset.retroShaded)return 0;
   if(svg.dataset)svg.dataset.retroShaded='1';
@@ -1224,7 +1253,9 @@ window.KittingLevels = [
   }
   return added;
  }
- root.KittingArt={scene,catMark,illustration,illustrationUrl,retro,decorate,palette:RETRO_PALETTE};
+ /* Hand-drawn "before" picture shown while a level's mechanisms are still locked. */
+ function mechUrl(index){const n=Number(index)+1;return n>=1&&n<=sceneIds.length?'images/mech-'+String(n).padStart(2,'0')+'.jpg':'';}
+ root.KittingArt={scene,catMark,illustration,illustrationUrl,mechUrl,retro,decorate,palette:RETRO_PALETTE};
 })(typeof window==='undefined'?globalThis:window);
 
 (function(root){
@@ -3688,6 +3719,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
    const step=stage();
    if(!step){ready=true;draw();return;}
    host.innerHTML=retroSvg(step.svg);
+   photoStage(host.querySelector('svg'),step);
    board.dataset.stage=String(stageIndex);board.dataset.hits=String(hits);
    for(const target of host.querySelectorAll('[data-mech]')){
     if(typeof target.getBBox!=='function')continue;
@@ -3701,6 +3733,60 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
    status.textContent='機關 '+(stageIndex+1)+' / '+def.stages.length+' · '+step.instruction+(step.count>1?' ['+hits+'/'+step.count+']':'');
    helper.hidden=false;
    helper.textContent=step.mode==='tap'?'不方便點？點這裡也可以敲':step.mode==='shake'?'不方便甩或搖？點這裡連敲':'不方便拖？點這裡完成組合';
+  }
+  // Picture mode: the level's hand-drawn mech-NN.jpg replaces the flat vector art.
+  // Tap / shake stages: the whole picture becomes the target (same data-mech id, so
+  // every rule, count, cue and sound is unchanged). Drag stages keep only the vector
+  // piece to drag and its drop zone, floating on the picture as cream-edged stickers.
+  const PHOTO_BOX={x:24,y:34,width:432,height:280};
+  function photoStage(svg,step){
+   const url=typeof root.KittingArt?.mechUrl==='function'?root.KittingArt.mechUrl(index):'';
+   if(!svg||!url||!step)return;
+   const ns='http://www.w3.org/2000/svg',drag=step.mode==='drag';
+   const anchors=drag?[...svg.querySelectorAll('[data-mech],[data-drop]')]:[];
+   const target=svg.querySelector('[data-mech="'+step.target+'"]');
+   const label=target?.getAttribute('aria-label')||step.instruction||'';
+   const keep=el=>anchors.some(a=>a===el||a.contains(el));
+   const chain=el=>anchors.some(a=>el.contains(a));
+   const hide=el=>{if(keep(el))return;if(chain(el)){for(const child of [...el.children])hide(child);return;}
+    const tag=String(el.tagName||'').toLowerCase();if(tag==='defs'||tag==='title')return;el.setAttribute('display','none');};
+   for(const child of [...svg.children])hide(child);
+   if(!drag)for(const el of svg.querySelectorAll('[data-mech]'))for(const name of ['data-mech','tabindex','role','aria-label'])el.removeAttribute(name);
+   const art=document.createElementNS(ns,'g');art.setAttribute('class','mech-photo-art');
+   if(!drag){art.setAttribute('data-mech',step.target);art.setAttribute('tabindex','0');art.setAttribute('role','button');art.setAttribute('aria-label',label);}
+   else art.setAttribute('aria-hidden','true');
+   const img=document.createElementNS(ns,'image');
+   for(const [k,v] of Object.entries({...PHOTO_BOX,href:url,preserveAspectRatio:'xMidYMid meet',class:'mech-photo-img'}))img.setAttribute(k,String(v));
+   const flash=document.createElementNS(ns,'rect');
+   for(const [k,v] of Object.entries({...PHOTO_BOX,rx:10,fill:'#fffbe9',class:'mech-photo-flash','pointer-events':'none'}))flash.setAttribute(k,String(v));
+   art.append(img,flash);
+   // Drop zones: same element (so the drop test is unchanged), drawn as a clean dashed "drop here" frame.
+   if(drag)for(const zone of svg.querySelectorAll('[data-drop]')){
+    let box=null;try{box=typeof zone.getBBox==='function'?zone.getBBox():null;}catch(_){}
+    zone.setAttribute('opacity','0');
+    if(!box||!box.width)continue;
+    const pad=6,marker=document.createElementNS(ns,'g');marker.setAttribute('class','mech-drop-marker');
+    const frame=document.createElementNS(ns,'rect');
+    for(const [k,v] of Object.entries({x:box.x-pad,y:box.y-pad,width:box.width+pad*2,height:box.height+pad*2,rx:14}))frame.setAttribute(k,String(v));
+    const tag=document.createElementNS(ns,'text');
+    for(const [k,v] of Object.entries({x:box.x+box.width/2,y:box.y+box.height/2+6,'text-anchor':'middle','font-size':17,'font-weight':900}))tag.setAttribute(k,String(v));
+    tag.textContent='放這裡 ⤵';marker.append(frame,tag);if(zone.getAttribute('transform'))marker.setAttribute('transform',zone.getAttribute('transform'));marker.setAttribute('pointer-events','none');zone.after(marker);
+   }
+   const first=[...svg.children].find(c=>String(c.tagName).toLowerCase()!=='defs');svg.insertBefore(art,first||null);
+   svg.classList.add('mech-photo','mech-photo-'+step.mode);
+   const count=Math.max(1,step.count||1);
+   if(count>1){
+    const bar=document.createElementNS(ns,'g');bar.setAttribute('class','mech-photo-progress');bar.setAttribute('aria-hidden','true');bar.setAttribute('pointer-events','none');
+    const w=Math.min(36,150/count),gap=6,total=count*w+(count-1)*gap,x0=240-total/2;
+    for(let i=0;i<count;i++){const seg=document.createElementNS(ns,'rect');
+     for(const [k,v] of Object.entries({x:x0+i*(w+gap),y:320,width:w,height:9,rx:4.5,'data-i':i,class:'mech-photo-seg'}))seg.setAttribute(k,String(v));bar.append(seg);}
+    svg.append(bar);
+   }
+   progress(svg,hits);
+  }
+  function progress(svg,n){
+   if(!svg)return;
+   for(const seg of svg.querySelectorAll('.mech-photo-seg'))seg.classList.toggle('filled',Number(seg.getAttribute('data-i'))<n);
   }
   function retroSvg(svg){return typeof root.KittingArt?.retro==='function'?root.KittingArt.retro(svg):svg;}
   function shade(svg){try{if(typeof root.KittingArt?.decorate==='function')root.KittingArt.decorate(svg);}catch(_){}}
@@ -3745,7 +3831,11 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
    if(!box||!box.width)return;
    const label=String(step.cueLabel||CUE_LABELS[step.mode]||CUE_LABELS.tap),ns='http://www.w3.org/2000/svg';
    const width=Math.round(label.length*15+22),height=28;
-   const x=Math.min(480-width/2-6,Math.max(width/2+6,box.x+box.width/2)),y=Math.max(height+4,box.y-10);
+   const x=Math.min(480-width/2-6,Math.max(width/2+6,box.x+box.width/2));let y=Math.max(height+4,box.y-10);
+   // Never sit on a "drop here" frame: flip below the target instead.
+   const zones=[...svg.querySelectorAll('.mech-drop-marker rect')].map(r=>{try{return r.getBBox();}catch(_){return null;}}).filter(Boolean);
+   const covers=yy=>zones.some(z=>x-width/2<z.x+z.width&&z.x<x+width/2&&yy-height<z.y+z.height&&z.y<yy);
+   if(covers(y)){const below=Math.min(346,box.y+box.height+height+8);if(!covers(below))y=below;}
    const cue=document.createElementNS(ns,'g');cue.setAttribute('class','mech-cue');cue.setAttribute('aria-hidden','true');cue.setAttribute('pointer-events','none');
    const rect=document.createElementNS(ns,'rect');
    for(const [key,value] of Object.entries({x:x-width/2,y:y-height,width,height,rx:14,fill:'#252722',stroke:'#f9c94e','stroke-width':2.5}))rect.setAttribute(key,String(value));
@@ -3781,7 +3871,15 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
   function mount(n,{revealed=false}={}){reset();index=n;stageIndex=0;hits=0;ready=revealed;draw();}
   function reveal(){
    if(ready||winning)return;
+   const before=host.querySelector('svg.mech-photo .mech-photo-img')?.getAttribute('href');
    ready=true;releaseGesture();draw();board.classList.add('mechanism-reveal');
+   // Cross-fade: the "before" picture melts away on top of the solved illustration.
+   const after=host.querySelector('svg.scene-illustration');
+   if(before&&after){
+    const fade=document.createElementNS('http://www.w3.org/2000/svg','image');
+    for(const [k,v] of Object.entries({...PHOTO_BOX,href:before,preserveAspectRatio:'xMidYMid meet',class:'mech-photo-fadeout','pointer-events':'none','aria-hidden':'true'}))fade.setAttribute(k,String(v));
+    after.append(fade);later(()=>fade.remove(),950);
+   }
    call(onCue,definition()?.revealCue||'clang');
    call(onBubble,definition()?.revealMessage||'原來，線索一直在裡面。');
    call(onReveal,definition());later(()=>board.classList.remove('mechanism-reveal'),1000);
@@ -3791,6 +3889,7 @@ ${txt(368,75,'我直接講！',17,'text-anchor="middle" font-weight="900"')}
    const step=stage();call(onInteract);call(onCue,step.mode==='tap'&&hits+1<(step.count||1)?'crack':step.cue||'tap');hits++;
    const svg=host.querySelector('svg');
    if(svg){for(let n=0;n<4;n++)svg.classList.remove('mech-hit-'+n);svg.classList.add('mech-hit-'+Math.min(hits,3));}
+   progress(svg,hits);
    board.dataset.hits=String(hits);
    if(hits<Math.max(1,step.count||1)){
     status.textContent='機關 '+(stageIndex+1)+' / '+definition().stages.length+' · '+step.instruction+' ['+hits+'/'+step.count+']';

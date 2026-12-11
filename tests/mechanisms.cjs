@@ -47,9 +47,21 @@ a.mech.destroy();check(!a.document.querySelector('.mechanism-helper')&&!a.docume
  for(const def of r.ctx.KittingSceneDefs)for(const [n,st] of def.stages.entries()){const out=art.retro(st.svg);
   check(!old.test(out)&&/class="retro-print /.test(out)&&out.includes('id="retro-dots"')&&out.includes('id="retro-hatch"'),def.id+' stage '+(n+1)+' uses the retro palette and print patterns');
   check(out.includes('data-mech="'+st.target+'"'),def.id+' stage '+(n+1)+' keeps its interactive target');}
- r.mech.mount(1);const svg=r.host.querySelector('svg');
- check(svg.classList.contains('retro-print')&&svg.querySelectorAll('.retro-shade').length>0,'rendered stages get halftone shading');
- check([...svg.querySelectorAll('.retro-shade')].every(n=>!n.hasAttribute('data-mech')&&n.getAttribute('pointer-events')==='none'),'shading copies are inert (no data-mech, no pointer events)');
- check(svg.querySelectorAll('[data-mech]').length===r.ctx.KittingSceneDefs[1].stages[0].svg.split('data-mech="').length-1,'shading does not duplicate interactive targets');
+ // Picture mode: every locked stage shows its level's mech-NN.jpg and keeps exactly one live target.
+ for(const [i,def] of r.ctx.KittingSceneDefs.entries())for(let n=0;n<def.stages.length;n++){
+  r.mech.mount(i);
+  for(let k=0;k<n;k++){const st=def.stages[k],t=r.host.querySelector('[data-mech="'+st.target+'"]');
+   if(st.mode==='drag')r.fire(t,'keydown',{key:'Enter'});else for(let c=0;c<(st.count||1);c++)r.fire(t,'click');}
+  const st=def.stages[n],svg=r.host.querySelector('svg'),want='images/mech-'+String(i+1).padStart(2,'0')+'.jpg',tag=def.id+' stage '+(n+1);
+  check(r.mech.stage===n&&svg.classList.contains('mech-photo')&&svg.querySelector('.mech-photo-img')?.getAttribute('href')===want,tag+' shows '+want);
+  const live=[...svg.querySelectorAll('[data-mech]')].filter(e=>e.getAttribute('display')!=='none'&&!e.closest('[display="none"]'));
+  check(live.length>=1&&live.every(e=>e.dataset.mech!==st.target||!e.closest('[display="none"]'))&&svg.querySelectorAll('[data-mech="'+st.target+'"]').length===1,tag+' keeps exactly one visible '+st.target+' target');
+  if(st.mode==='drag'){const zone=svg.querySelector('[data-drop="'+st.drop+'"]');check(zone&&!zone.closest('[display="none"]'),tag+' keeps its drop zone');}
+  else check(svg.querySelector('[data-mech="'+st.target+'"]').classList.contains('mech-photo-art'),tag+': the whole picture is the '+st.mode+' target');
+  check([...svg.querySelectorAll('.retro-shade')].every(e=>!e.hasAttribute('data-mech')&&e.getAttribute('pointer-events')==='none'),tag+' shading copies are inert');
+ }
+ r.mech.mount(1);const gift=r.host.querySelector('[data-mech="gift"]');check(gift.classList.contains('mech-photo-art'),'leg shake target is the picture');
+ r.mech.mount(0);const rockArt=r.host.querySelector('[data-mech="rock"]');r.fire(rockArt,'click');
+ check(r.host.querySelectorAll('.mech-photo-seg.filled').length===1&&r.host.querySelectorAll('.mech-photo-seg').length===3,'multi-tap stage shows a 1/3 progress bar');
  r.mech.destroy();}
 console.log('PASS '+checks+' multi-stage mechanism assertions');
