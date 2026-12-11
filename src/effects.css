@@ -7,7 +7,7 @@
 .kfx-confetti-piece:nth-child(3n){width:7px;height:7px;border-radius:50%}
 .kfx-confetti-piece:nth-child(4n){height:11px;transform-origin:center}
 .kfx-confetti-layer.kfx-reduced .kfx-confetti-piece{top:auto;opacity:.88;animation:none;transform:rotate(0)}
-.kfx-bean{position:fixed;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:transparent;pointer-events:auto;touch-action:none;cursor:grab;transform:rotate(var(--kfx-tilt));filter:drop-shadow(2px 3px 0 #25272226)}
+.kfx-bean{position:fixed;display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:transparent;outline:none;-webkit-tap-highlight-color:transparent;pointer-events:auto;touch-action:none;cursor:grab;transform:rotate(var(--kfx-tilt));filter:drop-shadow(2px 3px 0 #1a191840)}
 .kfx-bean:active{cursor:grabbing}
 .kfx-bean svg{display:block;width:100%;height:100%;overflow:visible}
 .kfx-bean:focus-visible{outline:3px solid #f9c94e;outline-offset:3px}

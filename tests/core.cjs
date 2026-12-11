@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const core=require('../src/core.js');
-const ctx={window:{}};vm.createContext(ctx);vm.runInContext(fs.readFileSync('src/levels.js','utf8'),ctx);vm.runInContext(fs.readFileSync('src/art.js','utf8'),ctx);
+const ctx={window:{}};vm.createContext(ctx);vm.runInContext(require('./levels-source.cjs'),ctx);vm.runInContext(fs.readFileSync('src/art.js','utf8'),ctx);
 const levels=ctx.window.KittingLevels;let checks=0;
 function check(v,label){assert.ok(v,label);checks++;}
 for(const [n,level] of levels.entries()){
@@ -8,7 +8,7 @@ for(const [n,level] of levels.entries()){
  check(core.accepts(level,'  '+level.answer.toUpperCase()+'!!!  '),level.id+' case/punctuation');
  for(const alias of level.aliases)check(core.accepts(level,alias),level.id+' alias '+alias);
  check(!core.accepts(level,'completely wrong answer'),level.id+' reject wrong');
- check(level.example&&level.translation&&level.usage&&level.literal&&level.hint,level.id+' adult card complete');
+ check(level.example&&level.translation&&level.usage&&level.literal&&level.hints?.length===3&&level.punExplanation,level.id+' adult card complete');
  const svg=ctx.window.KittingArt.scene(n);check(svg.includes('data-prop=')&&svg.includes('role="button"'),level.id+' interactive SVG');
 }
 check(core.accepts(levels[8],"Steal Maya’s thunder!"),'possessive name');
@@ -42,4 +42,16 @@ check(core.retirementPlan(()=>{throw Error('x')}).every(x=>!x)&&core.retirementP
  for(const [id,v] of [['cheetah','cheater'],['purrfect','perfect'],['dietolove','love to death'],['dietolove','dying to love'],['cake','easy as pie']])check(J(id,v)==='near'&&!core.accepts(by(id),v),id+' near miss '+v);
  for(const [id,v] of [['dietolove','die to live'],['tears','bears'],['cake','cake'],['leg','']])check(J(id,v)==='wrong',id+' rejects '+JSON.stringify(v));
  for(const level of levels)for(const word of level.near?.words||[])check(!core.accepts(level,word),level.id+' near word is never accepted: '+word);}
+// levels.json: valid JSON, three-step hints that never give the answer away early, and a pun explanation.
+{const raw=JSON.parse(fs.readFileSync('src/levels.json','utf8'));check(Array.isArray(raw)&&raw.length===levels.length,'src/levels.json parses as the level array');
+ const norm=t=>String(t).toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^a-z' ]+/g,' ');
+ for(const level of levels){
+  check(Array.isArray(level.hints)&&level.hints.length===3&&level.hints.every(h=>typeof h==='string'&&h.trim().length>=8),level.id+' has three hint steps');
+  check(new Set(level.hints).size===3,level.id+' hint steps are all different');
+  const words=norm(level.answer).split(/\s+/).filter(w=>w.length>=3&&w!=='the'),whole=norm(level.answer).trim();
+  for(const [n,hint] of level.hints.entries()){const h=' '+norm(hint)+' ';
+   check(!h.includes(' '+whole+' '),level.id+' hint '+(n+1)+' never spells the whole answer');
+   if(n<2)check(words.every(w=>!h.includes(' '+w+' ')),level.id+' hint '+(n+1)+' contains no answer word');}
+  check(typeof level.punExplanation==='string'&&level.punExplanation.length>=30&&norm(level.punExplanation).includes(norm(level.answer).split(/\s+/).find(w=>w.length>=3)||''),level.id+' has a pun explanation that names the answer');
+  check(!('hint' in level),level.id+' uses hints[] instead of the old single hint');}}
 console.log(`PASS ${checks} core/content/SVG checks across all ${levels.length} levels`);

@@ -33,7 +33,7 @@ for(let n=0;n<ids.length;n++){
   }
  }
  check(a.mech.ready,ids[n]+' reveal achieved');check(!!a.host.querySelector('[data-prop]'),ids[n]+' reveal original clues');
- a.mech.win();check(a.host.querySelector('svg.scene-win .win-art')?.getAttribute('href')==='images/win-'+String(n+1).padStart(2,'0')+'.jpg'&&a.board.classList.contains('mechanism-winning'),ids[n]+' BINGO shows its hand-drawn win picture');check(String(a.ctx.KittingSceneDefs[n].winSvg).includes('scene-win-'+ids[n]),ids[n]+' keeps a unique vector victory scene as fallback');
+ a.mech.win();check(a.host.querySelector('svg.scene-win .win-art')?.getAttribute('href')==='images/win-'+String(n+1).padStart(2,'0')+'.png'&&a.board.classList.contains('mechanism-winning'),ids[n]+' BINGO shows its hand-drawn win picture');check(String(a.ctx.KittingSceneDefs[n].winSvg).includes('scene-win-'+ids[n]),ids[n]+' keeps a unique vector victory scene as fallback');
  check(a.document.querySelector('.mechanism-helper').hidden,ids[n]+' helper hidden during victory');
 }
 check(a.reveals===ids.length,'all '+ids.length+' reveal callbacks');
@@ -47,12 +47,12 @@ a.mech.destroy();check(!a.document.querySelector('.mechanism-helper')&&!a.docume
  for(const def of r.ctx.KittingSceneDefs)for(const [n,st] of def.stages.entries()){const out=art.retro(st.svg);
   check(!old.test(out)&&/class="retro-print /.test(out)&&out.includes('id="retro-dots"')&&out.includes('id="retro-hatch"'),def.id+' stage '+(n+1)+' uses the retro palette and print patterns');
   check(out.includes('data-mech="'+st.target+'"'),def.id+' stage '+(n+1)+' keeps its interactive target');}
- // Picture mode: every locked stage shows its level's mech-NN.jpg and keeps exactly one live target.
+ // Picture mode: every locked stage shows its level's mech-NN.png and keeps exactly one live target.
  for(const [i,def] of r.ctx.KittingSceneDefs.entries())for(let n=0;n<def.stages.length;n++){
   r.mech.mount(i);
   for(let k=0;k<n;k++){const st=def.stages[k],t=r.host.querySelector('[data-mech="'+st.target+'"]');
    if(st.mode==='drag')r.fire(t,'keydown',{key:'Enter'});else for(let c=0;c<(st.count||1);c++)r.fire(t,'click');}
-  const st=def.stages[n],svg=r.host.querySelector('svg'),want='images/mech-'+String(i+1).padStart(2,'0')+'.jpg',tag=def.id+' stage '+(n+1);
+  const st=def.stages[n],svg=r.host.querySelector('svg'),want='images/mech-'+String(i+1).padStart(2,'0')+'.png',tag=def.id+' stage '+(n+1);
   check(r.mech.stage===n&&svg.classList.contains('mech-photo')&&svg.querySelector('.mech-photo-img')?.getAttribute('href')===want,tag+' shows '+want);
   const live=[...svg.querySelectorAll('[data-mech]')].filter(e=>e.getAttribute('display')!=='none'&&!e.closest('[display="none"]'));
   check(live.length>=1&&live.every(e=>e.dataset.mech!==st.target||!e.closest('[display="none"]'))&&svg.querySelectorAll('[data-mech="'+st.target+'"]').length===1,tag+' keeps exactly one visible '+st.target+' target');

@@ -86,22 +86,31 @@
       confettiTimer = root.setTimeout(removeConfetti, 2400);
     }
 
+    // Rubber-hose kidney bean drawn to match the hand-drawn level-03 picture: thick ink outline,
+    // tomato-red body, halftone dots, a cream highlight, pie-cut eyes and a grin (no flat pastel blobs).
     function beanSvg(index) {
       var svg = doc.createElementNS(SVG_NS, 'svg');
       svg.setAttribute('viewBox', '0 0 64 64');
       svg.setAttribute('focusable', 'false');
-      var body = doc.createElementNS(SVG_NS, 'path');
-      body.setAttribute('d', 'M31 5C16 4 7 18 11 31c-3 15 8 25 23 27 16 1 24-10 19-20 12-8 3-28-22-33Z');
-      body.setAttribute('fill', index % 2 ? '#eea6a0' : '#ed764a');
-      body.setAttribute('stroke', '#252722'); body.setAttribute('stroke-width', '2.5');
-      svg.appendChild(body);
-      [24, 39].forEach(function (x) {
-        var eye = doc.createElementNS(SVG_NS, 'circle'); eye.setAttribute('cx', x); eye.setAttribute('cy', '31'); eye.setAttribute('r', '2.2'); eye.setAttribute('fill', '#252722'); svg.appendChild(eye);
+      svg.setAttribute('class', 'kfx-bean-art');
+      function add(tag, attrs) { var el = doc.createElementNS(SVG_NS, tag); for (var k in attrs) el.setAttribute(k, attrs[k]); svg.appendChild(el); return el; }
+      var id = 'kfx-dots-' + index, shape = 'M33 4C19 2 8 13 9 27c1 7 6 10 5 17-1 10 8 17 20 16 14-1 23-10 21-22-1-7-6-10-5-16 1-11-6-17-17-18Z';
+      var defs = add('defs', {}), pattern = doc.createElementNS(SVG_NS, 'pattern');
+      pattern.setAttribute('id', id); pattern.setAttribute('width', '4'); pattern.setAttribute('height', '4'); pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+      var dot = doc.createElementNS(SVG_NS, 'circle'); dot.setAttribute('cx', '1'); dot.setAttribute('cy', '1'); dot.setAttribute('r', '.75'); dot.setAttribute('fill', '#8f2416');
+      pattern.appendChild(dot); defs.appendChild(pattern);
+      add('path', { d: shape, fill: index % 3 === 1 ? '#e5533a' : '#e04a32' });
+      add('path', { d: 'M47 22c4 9 2 22-6 29-7 5-17 6-24 3 9 0 21-4 26-14 3-6 4-12 4-18Z', fill: 'url(#' + id + ')', opacity: '.55' });
+      add('path', { d: 'M18 13c4-5 10-6 14-5-6 2-10 5-12 10Z', fill: '#f6e7c9' });
+      add('path', { d: shape, fill: 'none', stroke: '#1a1918', 'stroke-width': '3.4', 'stroke-linejoin': 'round' });
+      [[25, 27], [38, 26]].forEach(function (p, n) {
+        add('ellipse', { cx: p[0], cy: p[1], rx: '4.6', ry: '6', fill: '#fbf4e4', stroke: '#1a1918', 'stroke-width': '2' });
+        add('path', { d: 'M' + (p[0] - 2.4) + ' ' + (p[1] - 1) + 'a2.6 3.2 0 1 0 4.8 0l-2.4 1.6Z', fill: '#1a1918', transform: index % 2 && n ? 'translate(1 1)' : '' });
       });
-      var mouth = doc.createElementNS(SVG_NS, 'path');
-      mouth.setAttribute('d', 'M24 40q7 7 15 0'); mouth.setAttribute('fill', 'none'); mouth.setAttribute('stroke', '#252722'); mouth.setAttribute('stroke-width', '2.3'); svg.appendChild(mouth);
+      add('path', { d: index % 2 ? 'M23 38q8 9 17 0q-8 3-17 0Z' : 'M24 39q7 6 14 0', fill: index % 2 ? '#5c1a12' : 'none', stroke: '#1a1918', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
       return svg;
     }
+
     function beanPosition(index, rect) {
       var view = viewport(), x, y;
       if (rect && index < 3) {

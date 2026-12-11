@@ -20,14 +20,14 @@
     think: function () {},
     activity: function () {}
   };
-  /* Hand-drawn illustrations (assets/images, served as images/*.jpg). They sit first in each
+  /* Hand-drawn illustrations (assets/images, served as images/*.png with a transparent background). They sit first in each
      pose group, so pose animations move them and the boss crown (inserted after .blackcat-head)
      still draws on top. CSS hides the vector cat parts once .blackcat-illustrated is set. */
   var ART = {
     paper: { class: 'blackcat-paper', x: '4', y: '4', width: '312', height: '212', rx: '16' },
-    idle: { class: 'blackcat-art blackcat-art-idle', href: 'images/cat-idle.jpg', x: '21', y: '12', width: '278', height: '200', preserveAspectRatio: 'xMidYMid meet' },
-    shocked: { class: 'blackcat-art blackcat-art-shocked', href: 'images/cat-shocked.jpg', x: '67', y: '8', width: '186', height: '206', preserveAspectRatio: 'xMidYMid meet' },
-    celebrate: { class: 'blackcat-art blackcat-art-celebrate', href: 'images/cat-celebrate.jpg', x: '58', y: '24', width: '204', height: '186', preserveAspectRatio: 'xMidYMid meet' }
+    idle: { class: 'blackcat-art blackcat-art-idle', href: 'images/cat-idle.png', x: '21', y: '12', width: '278', height: '200', preserveAspectRatio: 'xMidYMid meet' },
+    shocked: { class: 'blackcat-art blackcat-art-shocked', href: 'images/cat-shocked.png', x: '67', y: '8', width: '186', height: '206', preserveAspectRatio: 'xMidYMid meet' },
+    celebrate: { class: 'blackcat-art blackcat-art-celebrate', href: 'images/cat-celebrate.png', x: '58', y: '24', width: '204', height: '186', preserveAspectRatio: 'xMidYMid meet' }
   };
   /* Everything drawn on the card (cat, hearts, confetti) is clipped to the card's inner edge,
      so jumps, squash-and-stretch and celebrate poses never poke out onto the dark sidebar. */

@@ -159,7 +159,7 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 }
 
 /* Level clue illustrations (shown after the mechanisms): multiply the PNG white into the paper. */
-.scene-illustration .illustration-art{mix-blend-mode:multiply;filter:contrast(1.08) saturate(1.04)}
+.scene-illustration .illustration-art{filter:contrast(1.08) saturate(1.04)}
 .scene-illustration .illustration-prop{cursor:pointer;transform-box:view-box;transform-origin:50% 55%;outline:none}
 .scene-illustration .illustration-prop:focus-visible .illustration-art{filter:contrast(1.08) drop-shadow(0 0 4px #e87447)}
 .scene-illustration .illustration-prop.poked{animation:illustration-poke .55s cubic-bezier(.3,1.5,.5,1)}
@@ -223,7 +223,7 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 @media(prefers-reduced-motion:reduce){.mech-action,.mech-action .mech-sweat{animation:none}}
 
 /* ---- Picture mode for locked mechanisms (mechanisms.js photoStage) ---- */
-.mech-photo .mech-photo-img{mix-blend-mode:multiply}
+.mech-photo .mech-photo-img{mix-blend-mode:normal}
 .mech-photo .mech-photo-art{transform-box:view-box;transform-origin:50% 62%;cursor:pointer;outline:none}
 .mech-photo .mech-photo-art:focus-visible .mech-photo-img{filter:drop-shadow(0 0 4px #d96b52)}
 .mech-photo .mech-photo-flash{opacity:0;mix-blend-mode:screen}
@@ -241,7 +241,7 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 /* Drag stages: the piece and its drop zone float on the picture as stickers. */
 @keyframes photo-drop-pulse{0%,100%{opacity:.75}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.mech-photo .mech-photo-art{animation:none!important}}
-.mech-photo-fadeout{mix-blend-mode:multiply;animation:photo-fadeout .9s ease-in forwards}
+.mech-photo-fadeout{animation:photo-fadeout .9s ease-in forwards}
 @keyframes photo-fadeout{0%{opacity:1}100%{opacity:0}}
 .mechanism-reveal .scene-illustration{animation:photo-reveal .9s cubic-bezier(.2,.9,.3,1.15)}
 @keyframes photo-reveal{0%{transform:scale(.97)}60%{transform:scale(1.015)}100%{transform:none}}
@@ -283,3 +283,46 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 .evidence .evidence-hint{font-family:"Courier New",Courier,monospace;font-weight:700;letter-spacing:.04em}
 /* Drag stages use the whole board: the decorative corner tag steps aside so it never covers a prop or ring. */
 .scene-board.mechanism-drag-stage #scene-tag{visibility:hidden}
+/* ---- Progressive hint ladder + pun explanation (app.js hintPanel / cardContent) ---- */
+.hint-ladder{list-style:none;margin:16px 0 8px;padding:0;display:grid;gap:10px}
+.hint-step{position:relative;padding:12px 14px 12px 14px;border:2px solid #1a1918;border-radius:4px;background:#f6f1e7;box-shadow:3px 4px 0 #1a1918}
+.hint-step .hint-badge{display:inline-block;margin-right:8px;padding:2px 7px;background:#1a1918;color:#f6f1e7;font:700 10px "Courier New",Courier,monospace;letter-spacing:.08em}
+.hint-step .hint-name{font:italic 700 12px Georgia,"Times New Roman",serif;color:#d96b52}
+.hint-step p{margin:8px 0 0;font-size:14px;line-height:1.6}
+.hint-step.locked{background:repeating-linear-gradient(135deg,#efe7d6 0 8px,#e8dec9 8px 16px);box-shadow:2px 2px 0 #1a191866;border-style:dashed;color:#7a7466}
+.hint-step.locked .hint-badge{background:#8c9a84}
+.hint-step .hint-sealed{font:700 12px "Courier New",Courier,monospace;letter-spacing:.06em}
+.hint-step.just-unlocked{animation:hint-unfold .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes hint-unfold{0%{transform:rotate(-2deg) scale(.94);opacity:.2}60%{transform:rotate(1deg) scale(1.02);opacity:1}100%{transform:none}}
+.hint-step .hint-keywords{margin-top:8px}
+.modal-actions .hint-next{border-style:dashed}
+.hint-button[data-seen="3"] small{color:#d96b52}
+.pun-card{margin:14px 0;padding:12px 14px;border-left:4px solid #e2b44f;background:#fbf3dc}
+.pun-card p{margin:6px 0 0;line-height:1.65}
+@media(prefers-reduced-motion:reduce){.hint-step.just-unlocked{animation:none}}
+/* ---- Mobile app packaging: safe areas, no long-press selection, larger hit areas ---- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable="true"],.example-card blockquote,.modal-meaning{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img,svg,image,.scene-art,#scene-art,.blackcat-host,.brand-cat{-webkit-user-drag:none;-webkit-touch-callout:none}
+button,[data-action],[data-mech],[data-prop],.hint-button,#cat-surprise{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+[data-mech]{touch-action:none}
+/* Small controls get an invisible >=44px hit area without changing how they look. */
+.close-modal,.hint-button,.sound-unlock,.dev-panel button,.icon-button,.text-button,.reset-link{position:relative}
+.close-modal::after,.icon-button::after,.text-button::after,.reset-link::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+.modal-actions button,.hint-button,#submit-answer{min-height:44px}
+.dialog,dialog{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px)}
+.dev-panel{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
+.toast{bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px))}
+/* Press micro-animation for every button (added by app.js on pointerdown). */
+button.pressed:not(:disabled){animation:btn-press .26s cubic-bezier(.3,1.6,.5,1)}
+@keyframes btn-press{0%{transform:scale(1)}35%{transform:scale(.93,.9)}70%{transform:scale(1.03,1.04)}100%{transform:scale(1)}}
+/* Wrong answer: rubber-band rebound on top of the existing shake. */
+.answer-form.rebound .input-line,#answer-form.rebound .input-line{animation:answer-rebound .52s cubic-bezier(.3,1.8,.45,1)}
+@keyframes answer-rebound{0%{transform:none}18%{transform:translateX(-10px) scale(.97,1.04)}40%{transform:translateX(8px) scale(1.02,.97)}62%{transform:translateX(-4px)}82%{transform:translateX(2px)}100%{transform:none}}
+#answer-form.rebound #answer{box-shadow:inset 0 0 0 2px #d96b52}
+/* Win easter egg: the BINGO rubber stamp. */
+.scene-board .bingo-stamp{position:absolute;left:50%;top:44%;z-index:6;display:grid;justify-items:center;gap:2px;padding:8px 18px 6px;border:4px double #d96b52;border-radius:6px;color:#d96b52;background:#f6f1e7cc;font:900 clamp(26px,7vw,46px)/1 "Courier New",Courier,monospace;letter-spacing:.06em;pointer-events:none;mix-blend-mode:multiply;transform:translate(-50%,-50%) rotate(-9deg);animation:bingo-stamp 2.6s cubic-bezier(.2,1.4,.4,1) forwards}
+.scene-board .bingo-stamp small{font-size:.3em;letter-spacing:.3em}
+@keyframes bingo-stamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-18deg) scale(2.4)}12%{opacity:1;transform:translate(-50%,-50%) rotate(-9deg) scale(.92)}20%{transform:translate(-50%,-50%) rotate(-9deg) scale(1.04)}28%,78%{opacity:1;transform:translate(-50%,-50%) rotate(-9deg) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) rotate(-9deg) scale(1)}}
+@media(prefers-reduced-motion:reduce){button.pressed,#answer-form.rebound .input-line{animation:none}.scene-board .bingo-stamp{animation:none;opacity:.9}}

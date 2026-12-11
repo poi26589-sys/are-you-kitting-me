@@ -54,7 +54,7 @@ mascot.win();check(timers.size>0,'win owns a cleanup-safe timer');mascot.destroy
  // Rubber-hose reaction on every tap; 5+ taps inside 3s is a full meltdown.
  ev=[];advance(3100);boings.length=0;
  cat2.tap();check(boings.length===1&&svg2.classList.contains('blackcat-boing')&&svg2.classList.contains('blackcat-shock-face'),'a tap springs right away: boing cue, squash-and-stretch and the startled drawing');
- check(svg2.querySelector('image.blackcat-art-shocked')?.getAttribute('href')==='images/cat-shocked.jpg','startled drawing is in the lying pose');
+ check(svg2.querySelector('image.blackcat-art-shocked')?.getAttribute('href')==='images/cat-shocked.png','startled drawing is in the lying pose');
  check(host.querySelectorAll('.blackcat-fx').length>=2,'surprise symbols burst out');
  advance(899);check(svg2.classList.contains('blackcat-shock-face'),'startled face holds ~0.9s');advance(1);check(!svg2.classList.contains('blackcat-shock-face')&&!svg2.classList.contains('blackcat-boing'),'then the cat flops back to the idle drawing');
  advance(100);check(host.querySelectorAll('.blackcat-fx').length===0,'symbols clean themselves up');

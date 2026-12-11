@@ -8,16 +8,20 @@
 - 本機預覽：`npm run dev`（= `node tools/server.mjs`）→ http://localhost:3000/
   - 換埠：PowerShell `$env:PORT=3001; npm run dev`
   - 伺服器監聽 `0.0.0.0`；每次請求 `/` 都會重新 `build()`，改 `src/` 後重新整理即可。改 `tools/*.mjs` 需重啟。
-  - 只服務 `/`、`/index.html`、`/favicon.svg`、`/assets/logo.svg`、`/manus-routes.json` 與 `/images/*.jpg`，其餘 404。改了 `tools/*.mjs` 要重啟。
+  - 只服務 `/`、`/index.html`、`/favicon.svg`、`/assets/logo.svg`、`/manus-routes.json` 與 `/images/*.jpg|png`（PNG 用 `image/png`），其餘 404。改了 `tools/*.mjs` 要重啟。
 - 建置：`npm run build`（`tools/build.mjs`）→ 輸出 `public/`。`public/index.html` 是**單一自包含檔**（所有 JS/CSS/SVG 內嵌），可直接雙擊開啟或部署到任何靜態主機子路徑。
 - **不要直接開 `src/index.html`**：它是含 `__STYLE__`、`__SCRIPT__`、`__CAT__`、`__MASCOT__`、`__INITIAL_SCENE__`、`__FAVICON__` 佔位符的模板。
 - **不要手動編輯 `public/index.html`**：它是建置產物，會被覆寫。改 `src/`。
 
 ## 手繪插畫（PNG → JPG）
 
-- 原稿：`art-source/*.png`（51 張，含 `mech-01..21`，每張 2–3 MB，**不部署、網頁不載入**；不要放回 `public/images/`，那裡會整包被 Vercel 上傳）。
-- 網頁版：`powershell -ExecutionPolicy Bypass -File tools/optimize-images.ps1` 會裁掉白邊、縮圖、存成 JPEG 到 `assets/images/`（總共約 11 MB，每張 <400 KB，只在該關載入）。`npm run build` 再把它們複製到 `public/images/*.jpg`。換圖時改原稿後重跑這支腳本。Google 小姐四張臉不裁邊（保持同樣構圖）；`og-image` 裁成 1200×630；`hero-banner` 縮成 1200 寬（首次玩法小卡 `#first-tip` 的主視覺）；`app-icon` 裁成 512×512，`apple-touch-icon` 也由它裁成 180×180。
-- 去白底：全部用 `mix-blend-mode: multiply` 疊在米白紙色上。左側面板是**深色**，所以黑貓畫在 SVG 裡的米白卡片 `.blackcat-paper` 上（直接疊在深色上會整張變黑）。
+- 原稿：`art-source/*.png`（73 張，含 `level-/mech-/win-01..21`，每張 2–3 MB，**不部署、網頁不載入**；不要放回 `public/images/`，那裡會整包被 Vercel 上傳）。
+- 網頁版：`powershell -ExecutionPolicy Bypass -File tools/optimize-images.ps1` 會裁掉白邊、縮圖後存到 `assets/images/`（總共約 16 MB，只在該關載入）：
+  - **透明去背 PNG**（`level-/mech-/win-NN`、`cat-idle/celebrate/shocked`，共 66 張，最大 1000×728，每張 <450 KB）：腳本內嵌 C#，從畫面邊緣 flood-fill 亮度 >242 且低彩度（或最暗通道 ≥228 的淺灰）的背景像素設為 alpha 0，外圍 2px 用 color-to-alpha 羽化，畫面內部的白（眼白、反光）保留；再用 median-cut 減成 256 色的 PNG-8＋tRNS（GDI+ 不能寫，所以自己編碼 IHDR/PLTE/tRNS/IDAT）。有些畫作本來就畫到邊緣（布幕、大樹），那是畫面不是白框。
+  - **JPEG**（<400 KB）：Google 小姐四張臉、`og-image`、`hero-banner`、`app-icon`、`apple-touch-icon`（都放在不透明的框裡）。
+  - PowerShell 在這台機器刪不了檔：重跑前先在 Bash 用完整路徑 `rm -f .../assets/images/*.png .../assets/images/*.jpg`。
+  - `npm run build` 把 `assets/images/` 鏡像到 `public/images/`（改名或刪掉的舊圖會被清掉）。換圖時改原稿後重跑這支腳本。Google 小姐四張臉不裁邊（保持同樣構圖）；`og-image` 裁成 1200×630；`hero-banner` 縮成 1200 寬（首次玩法小卡 `#first-tip` 的主視覺）；`app-icon` 裁成 512×512，`apple-touch-icon` 也由它裁成 180×180。
+- 去白底：板面插畫與黑貓是真正透明的 PNG，**不再用 `mix-blend-mode: multiply`**（只剩 Google 小姐臉、首頁小卡圖、logo 這些 JPEG 還用 multiply）。黑貓仍畫在 SVG 裡的米白卡片 `.blackcat-paper` 上（卡片是設計的一部分）。`tests/portable.cjs` 會解開每張 PNG 檢查 index 0 是透明、背景真的被挖掉、邊框沒有一圈白。
 - **黑貓**：`mascot.js` 的 `ART` 在躺姿／站姿群組的最前面放 `<image>`（`cat-idle`、`cat-celebrate`），SVG 加 `.blackcat-illustrated`，CSS 把向量貓的部件藏起來。姿勢動畫（彈跳、跳舞、翻白眼歪頭、嚕貓）、點擊手勢、愛心、紙花照舊；皇冠座標在 `app.js crownCat()`（躺姿 `[194,46,40]`、站姿 `[138,40,45]`）。 躺姿／站姿、愛心、紙花全部包在 `g.blackcat-card` 裡，用 `clipPath#blackcat-card-clip`（卡片內緣圓角框）裁切，所以彈跳、壓扁、慶祝都不會凸出卡片；漫符、氣泡是 HTML，照常顯示。
 - **標題 Logo**：`.brand-cat` 是 `images/app-icon.jpg` 圓形徽章（不再用 `__CAT__` 向量貓；結算卡與證書仍用 `art.catMark()`）。
 - **機關畫面復古印刷層**（1930s 橡皮管＋雜誌印刷風，不改任何形狀或判定）：
@@ -27,16 +31,17 @@
   - `index.html` 的 `#retro-ink` 濾鏡只做線條輕微抖動；`#scene-art::after` 疊紙紋＋網點。`.mech-cue` 不套濾鏡。
   - 新增顏色時：在 `RETRO_PALETTE` 加對照，並決定要放進 `DOTTED` 或 `HATCHED`。CSS 裡依 `fill` 值判斷的選擇器（深色畫布文字、淺色文字）要同時列舊色和新色。
 - **Google 小姐**：`#miss-google` 裡四張 `img.mg-photo`（idle／annoyed／shy／shocked），依 `data-face` 切換透明度，圓形米白框裡 multiply。
-- **拆機關前插畫**（`mechanisms.js photoStage()`）：每個還沒拆完的 stage 都把向量圖藏起來（`display="none"`），改顯示 `KittingArt.mechUrl(n)` = `images/mech-NN.jpg`（同一關所有 stage 共用一張，位置是共用安全框 `KittingArt.artBox` = `x=48 y=52 w=384 h=232`（寬 80%、高 66%，不碰 EVIDENCE 標籤和下方文字／tag），multiply 疊紙色）。
+- **拆機關前插畫**（`mechanisms.js photoStage()`）：每個還沒拆完的 stage 都把向量圖藏起來（`display="none"`），改顯示 `KittingArt.mechUrl(n)` = `images/mech-NN.png`（同一關所有 stage 共用一張，位置是共用安全框 `KittingArt.artBox` = `x=48 y=52 w=384 h=232`（寬 80%、高 66%，不碰 EVIDENCE 標籤和下方文字／tag），透明 PNG 直接疊在紙色上）。
   - 點擊／搖晃 stage：整張圖 `g.mech-photo-art` 就是 `data-mech` 目標（原本向量目標的 `data-mech` 會被拿掉），所以判定、次數、音效、`devicemotion` 都不變。
   - 拖曳 stage：只保留要拖的向量物件和 `data-drop`。
     - 道具 `sticker()`：拿掉半透明／虛線的「卡片底板」（不透明度 <.5 或有 dasharray、且面積 ≥ 道具的一半），道具裡的中文說明文字（例如「木棒」）藏起來、改進提示標籤；內容包進 `g.sticker-body` 平時微微搖擺（拖曳中停止並放大傾斜）。`.mech-sticker` 用米白描邊＋硬陰影 `drop-shadow(3px 4px 0 #1a1918)`，像浮在插畫上的貼紙。拖曳的點擊範圍外擴 10px，且至少 72×72 單位（手機上約 47px 以上）。拖曳 stage 時看板加 `.mechanism-drag-stage`，右下角裝飾 tag `#scene-tag` 會隱藏（`visibility:hidden`），拆完或答對時恢復。
     - 放置區 `dropRing()`：`data-drop` 本身透明（判定範圍不變），上面畫手繪墨線標靶（半徑上限 70×58 單位，並保持在看板內，所以大放置區不會蓋掉插畫主體）：米白光暈＋墨色虛線外圈、珊瑚色旋轉內圈、四個十字刻度、中心點，旁邊斜體小紙條「DROP HERE · 放這裡」。拖曳中指標進入放置區 40px 內時 `.mech-drop-marker.near`：放大 1.12、芥末黃光暈、外圈變實線加粗。
   - 回饋：`.mechanism-bump` 時圖片 Q 彈晃動＋白光閃一下；count>1 的 stage 底部有進度格 `.mech-photo-seg.filled`；搖晃 stage 平時會小幅抖動、點擊 stage 會呼吸。
-  - 全部拆完時 `reveal()` 把舊圖疊在 `level-NN.jpg` 上 0.9 秒淡出（`.mech-photo-fadeout`）。
+  - 全部拆完時 `reveal()` 把舊圖疊在 `level-NN.png` 上 0.9 秒淡出（`.mech-photo-fadeout`）。
   - 換圖：原稿 `art-source/mech-NN.png`，`optimize-images.ps1` 裁白邊縮到 1100×800。
-- **關卡插畫**：機關全部完成後（`mechanisms.js draw()` 的 ready 狀態）顯示 `KittingArt.illustration(n)` = `images/level-NN.jpg`，包在一個 `data-prop` 群組裡，點它照樣觸發彩蛋文字與晃動。原本的機關 stage SVG 與答對後的 `winSvg` 不變。插畫也放在 `artBox` 安全框裡。`render()` 會預載本關插畫。
-- **過關彩蛋插畫**：答對後 `mechanisms.js win()` 改顯示 `KittingArt.winIllustration(n)` = `images/win-NN.jpg`（`svg.scene-win`，同一個 `artBox`），從線索插畫交叉淡入、`win-pop` 彈出再左右晃，搭配原本的紙花、勝利音效和 `win` 台詞。各關的向量 `winSvg` 只在沒有 `winIllustration` 時當備用。`render()` 會預載本關的 win 圖。換圖：原稿 `art-source/win-NN.png`。
+- **關卡插畫**：機關全部完成後（`mechanisms.js draw()` 的 ready 狀態）顯示 `KittingArt.illustration(n)` = `images/level-NN.png`，包在一個 `data-prop` 群組裡，點它照樣觸發彩蛋文字與晃動。原本的機關 stage SVG 與答對後的 `winSvg` 不變。插畫也放在 `artBox` 安全框裡。`render()` 會預載本關插畫。
+- **過關彩蛋插畫**：答對後 `mechanisms.js win()` 改顯示 `KittingArt.winIllustration(n)` = `images/win-NN.png`（`svg.scene-win`，同一個 `artBox`），從線索插畫交叉淡入、`win-pop` 彈出再左右晃，搭配原本的紙花、勝利音效和 `win` 台詞。各關的向量 `winSvg` 只在沒有 `winIllustration` 時當備用。`render()` 會預載本關的 win 圖。換圖：原稿 `art-source/win-NN.png`。
+- **豆子入侵**（第 3 關 `effects.spill()`）：14 顆 `.kfx-bean` 是程式畫的 SVG，但畫風跟 `level-03` 一致（墨色粗描邊、番茄紅、網點、米白反光、派切眼睛），不是扁平粉色色塊。
 - **社群預覽**：`<head>` 有 `og:type`、`og:image`（1200×630）、`twitter:card=summary_large_image`、`apple-touch-icon`。LINE／Facebook 爬蟲不跑 JS，需要絕對網址：建置時設 `SITE_URL`（PowerShell：`$env:SITE_URL="https://你的網域/路徑/"; npm run build`），會產生 `og:url` 與絕對 `og:image`；沒設時：在 Vercel 上自動改用 `VERCEL_PROJECT_PRODUCTION_URL`（production）或 `VERCEL_URL`（preview）產生 `https://` 網址；本機建置則是相對路徑。`vercel.json`：不安裝相依、`node tools/build.mjs`、輸出 `public/`，`/images/*` 快取一天。
 - **GitHub Pages**：`.github/workflows/pages.yml` 在推到 `main` 時用 Node 22 執行 `node tools/build.mjs`（`SITE_URL=https://<owner>.github.io/<repo>/` 自動依倉庫名稱產生），把 `public/` 發佈到 Pages。倉庫的 Pages 來源要設成 GitHub Actions。`public/images/` 與 `art-source/` 不進 git（CI 會從 `assets/images/` 重新複製）。
 
@@ -68,9 +73,11 @@
 
 ## 關卡資料位置
 
-- 文字內容：`src/levels.js`，陣列順序即關卡順序：
+- 文字內容：`src/levels.json`（純 JSON 題庫，與程式邏輯分離；`build.mjs levelsScript()` 驗證後內嵌成 `window.KittingLevels`，測試用 `tests/levels-source.cjs` 讀同一份），陣列順序即關卡順序：
   `cake, leg, beans, bullet, turkey, cost, bush, corners, thunder, tree, cheetah, slippers, copycat, problems, cheese, transparent, sourpuss, tears, purrfect, seconds, dietolove`
-  每關欄位：`id, answer, aliases[], tier, tag, sceneTitle, sceneNote, objects[], egg, win, meaning, literal, hint, keywords, example, translation, usage`。
+  每關欄位：`id, answer, aliases[], tier, tag, sceneTitle, sceneNote, objects[], egg, win, meaning, literal, hint, keywords, example, translation, usage, hints[3], punExplanation`。
+  - `hints`：三階段提示（1 看圖 → 2 拆字 → 3 臨門一腳），前兩階不可出現答案單字、任何一階不可寫出完整答案（`tests/core.cjs` 檢查）。`keywords` 在第 3 階一起顯示。
+  - `punExplanation`：答對後解答卡的「PUN EXPLAINED / 雙關解析」段落（`.pun-card`），必須提到答案。
   選填（第 11–21 關有）：`leak`（Google 小姐洩題台詞，取代預設洩題句）、`blush`（結巴害羞台詞，取代預設）、`peek`（黑貓雙擊偷看的整句台詞，取代「『X』開頭」預設句）。
 - 視覺/互動：`src/scenes/<id>.js`（每關一檔，含 `stages[].svg` 與 `css`）。
 - 揭曉畫面在 `src/art.js`：`renderers` 陣列與 `sceneIds` 也要依同樣順序加一筆。
@@ -91,6 +98,17 @@
 - **皇冠**：答對魔王關或結算時呼叫 `crownCat(true)`，在黑貓 SVG 每個 `.blackcat-head` 後面插入 `.boss-head-crown`（躺姿和站姿都有），所以皇冠會跟著該姿勢動。
 - **通關證書**：本輪打倒魔王後（`state.run.solved` 含魔王關），`finish()` 會在結算畫面最上面加上 `.boss-certificate`：戴皇冠的貓、飄落的愛心、多一次紙花。全部 21 關都答對時標題是 `boss.certificate`（「21 關全制霸：諧音梗之王」）；接續遊玩或 `?level=21` 預覽時是「魔王已倒下：諧音梗之王（見習）」。原本的重新挑戰與分享按鈕都保留。
 - **歌詞**：洩題台詞只用歌名「死了都要愛」，沒有引用其他歌詞。
+
+## 漸進式提示（`app.js hintPanel()`）
+
+- 💡 按鈕開啟時自動解鎖第 1 階；面板裡「解鎖第 N 階提示」一次解一階（`hint` 音效＋`.just-unlocked` 展開動畫），未解鎖的階顯示斜線封條 `LOCKED`。已解階數記在 `hintSteps`（每關，本輪有效；重新挑戰／重置進度時清空），按鈕小字顯示「已看 N / 3 階提示」。不扣分、不計作答。
+
+## 行動端觸控與回饋
+
+- `body` 禁止長按反白與 iOS 長按選單（`user-select:none`、`-webkit-touch-callout:none`），輸入框與例句仍可選取；圖片／SVG 不可拖出。
+- safe-area：頁首、外框、toast、聲音提示、DEV 面板都用 `env(safe-area-inset-*)`（`viewport-fit=cover`）；dialog 高度扣掉上下安全區。
+- 小按鈕（關閉 ×、文字按鈕）用透明 `::after` 擴到至少 44×44px；主要按鈕 `min-height:44px`。
+- 回饋：所有按鈕按下時 `.pressed` Q 彈壓扁＋`press` 音效（送出、提示、試聽另有自己的音效；黑貓與豆子不算）；答錯 `.rebound` 橡皮筋彈回＋`rebound` 音效＋短震動；答對 `bingoStamp()` 蓋上「BINGO! CASE CLOSED」印章＋`stamp` 音效。震動只在使用者點過頁面後、且音效開啟時才觸發。
 
 ## Google 小姐互動機制
 
@@ -146,7 +164,7 @@
   - 每次點擊都記下時間。**最近 2 秒內累積到 4 下** → 立刻判定為嚕貓（`purr`），取消等待中的單擊／雙擊判定。
   - 沒湊滿 4 下時，等 **250ms** 沒有新的點擊才結算：1 下 → 單擊 `poke()`（喵＋嚇 Google 小姐，見上一節）；2～3 下 → 雙擊 `peek()`。
   - 所以快速連點 4 下只會觸發嚕貓；單擊會晚 250ms 才反應。
-- **每次點擊立刻的橡皮管反應** `jolt()`（在手勢判斷之前）：`.blackcat-boing`（壓扁 `scale(1.12,.85)` → 彈起 `translateY(-14px)` 左右抖 → 回彈，0.72s）、`.blackcat-shock-face` 把躺姿圖換成 `images/cat-shocked.jpg` 0.9 秒、`boing` 彈簧喵音效、頭上噴 2～3 個 `.blackcat-fx` 漫符（⁉ ⚡ !）。單擊的 `poke()` 另外在頭上氣泡說一句傲嬌 OS（`TSUNDERE_LINES`，也混進 app 重複點擊的 `catJoke()` 池）。
+- **每次點擊立刻的橡皮管反應** `jolt()`（在手勢判斷之前）：`.blackcat-boing`（壓扁 `scale(1.12,.85)` → 彈起 `translateY(-14px)` 左右抖 → 回彈，0.72s）、`.blackcat-shock-face` 把躺姿圖換成 `images/cat-shocked.png` 0.9 秒、`boing` 彈簧喵音效、頭上噴 2～3 個 `.blackcat-fx` 漫符（⁉ ⚡ !）。單擊的 `poke()` 另外在頭上氣泡說一句傲嬌 OS（`TSUNDERE_LINES`，也混進 app 重複點擊的 `catJoke()` 池）。
 - **炸毛暴走** `rage()`：**連續**狂戳（間隔都 ≤0.7s）在 3 秒內達 5 下 → 卡片 `.blackcat-rage-shake` 劇震、貓抖動、冒黑煙 `.blackcat-fx-smoke` 和 💢、`hiss` 音效、氣泡「夠了沒！有這力氣還不去猜題！」，並取消待結算的單擊／雙擊。手機版（≤700px，側欄隱藏）由 `app.js catRage()` 讓 `#cat-surprise` 震動並把台詞放進小姐的對話框。4 下嚕貓仍先觸發，第 5 下才暴走。
 - **雙擊偷看** → `app.js catPeek()`：黑貓歪頭（`.blackcat-peeking`），頭上氣泡顯示「喵？（我剛偷看到答案好像是『X』開頭喔...）」，X 是答案第一個英文字母的大寫。Google 小姐同時說「喂！那隻黑貓不准洩漏機密！」（語音＋氣泡）。**每關限一次**（`peekedLevels`），不扣分、不計作答次數。
 - **連點 4 下嚕貓** → `catPurr()`：瞇眼笑臉、翻肚扭動、冒小愛心（`.blackcat-purring`，1.8 秒），播放 `purr` 音效。

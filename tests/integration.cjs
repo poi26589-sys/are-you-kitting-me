@@ -22,7 +22,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
   Object.defineProperty(modal,'open',{get(){return this.hasAttribute('open')}});
   modal.showModal=function(){this.setAttribute('open','')};modal.close=function(){this.removeAttribute('open');ctx.setTimeout(()=>this.dispatchEvent(new Event('close')),0)};
  }
- const audio={activate(){activations++;},configure(){},cue(){},duck(){},setPaused(){},destroy(){},status:'ready'};
+ const cueLog=[];const audio={activate(){activations++;},configure(){},cue(name){cueLog.push(name);},duck(){},setPaused(){},destroy(){},status:'ready'};
  const speechLines=[],thoughts=[],mascotRef={},effectCalls={confetti:0,spit:0,cat:0,mascotWin:0,activity:0},effects={hasBeans:false,confetti(){effectCalls.confetti++;},spill(){this.hasBeans=true;},clearBeans(){this.hasBeans=false;},spit(){effectCalls.spit++;document.getElementById('answer').value='';},cat(){effectCalls.cat++;},reset(){this.hasBeans=false;}};
  const ctx={document,Event,console,performance:{now:()=>now},setTimeout(fn,ms){const n=++id;timers.set(n,{fn,ms});return n;},clearTimeout(n){timers.delete(n)},setInterval(fn){intervals.push(fn)},
   addEventListener(type,fn){if(!events.has(type))events.set(type,[]);events.get(type).push(fn)},
@@ -36,14 +36,14 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  if(hooks)ctx.KittingTestHooks=hooks;
  if(denied)Object.defineProperty(ctx,'speechSynthesis',{get(){throw Error('denied')}});
  ctx.window=ctx;vm.createContext(ctx);
- for(const source of ['levels.js','core.js','art.js','run.js','dialogue.js','app.js'])vm.runInContext(fs.readFileSync('src/'+source,'utf8'),ctx,{filename:source});
+ vm.runInContext(require('./levels-source.cjs'),ctx,{filename:'levels.json'});for(const source of ['core.js','art.js','run.js','dialogue.js','app.js'])vm.runInContext(fs.readFileSync('src/'+source,'utf8'),ctx,{filename:source});
  const $=x=>document.getElementById(x);
  const fire=(element,type)=>element.dispatchEvent(new Event(type,{bubbles:true,cancelable:true}));
  const click=selector=>{const el=document.querySelector(selector);assert.ok(el,'exists '+selector);fire(el,'click')};
  const flush=ms=>{for(const [n,t]of [...timers])if(t.ms===ms){timers.delete(n);t.fn();}};
  const submit=text=>{$('answer').value=text;fire($('answer-form'),'submit')};
  const lifecycle=type=>{for(const fn of events.get(type)||[])fn({persisted:false})};
- return {ctx,document,$,click,fire,flush,submit,lifecycle,map,thoughts,cat:mascotRef,timerMs:()=>[...timers.values()].map(t=>t.ms),intervals,effects,effectCalls,speechLines,addTime:ms=>now+=ms,get spoken(){return spoken},get activations(){return activations},get audioCreated(){return audioCreated}};
+ return {cueLog,ctx,document,$,click,fire,flush,submit,lifecycle,map,thoughts,cat:mascotRef,timerMs:()=>[...timers.values()].map(t=>t.ms),intervals,effects,effectCalls,speechLines,addTime:ms=>now+=ms,get spoken(){return spoken},get activations(){return activations},get audioCreated(){return audioCreated}};
 }
 (async()=>{
  const a=setup();check(a.ctx.Kitting.run.elapsedMs===0&&!a.ctx.Kitting.run.started&&a.activations===0,'boot does not start time or optional audio');
@@ -244,7 +244,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  // Levels 11-15 carry their own leak, blush and peek lines.
  for(let n=10;n<N;n++){
   const lv=setup(null,{search:'?level='+(n+1)}),level=lv.ctx.KittingLevels[n];
-  check(level.leak&&level.blush&&level.peek&&level.hint,level.id+' has hint, leak, blush and peek lines');
+  check(level.leak&&level.blush&&level.peek&&level.hints?.length===3,level.id+' has hints, leak, blush and peek lines');
   lv.submit('hello');lv.submit('中文');lv.submit('asdf');
   check(lv.speechLines.some(x=>x.text===level.leak)&&level.leak.toLowerCase().includes(level.answer.toLowerCase()),level.id+' leak line names the answer');
   check(lv.speechLines.some(x=>x.text===level.blush)&&/^.、/.test(level.blush),level.id+' stuttering blush line follows the leak');
@@ -333,5 +333,20 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  taunt.submit('wrong 3');check(taunt.document.querySelector('.input-line').classList.contains('taunt-shake')&&taunt.$('answer').placeholder==='猜不出來？點上面的 💡 提示看看','fourth miss shakes the box and taunts in the placeholder');
  taunt.submit(taunt.ctx.KittingLevels[0].answer);taunt.flush(2000);taunt.click('[data-action="next"]');taunt.flush(0);
  check(taunt.$('answer').placeholder==='輸入你猜到的英文諧音 / 俚語...'&&!taunt.document.querySelector('.input-line').classList.contains('taunt-shake'),'next level restores the normal placeholder');
+ // Progressive hints: opening shows step 1 only; each tap unlocks the next; the count survives closing.
+ {const h=setup(),q=sel=>h.document.querySelectorAll(sel),L=h.ctx.KittingLevels[0];
+  check(h.$('hint-open').querySelector('small').textContent.includes('共 3 階'),'hint button advertises three steps');
+  h.click('#hint-open');check(q('.hint-step.unlocked').length===1&&q('.hint-step.locked').length===2,'first open unlocks step 1 only');
+  check(h.document.querySelector('.hint-step.unlocked p').textContent===L.hints[0]&&!h.$('modal-content').textContent.includes(L.hints[1]),'locked steps keep their text hidden');
+  h.click('[data-action="hint-next"]');check(q('.hint-step.unlocked').length===2&&q('.hint-step.just-unlocked').length===1,'second tap unlocks step 2 with an unfold');
+  h.click('[data-action="hint-next"]');check(q('.hint-step.unlocked').length===3&&!h.document.querySelector('[data-action="hint-next"]')&&h.document.querySelector('.hint-step:last-child .hint-keywords'),'step 3 adds keywords and the unlock button goes away');
+  check(h.cueLog.filter(c=>c==='hint').length===3,'each unlock plays the hint chime once');
+  h.click('[data-action="close"]');h.flush(0);check(h.$('hint-open').querySelector('small').textContent.includes('3 / 3'),'button shows hint progress');
+  h.click('#hint-open');check(q('.hint-step.unlocked').length===3&&!q('.hint-step.just-unlocked').length,'reopening keeps unlocked steps without replaying');h.click('[data-action="close"]');h.flush(0);
+  // Wrong answer: rebound sound + class. Right answer: pun card, stamp and stamp sound; next level resets hints.
+  h.submit('nope');check(h.cueLog.includes('rebound')&&h.$('answer-form').classList.contains('rebound'),'wrong answer springs back with a rebound sound');
+  h.submit(L.answer);check(h.document.querySelector('#scene-board .bingo-stamp'),'win slams the BINGO stamp');h.flush(180);check(h.cueLog.includes('stamp'),'stamp sound plays');
+  h.flush(2600);check(!h.document.querySelector('#scene-board .bingo-stamp'),'stamp clears itself');for(const ms of [...new Set(h.timerMs())].filter(ms=>ms>=1000&&ms<=2000))h.flush(ms);const pun=h.document.querySelector('.pun-card p');check(pun&&pun.textContent===L.punExplanation,'answer card shows the pun explanation');
+  h.click('[data-action="next"]');h.flush(0);check(!h.document.querySelector('.bingo-stamp')&&h.$('hint-open').querySelector('small').textContent.includes('共 3 階'),'next level starts with fresh hints and no stamp');}
  console.log(`PASS ${checks} non-browser DOM integration checks (share and audio APIs mocked)`);
 })().catch(error=>{console.error(error);process.exitCode=1});

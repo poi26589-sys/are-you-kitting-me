@@ -26,6 +26,22 @@
    {at:.16,frequency:570,slide:-150,duration:.1},
    {at:.26,frequency:460,slide:-100,duration:.1}
   ]},
+  // UI button press: a tiny wooden "tock" (quieter and shorter than the mechanism tap).
+  press:{frequency:880,duration:.045,volume:.09,type:'triangle',slide:-260},
+  // Wrong answer rebound: the input springs back like a rubber band ("bwoing-oing").
+  rebound:{duration:.36,volume:.12,type:'sine',sequence:[
+   {at:0,frequency:260,slide:-90,duration:.09},
+   {at:.09,frequency:330,slide:-120,duration:.09},
+   {at:.18,frequency:240,slide:-80,duration:.08},
+   {at:.26,frequency:290,slide:-110,duration:.1}
+  ]},
+  // Win easter egg: rubber stamp "ka-chunk" + sparkle as the BINGO stamp lands.
+  stamp:{duration:.5,volume:.17,type:'triangle',sequence:[
+   {at:0,frequency:110,slide:-50,duration:.07},
+   {at:.07,frequency:1568,slide:0,duration:.08},
+   {at:.15,frequency:2093,slide:0,duration:.08},
+   {at:.23,frequency:2637,slide:-200,duration:.25}
+  ]},
   pop:{duration:.13,volume:.2,type:'triangle',sequence:[
    {at:0,frequency:180,slide:500,duration:.035},
    {at:.035,frequency:760,slide:-70,duration:.08}

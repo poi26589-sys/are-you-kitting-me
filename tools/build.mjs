@@ -1,9 +1,9 @@
-import {readFile,mkdir,writeFile,copyFile,readdir} from 'node:fs/promises';
+import {readFile,mkdir,writeFile,copyFile,readdir,rm} from 'node:fs/promises';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-// Scene files load in this order; it must match the level order in src/levels.js.
+// Scene files load in this order; it must match the level order in src/levels.json.
 const sceneIds=['cake','leg','beans','bullet','turkey','cost','bush','corners','thunder','tree','cheetah','slippers','copycat','problems','cheese','transparent','sourpuss','tears','purrfect','seconds','dietolove'];
 function vercelUrl(env){
  const host=env.VERCEL_ENV==='production'&&env.VERCEL_PROJECT_PRODUCTION_URL||env.VERCEL_URL;
@@ -16,16 +16,29 @@ function siteUrl(value){
  url.search='';url.hash='';if(!url.pathname.endsWith('/'))url.pathname+='/';
  return url.href.replace(/["<>]/g,'');
 }
+// src/levels.json -> the browser script that defines window.KittingLevels (validated first).
+export function levelsScript(text){
+ let data;try{data=JSON.parse(text);}catch(error){throw new Error('src/levels.json is not valid JSON: '+error.message);}
+ if(!Array.isArray(data)||!data.length)throw new Error('src/levels.json must be a non-empty array');
+ for(const level of data){
+  if(!level||typeof level.id!=='string'||typeof level.answer!=='string')throw new Error('every level needs an id and an answer');
+  if(!Array.isArray(level.hints)||level.hints.length!==3||level.hints.some(h=>typeof h!=='string'||!h.trim()))throw new Error(level.id+' needs exactly 3 non-empty hints');
+  if(typeof level.punExplanation!=='string'||!level.punExplanation.trim())throw new Error(level.id+' needs a punExplanation');
+ }
+ return '/* Generated at build time from src/levels.json. All content ships in the first HTML response. */\nwindow.KittingLevels = '+JSON.stringify(data).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+';';
+}
 export async function build(){
  const read=name=>readFile(path.join(root,'src',name),'utf8');
- const [template,css,levels,core,art,run,audio,share,effects,effectsCss,mechanisms,app,mascot,mascotCss,dialogue]=await Promise.all(['index.html','style.css','levels.js','core.js','art.js','run.js','audio.js','share.js','effects.js','effects.css','mechanisms.js','app.js','mascot.js','mascot.css','dialogue.js'].map(read));
+ const [template,css,levelsJson,core,art,run,audio,share,effects,effectsCss,mechanisms,app,mascot,mascotCss,dialogue]=await Promise.all(['index.html','style.css','levels.json','core.js','art.js','run.js','audio.js','share.js','effects.js','effects.css','mechanisms.js','app.js','mascot.js','mascot.css','dialogue.js'].map(read));
+ // Level content lives in src/levels.json; it is inlined so the single HTML file still works offline.
+ const levels=levelsScript(levelsJson);
  const sceneSources=await Promise.all(sceneIds.map(id=>read('scenes/'+id+'.js')));
  const sandbox={window:{}};vm.createContext(sandbox);vm.runInContext(levels,sandbox);vm.runInContext(art,sandbox);
  vm.runInContext(mascot,sandbox);
  for(const source of sceneSources)vm.runInContext(source,sandbox);
  const defs=sandbox.window.KittingSceneDefs;
  const levelIds=(sandbox.window.KittingLevels||[]).map(level=>level.id);
- if(levelIds.join()!==sceneIds.join())throw new Error('Level order in src/levels.js ('+levelIds.join()+') must match sceneIds ('+sceneIds.join()+')');
+ if(levelIds.join()!==sceneIds.join())throw new Error('Level order in src/levels.json ('+levelIds.join()+') must match sceneIds ('+sceneIds.join()+')');
  if(!defs||defs.length!==sceneIds.length||defs.some((def,n)=>!def||def.id!==sceneIds[n]||def.stages.length<2))throw new Error(sceneIds.length+' complete mechanism definitions are required');
  for(const [n,def] of defs.entries()){
   for(const step of def.stages){
@@ -58,7 +71,10 @@ export async function build(){
  await copyFile(path.join(root,'assets/logo.svg'),path.join(root,'public/assets/logo.svg'));
  // Web-sized illustrations (made by tools/optimize-images.ps1 from the source PNGs).
  await mkdir(path.join(root,'public/images'),{recursive:true});
- for(const name of await readdir(path.join(root,'assets/images')))if(/\.jpg$/.test(name))await copyFile(path.join(root,'assets/images',name),path.join(root,'public/images',name));
+ // Mirror assets/images exactly: drop pictures that were renamed (e.g. a level-NN.jpg now shipped as .png).
+ const sourceImages=new Set((await readdir(path.join(root,'assets/images'))).filter(name=>/\.(jpg|png)$/.test(name)));
+ for(const name of await readdir(path.join(root,'public/images')))if(!sourceImages.has(name))await rm(path.join(root,'public/images',name),{force:true});
+ for(const name of sourceImages)if(true)await copyFile(path.join(root,'assets/images',name),path.join(root,'public/images',name));
  return {html,bytes:Buffer.byteLength(html),site};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){const result=await build();console.log(`Built self-contained HTML: ${result.bytes} bytes (no runtime dependencies)`+(result.site?` · social previews use ${result.site}`:' · social previews use relative URLs (set SITE_URL for LINE)'));}

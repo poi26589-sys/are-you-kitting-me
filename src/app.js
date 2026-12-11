@@ -273,7 +273,7 @@
  function render(){
   clearTimeout(animationTimer);clearTimeout(catTimer);catTimer=0;clearTimeout(eggTimer);won=false;solving=false;
   cancelSpeech();clearTimeout(sassTimer);clearTimeout(dodgeTimer);clearTimeout(retirementTimer);clearTimeout(returnButtonTimer);$('sass-bubble').hidden=true;effects.reset();mascot.reset();dodgeUsed=false;skipDodgeClick=false;
-  retirementTimer=0;buttonAway=false;retiredOnce=retiredLevels.has(index);confessedLevel=false;levelTimeBase=clock.elapsedMs;dialogue.resetLevel();
+  board.querySelector('.bingo-stamp')?.remove();$('answer-form').classList.remove('rebound');updateHintButton();retirementTimer=0;buttonAway=false;retiredOnce=retiredLevels.has(index);confessedLevel=false;levelTimeBase=clock.elapsedMs;dialogue.resetLevel();
   $('submit-answer').classList.remove('dodged','button-retired','button-returning');$('submit-answer').removeAttribute('aria-hidden');$('submit-answer').removeAttribute('tabindex');
   $('button-code').hidden=true;
   const level=levels[index];state.current=index;setBossStage(level.boss);setFace('idle');
@@ -321,6 +321,7 @@
  // Progress reset (album, two-step confirm): back to 0 / TOTAL at level 1.
  // Sound preferences survive; everything earned is cleared.
  function resetProgress(){
+  hintSteps.clear();
   const keep={sound:state.sound,sfx:state.sfx,music:state.music,musicVolume:state.musicVolume};
   cancelSpeech();effects.reset();dialogue.reset();retiredLevels.clear();startledLevels.clear();peekedLevels.clear();retirePlan=testHooks.retirePlan||core.retirementPlan();mistakesByLevel.fill(0);
   closeModal();state={...core.blank(),...keep};clock.reset();sessionActive=false;share.release(card);card=null;resultView=null;index=0;render();persist();
@@ -348,11 +349,42 @@
  }
  function closeModal(){if(typeof modal.close==='function')modal.close();else{modal.removeAttribute('open');onModalClosed();}}
  const top=kicker=>`<div class="modal-top"><span class="modal-kicker">${kicker}</span><button class="close-modal" data-action="close" aria-label="關閉視窗">×</button></div>`;
+ // Touch feedback: short haptic tick where supported (Android; iOS ignores it).
+ function vibrate(pattern){try{const ua=navigator.userActivation;if(state.sfx&&navigator.vibrate&&(!ua||ua.hasBeenActive))navigator.vibrate(pattern);}catch(_){}}
+ // Win easter egg: a rubber "BINGO!" stamp slams onto the board, then fades with the answer card.
+ function bingoStamp(){
+  board.querySelector('.bingo-stamp')?.remove();
+  const stamp=document.createElement('div');stamp.className='bingo-stamp';stamp.setAttribute('aria-hidden','true');stamp.innerHTML='<span>BINGO!</span><small>CASE CLOSED</small>';
+  board.appendChild(stamp);setTimeout(()=>audio.cue('stamp'),180);setTimeout(()=>stamp.remove(),2600);
+ }
+ // Progressive hints: three steps per level (levels.json hints[]), unlocked one at a time.
+ // Opening the panel shows step 1; each further step needs an explicit tap. Keywords join step 3.
+ const hintSteps=new Map();const HINT_LABELS=['看圖','拆字','臨門一腳'];
+ const hintCount=n=>hintSteps.get(n)||0;
+ function hintList(level){return Array.isArray(level.hints)&&level.hints.length?level.hints:[level.hint||level.keywords||''];}
+ function updateHintButton(){
+  const level=levels[index],total=hintList(level).length,seen=Math.min(total,hintCount(index)),small=$('hint-open').querySelector('small');
+  if(small)small.textContent=seen?'已看 '+seen+' / '+total+' 階提示':'漸進提示 · 共 '+total+' 階';
+  $('hint-open').dataset.seen=String(seen);
+ }
+ function hintPanel(fresh=-1){
+  const level=levels[index],hints=hintList(level),seen=Math.min(hints.length,hintCount(index));
+  const steps=hints.map((text,n)=>n<seen
+   ?`<li class="hint-step unlocked${n===fresh?' just-unlocked':''}"><span class="hint-badge">STEP ${n+1}</span><span class="hint-name">${HINT_LABELS[n]||'提示'}</span><p>${text}</p>${n===hints.length-1&&level.keywords?`<div class="hint-keywords">${level.keywords}</div>`:''}</li>`
+   :`<li class="hint-step locked" aria-label="第 ${n+1} 階提示尚未解鎖"><span class="hint-badge">STEP ${n+1}</span><span class="hint-name">${HINT_LABELS[n]||'提示'}</span><p class="hint-sealed">LOCKED · 先自己想想看</p></li>`).join('');
+  const more=seen<hints.length?`<button class="secondary-button hint-next" data-action="hint-next">解鎖第 ${seen+1} 階提示 <span aria-hidden="true">＋</span></button>`:'';
+  return top('A LITTLE NUDGE. NOT A SPOILER.')+`<h2 id="modal-title">給腦洞一點方向。</h2><ol class="hint-ladder">${steps}</ol><p class="usage">提示一階比一階直白。測試版免費，不扣分。</p><div class="modal-actions">${more}<button class="primary-button" data-action="close">我有靈感了，回去作答 <span>↗</span></button></div>`;
+ }
+ function unlockHint(){
+  const total=hintList(levels[index]).length,seen=hintCount(index);if(seen>=total)return false;
+  hintSteps.set(index,seen+1);audio.cue('hint');updateHintButton();return true;
+ }
  function showHintWithAd(){
   // Future rewarded-ad integration point; playtest has no ad SDK or fake ad reward.
-  beginInteraction();audio.cue('hint');const level=levels[index];
-  openModal(top('A LITTLE NUDGE. NOT A SPOILER.')+`<h2 id="modal-title">給腦洞一點方向。</h2><p>${level.hint}</p><div class="hint-keywords">${level.keywords}</div><p class="usage">測試版免費看提示。不必看廣告，也不會扣除任何次數。</p><div class="modal-actions"><button class="primary-button" data-action="close">我有靈感了，回去作答 <span>↗</span></button></div>`);
+  beginInteraction();const fresh=hintCount(index)===0&&unlockHint()?0:-1;if(fresh<0)audio.cue('tap');
+  openModal(hintPanel(fresh));
  }
+ function nextHint(){if(!unlockHint())return;const fresh=hintCount(index)-1;$('modal-content').innerHTML=hintPanel(fresh);const next=modal.querySelector('.hint-next')||modal.querySelector('[data-action="close"]');try{next&&next.focus();}catch(_){}}
  window.showHintWithAd=showHintWithAd;
  // Letter count + first letters: only the boss level's confession egg shows them now.
  function showLetters(){
@@ -368,7 +400,7 @@
  }
  function cardContent(n,fromAlbum=false){
   const level=levels[n];
-  return top(fromAlbum?'THE COLLECTION / '+String(n+1).padStart(2,'0'):'IDIOM UNLOCKED / '+String(n+1).padStart(2,'0'))+(fromAlbum?'':`<div class="win-banner">${level.win}</div>`)+`<h2 id="modal-title">${level.answer}</h2><p class="modal-meaning">${level.meaning}</p><p>${level.literal}</p><div class="example-card"><span class="eyebrow">IN REAL LIFE / 成人實戰</span><blockquote lang="en">“${level.example}”</blockquote><p>${level.translation}</p></div><p class="usage"><strong>道地用法</strong> · ${level.usage}</p><div class="modal-actions"><button class="secondary-button" data-action="speak" data-card="${n}">美式重聽 ♪</button>${fromAlbum?'<button class="primary-button" data-action="album">回收藏圖鑑 <span>↗</span></button>':`<button class="primary-button" data-action="next">${index===TOTAL-1||state.run.finished?'看看我的戰績':'下一個腦洞'} <span>↗</span></button>`}</div>`;
+  return top(fromAlbum?'THE COLLECTION / '+String(n+1).padStart(2,'0'):'IDIOM UNLOCKED / '+String(n+1).padStart(2,'0'))+(fromAlbum?'':`<div class="win-banner">${level.win}</div>`)+`<h2 id="modal-title">${level.answer}</h2><p class="modal-meaning">${level.meaning}</p><p>${level.literal}</p>${level.punExplanation?`<div class="pun-card"><span class="eyebrow">PUN EXPLAINED / 雙關解析</span><p>${level.punExplanation}</p></div>`:''}<div class="example-card"><span class="eyebrow">IN REAL LIFE / 成人實戰</span><blockquote lang="en">“${level.example}”</blockquote><p>${level.translation}</p></div><p class="usage"><strong>道地用法</strong> · ${level.usage}</p><div class="modal-actions"><button class="secondary-button" data-action="speak" data-card="${n}">美式重聽 ♪</button>${fromAlbum?'<button class="primary-button" data-action="album">回收藏圖鑑 <span>↗</span></button>':`<button class="primary-button" data-action="next">${index===TOTAL-1||state.run.finished?'看看我的戰績':'下一個腦洞'} <span>↗</span></button>`}</div>`;
  }
  function showCard(n,fromAlbum=false){openModal(cardContent(n,fromAlbum));}
  function submit(event){
@@ -400,7 +432,7 @@
   if(!correct){
    state.run.mistakes++;mistakesByLevel[index]++;audio.cue('wrong');persist();input.setAttribute('aria-invalid','true');feedback('你的答案被拒收了。小姐有話要說。','error');roast(guess);
    if(index===0&&core.normalize(guess)==='easy'){effects.spit(guess);feedback('easy 被吐出來了。要的是俚語，不是偷懶的形容詞。','error');}
-   $('answer-form').classList.remove('shake');void input.offsetWidth;$('answer-form').classList.add('shake');
+   $('answer-form').classList.remove('shake','rebound');void input.offsetWidth;$('answer-form').classList.add('shake','rebound');audio.cue('rebound');vibrate([18,40,18]);
    if(mistakesByLevel[index]>3){const line=input.closest('.input-line');if(line){line.classList.remove('taunt-shake');void line.offsetWidth;line.classList.add('taunt-shake');}input.placeholder=TAUNT_PLACEHOLDER;}
    return;
   }
@@ -409,7 +441,7 @@
   if(!state.run.solved.includes(index))state.run.solved.push(index);
   state.run.elapsedMs=clock.elapsedMs;
   if(state.run.solved.length===TOTAL){state.run.finished=true;run.record(state);}
-  persist();clearTimeout(sassTimer);$('sass-bubble').hidden=true;effects.clearBeans();mechanisms.win();effects.confetti();mascot.win();audio.cue('victory');board.classList.add('solved');$('egg-message').classList.remove('visible');
+  persist();clearTimeout(sassTimer);$('sass-bubble').hidden=true;effects.clearBeans();mechanisms.win();effects.confetti();mascot.win();audio.cue('victory');board.classList.add('solved');bingoStamp();vibrate(30);$('egg-message').classList.remove('visible');
   const boss=levels[index].boss,altWin=boss&&boss.wins&&boss.wins[core.normalize(guess)];
   if(boss)crownCat(true);
   setFace('shocked');
@@ -471,6 +503,14 @@
  });
  $('submit-answer').addEventListener('click',event=>{if(skipDodgeClick&&event.detail!==0){event.preventDefault();event.stopImmediatePropagation();skipDodgeClick=false;}},true);
 $('hint-open').addEventListener('click',showHintWithAd);
+ // Every real button gets a press sound and a squash (CSS .pressed); mechanisms and the cat keep their own sounds.
+ document.addEventListener('pointerdown',event=>{
+  const button=event.target.closest&&event.target.closest('button');
+  if(!button||button.disabled||button.closest('.blackcat-host,#cat-surprise')||button.classList.contains('kfx-bean'))return;
+  const busy=!button.classList.contains('pressed')&&typeof getComputedStyle==='function'&&getComputedStyle(button).animationName!=='none';
+  if(!busy){button.classList.remove('pressed');void button.offsetWidth;button.classList.add('pressed');}setTimeout(()=>button.classList.remove('pressed'),260);
+  if(state.sfx&&button.id!=='submit-answer'&&button.id!=='hint-open'&&!button.dataset.action?.match(/^(hint-next|test-sfx)$/)){audio.activate();audio.cue('press');}
+ },{passive:true});
  $('collection-open').addEventListener('click',album);$('how-open').addEventListener('click',how);$('mobile-how').addEventListener('click',how);
  $('sound-toggle').addEventListener('click',settings);$('result-open').addEventListener('click',()=>finish(true));
  board.addEventListener('click',event=>{const target=event.target.closest('[data-prop]');if(target)egg(target);});
@@ -497,6 +537,7 @@ $('hint-open').addEventListener('click',showHintWithAd);
   const button=event.target.closest('[data-action]');if(!button)return;
   switch(button.dataset.action){
    case 'close':closeModal();break;
+   case 'hint-next':nextHint();break;
    case 'next':next();break;
    case 'album':album();break;
    case 'card':showCard(Number(button.dataset.card),true);break;
@@ -510,7 +551,7 @@ $('hint-open').addEventListener('click',showHintWithAd);
    case 'reset-confirm':resetProgress();break;
    case 'reset-url-confirm':dropResetFromUrl();resetProgress();break;
    case 'reset-url-cancel':dropResetFromUrl();closeModal();toast('已保留你的進度，什麼都沒刪。');break;
-   case 'replay':cancelSpeech();effects.reset();dialogue.reset();retiredLevels.clear();startledLevels.clear();peekedLevels.clear();retirePlan=testHooks.retirePlan||core.retirementPlan();mistakesByLevel.fill(0);closeModal();state.run=core.blankRun();clock.reset();sessionActive=false;share.release(card);card=null;index=0;render();persist();break;
+   case 'replay':hintSteps.clear();cancelSpeech();effects.reset();dialogue.reset();retiredLevels.clear();startledLevels.clear();peekedLevels.clear();retirePlan=testHooks.retirePlan||core.retirementPlan();mistakesByLevel.fill(0);closeModal();state.run=core.blankRun();clock.reset();sessionActive=false;share.release(card);card=null;index=0;render();persist();break;
   }
  });
  function onModalClosed(){

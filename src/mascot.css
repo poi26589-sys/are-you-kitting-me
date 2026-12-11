@@ -268,7 +268,7 @@
 /* Hand-drawn PNG cat: a cream print card inside the dark panel. multiply removes the PNG's
    white so only the ink and colour sit on the card; the vector cat parts are hidden. */
 .blackcat-svg .blackcat-paper{fill:#f6f3e9;stroke:#f9c94e;stroke-width:3}
-.blackcat-svg .blackcat-art{mix-blend-mode:multiply;filter:contrast(1.12) saturate(1.05)}
+.blackcat-svg .blackcat-art{filter:contrast(1.12) saturate(1.05)}
 .blackcat-svg.blackcat-illustrated .blackcat-backdrop,.blackcat-svg.blackcat-illustrated .blackcat-ground,.blackcat-svg.blackcat-illustrated .blackcat-star{display:none}
 .blackcat-illustrated .blackcat-lazy-pose>:not(.blackcat-art):not(.boss-head-crown),
 .blackcat-illustrated .blackcat-upright-pose>:not(.blackcat-art):not(.boss-head-crown){display:none}

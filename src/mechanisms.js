@@ -43,7 +43,7 @@
    helper.hidden=false;
    helper.textContent=step.mode==='tap'?'不方便點？點這裡也可以敲':step.mode==='shake'?'不方便甩或搖？點這裡連敲':'不方便拖？點這裡完成組合';
   }
-  // Picture mode: the level's hand-drawn mech-NN.jpg replaces the flat vector art.
+  // Picture mode: the level's hand-drawn mech-NN.png (transparent) replaces the flat vector art.
   // Tap / shake stages: the whole picture becomes the target (same data-mech id, so
   // every rule, count, cue and sound is unchanged). Drag stages keep only the vector
   // piece to drag and its drop zone, floating on the picture as cream-edged stickers.

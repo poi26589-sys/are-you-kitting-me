@@ -38,7 +38,7 @@
  const darkScenes=new Set(['dietolove']);
  function scene(index){return `<svg class="scene scene-${sceneIds[index]}${darkScenes.has(sceneIds[index])?' scene-dark':''}" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="第 ${index+1} 關互動視覺謎題"><g stroke="${ink}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="240" cy="303" rx="196" ry="11" fill="#ded6be" opacity=".44" stroke="none"/>${renderers[index]()}<g pointer-events="none">${star(36,65,.6)}${star(441,275,.65)}<path d="m425 68 8-8m-1 16h13M34 266l-7 8" fill="none" stroke-width="2"/></g></g></svg>`;}
  function catMark(){return `<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="${ink}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">${cat(45,47,.85)}</g></svg>`;}
- // Hand-drawn clue illustration (images/level-NN.jpg) shown once a level's mechanisms are
+ // Hand-drawn clue illustration (images/level-NN.png, transparent) shown once a level's mechanisms are
  // solved. It stays one clickable prop, so poking it still plays the level's egg and wobble.
  /* Safe box shared by every hand-drawn board picture (mech-NN / level-NN / win-NN):
     80% of the 480x350 board wide and 66% tall, centred, so a picture never touches the
@@ -54,8 +54,8 @@
   const id=sceneIds[index],file=winUrl(index);
   return `<svg class="scene scene-illustration scene-win scene-${id}" viewBox="0 0 480 350" xmlns="http://www.w3.org/2000/svg" aria-label="第 ${index+1} 關過關彩蛋插畫"><rect class="illustration-paper" width="480" height="350" fill="#fffcf2"/><g class="win-prop"><image class="illustration-art win-art" href="${file}" ${boxAttrs} preserveAspectRatio="xMidYMid meet"/></g></svg>`;
  }
- function winUrl(index){const n=Number(index)+1;return n>=1&&n<=sceneIds.length?'images/win-'+String(n).padStart(2,'0')+'.jpg':'';}
- function illustrationUrl(index){return 'images/level-'+String(index+1).padStart(2,'0')+'.jpg';}
+ function winUrl(index){const n=Number(index)+1;return n>=1&&n<=sceneIds.length?'images/win-'+String(n).padStart(2,'0')+'.png':'';}
+ function illustrationUrl(index){return 'images/level-'+String(index+1).padStart(2,'0')+'.png';}
  /* ---- Retro print pass for the vector mechanism / win screens ----
     1930s rubber-hose + magazine-print look: every modern flat colour maps 1:1 onto a
     limited retro palette, and coloured surfaces get halftone dots (light inks) or
@@ -103,6 +103,6 @@
   return added;
  }
  /* Hand-drawn "before" picture shown while a level's mechanisms are still locked. */
- function mechUrl(index){const n=Number(index)+1;return n>=1&&n<=sceneIds.length?'images/mech-'+String(n).padStart(2,'0')+'.jpg':'';}
+ function mechUrl(index){const n=Number(index)+1;return n>=1&&n<=sceneIds.length?'images/mech-'+String(n).padStart(2,'0')+'.png':'';}
  root.KittingArt={scene,catMark,illustration,illustrationUrl,mechUrl,winIllustration,winUrl,artBox:ART_BOX,retro,decorate,palette:RETRO_PALETTE};
 })(typeof window==='undefined'?globalThis:window);
