@@ -29,8 +29,8 @@
    board.dataset.stage=String(stageIndex);board.dataset.hits=String(hits);
    for(const target of host.querySelectorAll('[data-mech]')){
     if(typeof target.getBBox!=='function')continue;
-    try{const box=target.getBBox(),hit=document.createElementNS('http://www.w3.org/2000/svg','rect');
-     for(const [key,value] of Object.entries({x:box.x,y:box.y,width:Math.max(1,box.width),height:Math.max(1,box.height),fill:'transparent',stroke:'none','pointer-events':'all','aria-hidden':'true'}))hit.setAttribute(key,String(value));
+    try{const box=target.getBBox(),hit=document.createElementNS('http://www.w3.org/2000/svg','rect'),pad=step.mode==='drag'?10:0;
+     for(const [key,value] of Object.entries({x:box.x-pad,y:box.y-pad,width:Math.max(1,box.width+pad*2),height:Math.max(1,box.height+pad*2),fill:'transparent',stroke:'none','pointer-events':'all','aria-hidden':'true'}))hit.setAttribute(key,String(value));
      target.insertBefore(hit,target.firstChild);
     }catch(_){}
    }
@@ -66,18 +66,7 @@
    const flash=document.createElementNS(ns,'rect');
    for(const [k,v] of Object.entries({...PHOTO_BOX,rx:10,fill:'#fffbe9',class:'mech-photo-flash','pointer-events':'none'}))flash.setAttribute(k,String(v));
    art.append(img,flash);
-   // Drop zones: same element (so the drop test is unchanged), drawn as a clean dashed "drop here" frame.
-   if(drag)for(const zone of svg.querySelectorAll('[data-drop]')){
-    let box=null;try{box=typeof zone.getBBox==='function'?zone.getBBox():null;}catch(_){}
-    zone.setAttribute('opacity','0');
-    if(!box||!box.width)continue;
-    const pad=6,marker=document.createElementNS(ns,'g');marker.setAttribute('class','mech-drop-marker');
-    const frame=document.createElementNS(ns,'rect');
-    for(const [k,v] of Object.entries({x:box.x-pad,y:box.y-pad,width:box.width+pad*2,height:box.height+pad*2,rx:14}))frame.setAttribute(k,String(v));
-    const tag=document.createElementNS(ns,'text');
-    for(const [k,v] of Object.entries({x:box.x+box.width/2,y:box.y+box.height/2+6,'text-anchor':'middle','font-size':17,'font-weight':900}))tag.setAttribute(k,String(v));
-    tag.textContent='放這裡 ⤵';marker.append(frame,tag);if(zone.getAttribute('transform'))marker.setAttribute('transform',zone.getAttribute('transform'));marker.setAttribute('pointer-events','none');zone.after(marker);
-   }
+   if(drag){for(const zone of svg.querySelectorAll('[data-drop]'))dropRing(svg,zone);for(const prop of svg.querySelectorAll('[data-mech]'))sticker(svg,prop,step);}
    const first=[...svg.children].find(c=>String(c.tagName).toLowerCase()!=='defs');svg.insertBefore(art,first||null);
    svg.classList.add('mech-photo','mech-photo-'+step.mode);
    const count=Math.max(1,step.count||1);
@@ -89,6 +78,52 @@
     svg.append(bar);
    }
    progress(svg,hits);
+  }
+  const NS='http://www.w3.org/2000/svg';
+  const make=(tag,attrs,parent)=>{const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs||{}))el.setAttribute(k,String(v));if(parent)parent.append(el);return el;};
+  const bboxOf=el=>{try{const b=typeof el.getBBox==='function'?el.getBBox():null;return b&&b.width?b:null;}catch(_){return null;}};
+  const CJK=/[\u3400-\u9fff]/;
+  // Drop zone: the original element stays (invisible) so the drop test is unchanged; on top of
+  // the picture we ink a hand-drawn target ring with an italic "drop here" slip. It swells and
+  // its ink thickens while a dragged prop is close (see move()).
+  function dropRing(svg,zone){
+   const box=bboxOf(zone);zone.setAttribute('opacity','0');if(!box)return;
+   const cx=box.x+box.width/2,cy=box.y+box.height/2;
+   const rx=Math.max(26,Math.min(88,box.width/2)),ry=Math.max(24,Math.min(72,box.height/2));
+   const ring=make('g',{class:'mech-drop-marker','pointer-events':'none','aria-hidden':'true'});
+   if(zone.getAttribute('transform'))ring.setAttribute('transform',zone.getAttribute('transform'));
+   const body=make('g',{class:'drop-ring'},ring);
+   make('ellipse',{cx,cy,rx,ry,class:'drop-ring-fill'},body);
+   make('ellipse',{cx,cy,rx,ry,class:'drop-ring-halo'},body);
+   make('ellipse',{cx:cx+1.5,cy:cy-1,rx:rx*.64,ry:ry*.64,class:'drop-ring-halo drop-ring-halo-inner'},body);
+   make('ellipse',{cx,cy,rx,ry,class:'drop-ring-outer'},body);
+   make('ellipse',{cx:cx+1.5,cy:cy-1,rx:rx*.64,ry:ry*.64,class:'drop-ring-inner'},body);
+   const tick=(x1,y1,x2,y2)=>{const d='M'+x1+' '+y1+'L'+x2+' '+y2;make('path',{d,class:'drop-ring-halo'},body);make('path',{d,class:'drop-ring-tick'},body);};
+   tick(cx,cy-ry-9,cx,cy-ry+5);tick(cx,cy+ry-5,cx,cy+ry+9);tick(cx-rx-9,cy,cx-rx+5,cy);tick(cx+rx-5,cy,cx+rx+9,cy);
+   make('circle',{cx,cy,r:3.2,class:'drop-ring-dot'},body);
+   // Italic slip under the ring (above it if the ring sits low on the board).
+   const below=cy+ry+12<318,sy=below?cy+ry+12:cy-ry-30;
+   const slipText='DROP HERE · 放這裡',sw=Math.round(textWidth(slipText,10.5)*1.12+18),sx=Math.min(476-sw,Math.max(4,cx-sw/2));
+   const slip=make('g',{class:'drop-slip'},ring);
+   make('rect',{x:sx+2.5,y:sy+3,width:sw,height:19,rx:2,class:'drop-slip-shadow'},slip);
+   make('rect',{x:sx,y:sy,width:sw,height:19,rx:2,class:'drop-slip-paper',transform:'rotate(-3 '+cx+' '+(sy+9)+')'},slip);
+   const t=make('text',{x:sx+sw/2,y:sy+13.5,'text-anchor':'middle',class:'drop-slip-text',transform:'rotate(-3 '+cx+' '+(sy+9)+')'},slip);t.textContent=slipText;
+   zone.after(ring);
+  }
+  // Draggable prop: drop translucent "card" plates behind it, move its caption into the cue tag,
+  // and wrap its art in a body that sways gently until it is grabbed. The drag transform stays on
+  // the [data-mech] element itself, so the CSS sway never fights the pointer.
+  function sticker(svg,prop,step){
+   const box=bboxOf(prop);
+   if(box)for(const el of prop.querySelectorAll('rect,ellipse,circle,path,polygon')){
+    const op=Number(el.getAttribute('opacity')||el.getAttribute('fill-opacity')||1),b=bboxOf(el);
+    if(b&&(op<.5||el.getAttribute('stroke-dasharray'))&&b.width*b.height>=box.width*box.height*.5)el.setAttribute('display','none');
+   }
+   const names=[];
+   for(const text of prop.querySelectorAll('text'))if(CJK.test(text.textContent||'')){names.push(text.textContent.trim());text.setAttribute('display','none');}
+   if(names.length&&!svg.dataset.propName)svg.dataset.propName=names[0];
+   const body=make('g',{class:'sticker-body'});for(const child of [...prop.childNodes])body.append(child);prop.append(body);
+   prop.classList.add('mech-sticker');
   }
   function progress(svg,n){
    if(!svg)return;
@@ -127,27 +162,34 @@
     if(!g.children.length)g.remove();
    }catch(_){}
   }
-  // A breathing "touch me" tag above the active target, so players notice the
-  // picture is interactive before guessing blind. It fades once they interact.
-  const CUE_LABELS={tap:'👆 點我',drag:'👆 拖曳我',shake:'👆 左右甩一甩（或搖晃手機）'};
+  // A breathing typewriter tag with a hand-inked arrow pointing at the active target, so players
+  // notice the picture is interactive before guessing blind. It hides once they interact.
+  const CUE_LABELS={tap:'TAP · 點我',drag:'DRAG · 拖曳我',shake:'SHAKE · 左右甩（或搖手機）'};
+  const EMOJI=/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F]/gu;
+  const textWidth=(str,size)=>[...str].reduce((w,ch)=>w+(/[\u2e80-\uffff]/.test(ch)?size*1.02:size*.62),0);
   function addCue(svg,step){
    const target=svg&&svg.querySelector('[data-mech="'+step.target+'"]');
-   if(!target||typeof target.getBBox!=='function')return;
-   let box;try{box=target.getBBox();}catch(_){return;}
-   if(!box||!box.width)return;
-   const label=String(step.cueLabel||CUE_LABELS[step.mode]||CUE_LABELS.tap),ns='http://www.w3.org/2000/svg';
-   const width=Math.round(label.length*15+22),height=28;
-   const x=Math.min(480-width/2-6,Math.max(width/2+6,box.x+box.width/2));let y=Math.max(height+4,box.y-10);
-   // Never sit on a "drop here" frame: flip below the target instead.
-   const zones=[...svg.querySelectorAll('.mech-drop-marker rect')].map(r=>{try{return r.getBBox();}catch(_){return null;}}).filter(Boolean);
+   const box=target&&bboxOf(target);if(!box)return;
+   let label=String(step.cueLabel||CUE_LABELS[step.mode]||CUE_LABELS.tap).replace(EMOJI,'').trim();
+   if(step.mode==='drag'&&svg.dataset.propName)label='DRAG · '+svg.dataset.propName;
+   const size=12,width=Math.round(textWidth(label,size)+30),height=24;
+   const x=Math.min(480-width/2-8,Math.max(width/2+8,box.x+box.width/2));let y=Math.max(height+6,box.y-18);
+   // Never sit on a drop ring: flip below the target instead.
+   const zones=[...svg.querySelectorAll('.mech-drop-marker')].map(bboxOf).filter(Boolean);
    const covers=yy=>zones.some(z=>x-width/2<z.x+z.width&&z.x<x+width/2&&yy-height<z.y+z.height&&z.y<yy);
-   if(covers(y)){const below=Math.min(346,box.y+box.height+height+8);if(!covers(below))y=below;}
-   const cue=document.createElementNS(ns,'g');cue.setAttribute('class','mech-cue');cue.setAttribute('aria-hidden','true');cue.setAttribute('pointer-events','none');
-   const rect=document.createElementNS(ns,'rect');
-   for(const [key,value] of Object.entries({x:x-width/2,y:y-height,width,height,rx:14,fill:'#252722',stroke:'#f9c94e','stroke-width':2.5}))rect.setAttribute(key,String(value));
-   const text=document.createElementNS(ns,'text');
-   for(const [key,value] of Object.entries({x,y:y-9,'text-anchor':'middle','font-size':14,'font-weight':900,fill:'#fff9de',stroke:'none','font-family':'sans-serif'}))text.setAttribute(key,String(value));
-   text.textContent=label;cue.append(rect,text);svg.append(cue);
+   let up=true;if(covers(y)){const below=Math.min(344,box.y+box.height+height+18);if(!covers(below)){y=below;up=false;}}
+   const cue=make('g',{class:'mech-cue','aria-hidden':'true','pointer-events':'none'});
+   const tag=make('g',{class:'cue-tag',transform:'rotate(-2.5 '+x+' '+(y-height/2)+')'},cue);
+   make('rect',{x:x-width/2+3,y:y-height+3.5,width,height,rx:2.5,class:'cue-tag-shadow'},tag);
+   make('rect',{x:x-width/2,y:y-height,width,height,rx:2.5,class:'cue-tag-paper'},tag);
+   make('circle',{cx:x-width/2+9,cy:y-height/2,r:3,class:'cue-tag-hole'},tag);
+   const t=make('text',{x:x+5,y:y-height/2+4.3,'text-anchor':'middle',class:'cue-tag-text'},tag);t.textContent=label;
+   // Hand-drawn arrow from the tag to the target edge (skipped when the tag already touches it).
+   const tipY=up?Math.max(y+4,box.y-3):Math.min(y-height-4,box.y+box.height+3),fromY=up?y+3:y-height-3;
+   if(Math.abs(tipY-fromY)>7){const bend=x+(x>240?-14:14);
+    make('path',{d:'M'+(x-4)+' '+fromY+'Q'+bend+' '+((fromY+tipY)/2)+' '+x+' '+tipY,class:'cue-arrow'},cue);
+    const d=up?-1:1;make('path',{d:'M'+(x-5)+' '+(tipY+6*d)+'L'+x+' '+tipY+'L'+(x+5.5)+' '+(tipY+5*d),class:'cue-arrow'},cue);}
+   svg.append(cue);
   }
   let motionAsked=false,lastShake=0,lastAccel=null;
   function askMotion(){
@@ -168,6 +210,7 @@
   if(typeof root.addEventListener==='function')root.addEventListener('devicemotion',motion);
   function releaseGesture(){
    if(gesture){try{gesture.target.releasePointerCapture(gesture.id);}catch(_){}gesture.target.style.transform='';gesture=null;}
+   for(const ring of host.querySelectorAll('.mech-drop-marker.near'))ring.classList.remove('near');
    board.classList.remove('mechanism-dragging');
   }
   function reset(){
@@ -247,6 +290,7 @@
    const svg=host.querySelector('svg'),rect=svg?.getBoundingClientRect();
    const scale=rect?.width?480/rect.width:1;
    g.target.style.transform='translate('+Math.max(-200,Math.min(200,dx*scale))+'px,'+Math.max(-150,Math.min(150,dy*scale))+'px)';
+   if(stage()?.mode==='drag'){const zone=host.querySelector('[data-drop="'+stage().drop+'"]'),r=zone?.getBoundingClientRect(),near=!!r&&event.clientX>=r.left-40&&event.clientX<=r.right+40&&event.clientY>=r.top-40&&event.clientY<=r.bottom+40;for(const ring of host.querySelectorAll('.mech-drop-marker'))ring.classList.toggle('near',near);}
    if(stage()?.mode==='shake'&&g.reversals>=2&&g.travel>70){
     g.reversals=0;g.travel=0;suppressClickUntil=Date.now()+350;
     const before=stageIndex;advance();

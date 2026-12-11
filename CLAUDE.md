@@ -29,7 +29,9 @@
 - **Google 小姐**：`#miss-google` 裡四張 `img.mg-photo`（idle／annoyed／shy／shocked），依 `data-face` 切換透明度，圓形米白框裡 multiply。
 - **拆機關前插畫**（`mechanisms.js photoStage()`）：每個還沒拆完的 stage 都把向量圖藏起來（`display="none"`），改顯示 `KittingArt.mechUrl(n)` = `images/mech-NN.jpg`（同一關所有 stage 共用一張，位置是共用安全框 `KittingArt.artBox` = `x=48 y=52 w=384 h=232`（寬 80%、高 66%，不碰 EVIDENCE 標籤和下方文字／tag），multiply 疊紙色）。
   - 點擊／搖晃 stage：整張圖 `g.mech-photo-art` 就是 `data-mech` 目標（原本向量目標的 `data-mech` 會被拿掉），所以判定、次數、音效、`devicemotion` 都不變。
-  - 拖曳 stage：只保留要拖的向量物件（米白描邊貼紙感）和 `data-drop`；drop 區本身透明，旁邊畫一個虛線框 `.mech-drop-marker`「放這裡 ⤵」（`pointer-events:none`，判定仍用 `data-drop` 的範圍）。`addCue()` 的標籤若會壓到虛線框就改放到目標下方。
+  - 拖曳 stage：只保留要拖的向量物件和 `data-drop`。
+    - 道具 `sticker()`：拿掉半透明／虛線的「卡片底板」（不透明度 <.5 或有 dasharray、且面積 ≥ 道具的一半），道具裡的中文說明文字（例如「木棒」）藏起來、改進提示標籤；內容包進 `g.sticker-body` 平時微微搖擺（拖曳中停止並放大傾斜）。`.mech-sticker` 用米白描邊＋硬陰影 `drop-shadow(3px 4px 0 #1a1918)`，像浮在插畫上的貼紙。拖曳的點擊範圍外擴 10px。
+    - 放置區 `dropRing()`：`data-drop` 本身透明（判定範圍不變），上面畫手繪墨線標靶：米白光暈＋墨色虛線外圈、珊瑚色旋轉內圈、四個十字刻度、中心點，旁邊斜體小紙條「DROP HERE · 放這裡」。拖曳中指標進入放置區 40px 內時 `.mech-drop-marker.near`：放大 1.12、芥末黃光暈、外圈變實線加粗。
   - 回饋：`.mechanism-bump` 時圖片 Q 彈晃動＋白光閃一下；count>1 的 stage 底部有進度格 `.mech-photo-seg.filled`；搖晃 stage 平時會小幅抖動、點擊 stage 會呼吸。
   - 全部拆完時 `reveal()` 把舊圖疊在 `level-NN.jpg` 上 0.9 秒淡出（`.mech-photo-fadeout`）。
   - 換圖：原稿 `art-source/mech-NN.png`，`optimize-images.ps1` 裁白邊縮到 1100×800。
@@ -118,7 +120,7 @@
 - 第 1 關輸入 `easy` 會觸發吐字特效。
 - **點黑貓**：每關第一次是嚇 Google 小姐洩題（見上）；之後每次點擊黑貓都會翻白眼（`mascot.eyeRoll()`，`.blackcat-eyeroll`），頭上氣泡隨機說一句冷笑話（`CAT_JOKES`，不會連續重複）。
 - **過關慶祝**：`mascot.win()` 讓黑貓彈簧式跳起來（`blackcat-spring-up`，接著跳舞、雙爪揮舞），並搭配全螢幕紙花、勝利音效與英文朗讀。黑貓會**一直站著慶祝到進下一關**，`render()` 呼叫 `mascot.reset()` 時才「啪」一聲癱回去（`cat-flop` 音效、`blackcat-flop-thud`）。60 秒只是保險用的計時。
-- **機關呼吸燈標籤**：`mechanisms.js addCue()` 在當前機關目標上方畫一個呼吸閃爍的標籤 `.mech-cue`。預設文字依模式是「👆 點我」「👆 拖曳我」「👆 搖一搖」，可以用 stage 的 `cueLabel` 覆寫（第 1 關是「👆 點擊敲碎」）。第一次互動或拖曳中就會隱藏。
+- **機關提示標籤**：`mechanisms.js addCue()` 在當前機關目標旁畫一張打字機風紙標籤 `.mech-cue`（米白紙、墨線、芥末色打孔、硬陰影、Courier 字體），再畫一條手繪箭頭指向目標，輕微上下浮動。文字依模式是 `TAP · 點我`、`DRAG · 拖曳我`（拖曳道具有中文名稱時改成 `DRAG · 木棒`）、`SHAKE · 左右甩（或搖手機）`，可以用 stage 的 `cueLabel` 覆寫（第 1 關是 `TAP · 點擊敲碎`），emoji 會被濾掉。標籤會壓到放置區時改放到目標下方。第一次互動或拖曳中就會隱藏。
 
 ## 手機與首次體驗
 

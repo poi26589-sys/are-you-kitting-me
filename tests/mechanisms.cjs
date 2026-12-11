@@ -56,6 +56,7 @@ a.mech.destroy();check(!a.document.querySelector('.mechanism-helper')&&!a.docume
   check(r.mech.stage===n&&svg.classList.contains('mech-photo')&&svg.querySelector('.mech-photo-img')?.getAttribute('href')===want,tag+' shows '+want);
   const live=[...svg.querySelectorAll('[data-mech]')].filter(e=>e.getAttribute('display')!=='none'&&!e.closest('[display="none"]'));
   check(live.length>=1&&live.every(e=>e.dataset.mech!==st.target||!e.closest('[display="none"]'))&&svg.querySelectorAll('[data-mech="'+st.target+'"]').length===1,tag+' keeps exactly one visible '+st.target+' target');
+  if(st.mode==='drag'){const prop=svg.querySelector('[data-mech="'+st.target+'"]');check(prop.classList.contains('mech-sticker')&&prop.querySelector('.sticker-body')&&[...prop.querySelectorAll('text')].every(t=>!/[\u3400-\u9fff]/.test(t.textContent)||t.getAttribute('display')==='none'),tag+' drag prop is a sticker with its caption moved to the cue tag');}
   if(st.mode==='drag'){const zone=svg.querySelector('[data-drop="'+st.drop+'"]');check(zone&&!zone.closest('[display="none"]'),tag+' keeps its drop zone');}
   else check(svg.querySelector('[data-mech="'+st.target+'"]').classList.contains('mech-photo-art'),tag+': the whole picture is the '+st.mode+' target');
   check([...svg.querySelectorAll('.retro-shade')].every(e=>!e.hasAttribute('data-mech')&&e.getAttribute('pointer-events')==='none'),tag+' shading copies are inert');
@@ -64,4 +65,6 @@ a.mech.destroy();check(!a.document.querySelector('.mechanism-helper')&&!a.docume
  r.mech.mount(0);const rockArt=r.host.querySelector('[data-mech="rock"]');r.fire(rockArt,'click');
  check(r.host.querySelectorAll('.mech-photo-seg.filled').length===1&&r.host.querySelectorAll('.mech-photo-seg').length===3,'multi-tap stage shows a 1/3 progress bar');
  r.mech.destroy();}
+{const src=fs.readFileSync(__dirname+'/../src/mechanisms.js','utf8');const emoji=/[\u{1F000}-\u{1FAFF}\u2934\u2935]/u;check(!emoji.test(src.slice(src.indexOf('const CUE_LABELS'),src.indexOf('const EMOJI'))),'cue labels use typewriter text, no emoji');
+ for(const def of setup().ctx.KittingSceneDefs)for(const st of def.stages)check(!st.cueLabel||!emoji.test(st.cueLabel),def.id+' cueLabel has no emoji');}
 console.log('PASS '+checks+' multi-stage mechanism assertions');

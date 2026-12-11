@@ -91,8 +91,6 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 @keyframes mg-steam{0%{opacity:0;transform:translateY(6px)}40%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
 
 /* ---- Breathing "touch me" tag on the active puzzle object ---- */
-#scene-art .mech-cue rect{fill:#252722;stroke:#f9c94e;stroke-width:2.5}
-#scene-art .mech-cue text{fill:#fff9de;stroke:none;font-weight:900}
 .mech-cue{animation:mech-cue-breathe 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
 .mech-hit-1 .mech-cue,.mech-hit-2 .mech-cue,.mech-hit-3 .mech-cue,.mechanism-dragging .mech-cue{display:none}
 @keyframes mech-cue-breathe{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
@@ -211,8 +209,6 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 .scene.retro-print text{fill:#1a1918}
 .scene.retro-print .retro-shade{opacity:.5;mix-blend-mode:multiply}
 .scene.retro-print .retro-shade-hatch{opacity:.55}
-#scene-art .mech-cue rect{fill:#1a1918;stroke:#e2b44f}
-#scene-art .mech-cue text{fill:#f6f1e7}
 /* Rubber-hose action marks around the active target. */
 .mech-action{transform-box:fill-box;transform-origin:center}
 .mech-action-shake{animation:mech-action-buzz .18s steps(2,end) infinite}
@@ -243,12 +239,8 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 .mech-photo-progress .mech-photo-seg{fill:#f6f1e7;stroke:#1a1918;stroke-width:2;transition:fill .2s}
 .mech-photo-progress .mech-photo-seg.filled{fill:#d96b52}
 /* Drag stages: the piece and its drop zone float on the picture as stickers. */
-.mech-photo-drag [data-mech]{filter:drop-shadow(2px 0 0 #f6f1e7) drop-shadow(-2px 0 0 #f6f1e7) drop-shadow(0 2px 0 #f6f1e7) drop-shadow(0 -2px 0 #f6f1e7) drop-shadow(3px 4px 0 #1a191855)}
-.mech-photo-drag .mech-drop-marker{animation:photo-drop-pulse 1.5s ease-in-out infinite}
 @keyframes photo-drop-pulse{0%,100%{opacity:.75}50%{opacity:1}}
-@media(prefers-reduced-motion:reduce){.mech-photo .mech-photo-art,.mech-photo-drag .mech-drop-marker{animation:none!important}}
-.mech-drop-marker rect{fill:#f6f1e7;fill-opacity:.12;stroke:#d96b52;stroke-width:3.5;stroke-dasharray:10 7}
-.scene.retro-print .mech-drop-marker text{fill:#1a1918;paint-order:stroke;stroke:#f6f1e7;stroke-width:5px}
+@media(prefers-reduced-motion:reduce){.mech-photo .mech-photo-art{animation:none!important}}
 .mech-photo-fadeout{mix-blend-mode:multiply;animation:photo-fadeout .9s ease-in forwards}
 @keyframes photo-fadeout{0%{opacity:1}100%{opacity:0}}
 .mechanism-reveal .scene-illustration{animation:photo-reveal .9s cubic-bezier(.2,.9,.3,1.15)}
@@ -259,3 +251,32 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 @keyframes win-pop{0%{transform:scale(.6) rotate(-6deg);opacity:0}60%{transform:scale(1.06) rotate(2deg);opacity:1}100%{transform:none}}
 @keyframes win-wiggle{0%,100%{transform:none}25%{transform:rotate(-1.8deg) scale(1.01)}75%{transform:rotate(1.8deg) scale(1.01)}}
 @media(prefers-reduced-motion:reduce){.scene-win .win-prop{animation:none}}
+/* ---- Retro sticker props, inked drop rings and typewriter cue tags (mechanisms.js) ---- */
+.mech-sticker{cursor:grab;filter:drop-shadow(2.2px 0 0 #f6f1e7) drop-shadow(-2.2px 0 0 #f6f1e7) drop-shadow(0 2.2px 0 #f6f1e7) drop-shadow(0 -2.2px 0 #f6f1e7) drop-shadow(3px 4px 0 #1a1918)}
+.mechanism-dragging .mech-sticker{cursor:grabbing;filter:drop-shadow(2.2px 0 0 #f6f1e7) drop-shadow(-2.2px 0 0 #f6f1e7) drop-shadow(0 2.2px 0 #f6f1e7) drop-shadow(0 -2.2px 0 #f6f1e7) drop-shadow(6px 9px 0 #1a191899)}
+.mech-sticker .sticker-body{transform-box:fill-box;transform-origin:50% 85%;animation:sticker-sway 2.4s ease-in-out infinite}
+.mechanism-dragging .mech-sticker .sticker-body{animation:none;transform:rotate(-4deg) scale(1.05)}
+@keyframes sticker-sway{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-3px) rotate(-2.2deg)}65%{transform:translateY(-1px) rotate(1.8deg)}}
+.mech-drop-marker .drop-ring{transform-box:fill-box;transform-origin:center;transition:transform .18s cubic-bezier(.3,1.6,.5,1),filter .18s}
+.mech-drop-marker .drop-ring-fill{fill:#f6f1e7;fill-opacity:.18;stroke:none}
+.mech-drop-marker .drop-ring-outer{fill:none;stroke:#1a1918;stroke-width:3.4;stroke-dasharray:16 6 4 6;stroke-linecap:round;transition:stroke-width .18s}
+.mech-drop-marker .drop-ring-inner{fill:none;stroke:#d96b52;stroke-width:3;stroke-dasharray:4 5;stroke-linecap:round;animation:drop-ring-spin 9s linear infinite;transform-box:fill-box;transform-origin:center}
+.mech-drop-marker .drop-ring-halo{fill:none;stroke:#f6f1e7;stroke-width:8;stroke-linecap:round;opacity:.92}
+.mech-drop-marker .drop-ring-halo-inner{stroke-width:6.5}
+.mech-drop-marker .drop-ring-tick{stroke:#1a1918;stroke-width:3;stroke-linecap:round}
+.mech-drop-marker .drop-ring-dot{fill:#d96b52;stroke:#1a1918;stroke-width:1.4}
+.mech-drop-marker.near .drop-ring{transform:scale(1.12);filter:drop-shadow(0 0 7px #e2b44f) drop-shadow(0 0 2px #e2b44f)}
+.mech-drop-marker.near .drop-ring-outer{stroke-width:5.2;stroke-dasharray:none}
+.mech-drop-marker.near .drop-ring-fill{fill:#e2b44f;fill-opacity:.32}
+@keyframes drop-ring-spin{to{transform:rotate(360deg)}}
+.mech-drop-marker .drop-slip-shadow{fill:#1a1918}
+.mech-drop-marker .drop-slip-paper{fill:#f6f1e7;stroke:#1a1918;stroke-width:1.6}
+.scene.retro-print .mech-drop-marker .drop-slip-text,#scene-art .mech-drop-marker .drop-slip-text{fill:#1a1918;stroke:none;font:italic 700 10.5px Georgia,"Times New Roman",serif;letter-spacing:.06em}
+#scene-art .mech-cue .cue-tag-shadow{fill:#1a1918;stroke:none}
+#scene-art .mech-cue .cue-tag-paper{fill:#f6f1e7;stroke:#1a1918;stroke-width:1.8}
+#scene-art .mech-cue .cue-tag-hole{fill:#e2b44f;stroke:#1a1918;stroke-width:1.4}
+#scene-art .mech-cue .cue-tag-text{fill:#1a1918;stroke:none;font:700 12px "Courier New",Courier,"Noto Sans Mono CJK TC",monospace;letter-spacing:.04em}
+#scene-art .mech-cue .cue-arrow{fill:none;stroke:#1a1918;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:reduce){.mech-sticker .sticker-body,.mech-drop-marker .drop-ring-inner{animation:none}}
+.mech-cue{animation-name:cue-tag-breathe}
+@keyframes cue-tag-breathe{0%,100%{opacity:.9;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
