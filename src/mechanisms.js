@@ -19,6 +19,7 @@
    const def=definition();ensureChrome();
    board.dataset.mechanism=def?.id||'';board.classList.toggle('mechanism-ready',ready);
    if(ready){
+    board.classList.remove('mechanism-drag-stage');
     host.innerHTML=typeof root.KittingArt.illustration==='function'?root.KittingArt.illustration(index):root.KittingArt.scene(index);
     status.textContent='機關拆開了。現在，把荒謬翻成英文。';helper.hidden=true;return;
    }
@@ -27,10 +28,12 @@
    host.innerHTML=retroSvg(step.svg);
    photoStage(host.querySelector('svg'),step);
    board.dataset.stage=String(stageIndex);board.dataset.hits=String(hits);
+   board.classList.toggle('mechanism-drag-stage',step.mode==='drag');
    for(const target of host.querySelectorAll('[data-mech]')){
     if(typeof target.getBBox!=='function')continue;
     try{const box=target.getBBox(),hit=document.createElementNS('http://www.w3.org/2000/svg','rect'),pad=step.mode==='drag'?10:0;
-     for(const [key,value] of Object.entries({x:box.x-pad,y:box.y-pad,width:Math.max(1,box.width+pad*2),height:Math.max(1,box.height+pad*2),fill:'transparent',stroke:'none','pointer-events':'all','aria-hidden':'true'}))hit.setAttribute(key,String(value));
+     const MIN=step.mode==='drag'?72:1,hw=Math.max(MIN,box.width+pad*2),hh=Math.max(MIN,box.height+pad*2);
+     for(const [key,value] of Object.entries({x:box.x+box.width/2-hw/2,y:box.y+box.height/2-hh/2,width:hw,height:hh,fill:'transparent',stroke:'none','pointer-events':'all','aria-hidden':'true'}))hit.setAttribute(key,String(value));
      target.insertBefore(hit,target.firstChild);
     }catch(_){}
    }
@@ -89,7 +92,9 @@
   function dropRing(svg,zone){
    const box=bboxOf(zone);zone.setAttribute('opacity','0');if(!box)return;
    const cx=box.x+box.width/2,cy=box.y+box.height/2;
-   const rx=Math.max(26,Math.min(88,box.width/2)),ry=Math.max(24,Math.min(72,box.height/2));
+   // Capped so a big drop zone never buries the picture (the drop test still uses the whole zone),
+   // and kept inside the board with room for its ticks and halo.
+   const rx=Math.max(26,Math.min(70,box.width/2,cx-14,466-cx)),ry=Math.max(18,Math.min(58,box.height/2,cy-46,336-cy));
    const ring=make('g',{class:'mech-drop-marker','pointer-events':'none','aria-hidden':'true'});
    if(zone.getAttribute('transform'))ring.setAttribute('transform',zone.getAttribute('transform'));
    const body=make('g',{class:'drop-ring'},ring);
@@ -173,11 +178,12 @@
    let label=String(step.cueLabel||CUE_LABELS[step.mode]||CUE_LABELS.tap).replace(EMOJI,'').trim();
    if(step.mode==='drag'&&svg.dataset.propName)label='DRAG · '+svg.dataset.propName;
    const size=12,width=Math.round(textWidth(label,size)+30),height=24;
-   const x=Math.min(480-width/2-8,Math.max(width/2+8,box.x+box.width/2));let y=Math.max(height+6,box.y-18);
+   // The EVIDENCE strip runs along the top ~34 units of the board: the tag always sits below it.
+   const x=Math.min(480-width/2-8,Math.max(width/2+8,box.x+box.width/2));let y=Math.max(height+42,box.y-18);
    // Never sit on a drop ring: flip below the target instead.
    const zones=[...svg.querySelectorAll('.mech-drop-marker')].map(bboxOf).filter(Boolean);
    const covers=yy=>zones.some(z=>x-width/2<z.x+z.width&&z.x<x+width/2&&yy-height<z.y+z.height&&z.y<yy);
-   let up=true;if(covers(y)){const below=Math.min(344,box.y+box.height+height+18);if(!covers(below)){y=below;up=false;}}
+   let up=true;if(covers(y)){const below=Math.min(338,box.y+box.height+height+18);if(!covers(below)){y=below;up=false;}}
    const cue=make('g',{class:'mech-cue','aria-hidden':'true','pointer-events':'none'});
    const tag=make('g',{class:'cue-tag',transform:'rotate(-2.5 '+x+' '+(y-height/2)+')'},cue);
    make('rect',{x:x-width/2+3,y:y-height+3.5,width,height,rx:2.5,class:'cue-tag-shadow'},tag);
@@ -215,7 +221,7 @@
   }
   function reset(){
    releaseGesture();for(const id of timers)clearTimeout(id);timers.clear();
-   suppressClickUntil=0;winning=false;board.classList.remove('mechanism-reveal','mechanism-winning','mechanism-dragging');
+   suppressClickUntil=0;winning=false;board.classList.remove('mechanism-reveal','mechanism-winning','mechanism-dragging','mechanism-drag-stage');
   }
   function mount(n,{revealed=false}={}){reset();index=n;stageIndex=0;hits=0;ready=revealed;draw();}
   function reveal(){

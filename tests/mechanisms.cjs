@@ -65,6 +65,19 @@ a.mech.destroy();check(!a.document.querySelector('.mechanism-helper')&&!a.docume
  r.mech.mount(0);const rockArt=r.host.querySelector('[data-mech="rock"]');r.fire(rockArt,'click');
  check(r.host.querySelectorAll('.mech-photo-seg.filled').length===1&&r.host.querySelectorAll('.mech-photo-seg').length===3,'multi-tap stage shows a 1/3 progress bar');
  r.mech.destroy();}
+// Geometry with a stubbed getBBox (linkedom has none): the level-21 mic is small and near the top.
+{const g=setup(),proto=Object.getPrototypeOf(g.host);let owner=proto;while(owner&&!Object.prototype.hasOwnProperty.call(owner,'getAttribute'))owner=Object.getPrototypeOf(owner);
+ owner.getBBox=function(){return {x:66,y:64,width:34,height:86};};
+ g.mech.mount(0);check(!g.board.classList.contains('mechanism-drag-stage'),'tap stage keeps the corner tag');
+ const rock=g.host.querySelector('[data-mech]');for(let n=0;n<3;n++)g.fire(rock,'click');
+ check(g.mech.stage===1&&g.board.classList.contains('mechanism-drag-stage'),'drag stage hides the corner tag');
+ const cake=g.host.querySelector('.mech-sticker'),hit=cake.querySelector(':scope > rect[fill="transparent"]');
+ check(Number(hit.getAttribute('width'))>=72&&Number(hit.getAttribute('height'))>=86,'small drag props get at least a 72-unit grab area');
+ const tagRect=g.host.querySelector('.mech-cue .cue-tag-paper');check(tagRect&&Number(tagRect.getAttribute('y'))>=42,'cue tag starts below the EVIDENCE strip');
+ check(g.host.querySelector('.mech-drop-marker .drop-ring-outer')&&/DROP HERE/.test(g.host.querySelector('.drop-slip-text').textContent),'drop zone is an inked ring with a DROP HERE slip');
+ g.fire(cake,'keydown',{key:'Enter'});check(g.mech.ready&&!g.board.classList.contains('mechanism-drag-stage'),'reveal brings the corner tag back');
+ g.mech.mount(0);for(let n=0;n<3;n++)g.fire(g.host.querySelector('[data-mech]'),'click');g.mech.win();check(!g.board.classList.contains('mechanism-drag-stage'),'answering mid-drag-stage also brings the corner tag back');
+ delete owner.getBBox;}
 {const src=fs.readFileSync(__dirname+'/../src/mechanisms.js','utf8');const emoji=/[\u{1F000}-\u{1FAFF}\u2934\u2935]/u;check(!emoji.test(src.slice(src.indexOf('const CUE_LABELS'),src.indexOf('const EMOJI'))),'cue labels use typewriter text, no emoji');
  for(const def of setup().ctx.KittingSceneDefs)for(const st of def.stages)check(!st.cueLabel||!emoji.test(st.cueLabel),def.id+' cueLabel has no emoji');}
 console.log('PASS '+checks+' multi-stage mechanism assertions');

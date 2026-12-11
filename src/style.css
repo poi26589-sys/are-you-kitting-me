@@ -258,7 +258,7 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 .mechanism-dragging .mech-sticker .sticker-body{animation:none;transform:rotate(-4deg) scale(1.05)}
 @keyframes sticker-sway{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-3px) rotate(-2.2deg)}65%{transform:translateY(-1px) rotate(1.8deg)}}
 .mech-drop-marker .drop-ring{transform-box:fill-box;transform-origin:center;transition:transform .18s cubic-bezier(.3,1.6,.5,1),filter .18s}
-.mech-drop-marker .drop-ring-fill{fill:#f6f1e7;fill-opacity:.18;stroke:none}
+.mech-drop-marker .drop-ring-fill{fill:#f6f1e7;fill-opacity:.12;stroke:none}
 .mech-drop-marker .drop-ring-outer{fill:none;stroke:#1a1918;stroke-width:3.4;stroke-dasharray:16 6 4 6;stroke-linecap:round;transition:stroke-width .18s}
 .mech-drop-marker .drop-ring-inner{fill:none;stroke:#d96b52;stroke-width:3;stroke-dasharray:4 5;stroke-linecap:round;animation:drop-ring-spin 9s linear infinite;transform-box:fill-box;transform-origin:center}
 .mech-drop-marker .drop-ring-halo{fill:none;stroke:#f6f1e7;stroke-width:8;stroke-linecap:round;opacity:.92}
@@ -280,3 +280,6 @@ dialog.result-dialog{width:min(520px,calc(100vw - 28px))}.result-title{display:f
 @media(prefers-reduced-motion:reduce){.mech-sticker .sticker-body,.mech-drop-marker .drop-ring-inner{animation:none}}
 .mech-cue{animation-name:cue-tag-breathe}
 @keyframes cue-tag-breathe{0%,100%{opacity:.9;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+.evidence .evidence-hint{font-family:"Courier New",Courier,monospace;font-weight:700;letter-spacing:.04em}
+/* Drag stages use the whole board: the decorative corner tag steps aside so it never covers a prop or ring. */
+.scene-board.mechanism-drag-stage #scene-tag{visibility:hidden}
