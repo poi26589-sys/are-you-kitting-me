@@ -20,15 +20,16 @@
   '我、不、想、說、第、二、次：錯。',
   '這不是答案，這是一首現代詩。'
  ];
+ const BOSS_CONFESS_LINE='死了都要愛？！你、你在魔王關對我告白？！';
  // Each chat category has a pool; respond() never plays the same line twice in a row.
  const CATEGORY_LINES={
   love:[
-   '告白先收起來，這題還是要靠你自己猜。',
-   '又來？說一次就夠了啦，笨蛋。',
-   '告白無效，提示已經給過你了。',
-   '你再告白我就要報警了……才、才沒有很開心。',
-   '我的心已經被你的錯誤答案傷透了。',
-   '愛我就去把答案猜對，這才叫浪漫。'
+   '你、你突然說這個幹嘛！我才沒有心跳加速！……答案還是要自己猜啦。',
+   '告白我收下了，提示我不給。哼。',
+   '嚇我一跳！下次告白前先說一聲好不好……不對，不准再告白！',
+   '我、我又不是為了你才臉紅的，是螢幕太亮了！',
+   '愛我就去把答案猜對，這才叫浪漫。',
+   '這招沒用啦笨蛋……但、但是謝謝。'
   ],
   praise:[
    '少裝可愛，先把答案猜對再說。',
@@ -339,10 +340,18 @@
    return {lines:[first],leaked:false,kind:'near'};
   }
 
+  // Confession easter egg: shy reaction only, never a hint. The boss gets its own belted line.
+  function confess(level){
+   const boss=level&&level.boss;
+   if(boss){const pitch=Number(boss.pitch);return {lines:[{...line(BOSS_CONFESS_LINE),pitch:Number.isFinite(pitch)?Math.min(2,Math.max(0,pitch)):1.45,mood:'belt'},line('好、好啦！看在你這麼拚命的份上，字母數和第一個字母給你……就這一次！','blush')],kind:'love',boss:true};}
+   return {lines:[line(pick('love',CATEGORY_LINES.love),'blush')],kind:'love',boss:false};
+  }
+
   return {
    respond,
    startle,
    nearMiss,
+   confess,
    resetLevel(){streak=0;chatted=false;limit=threshold();},
    reset(){streak=0;guard=0;chatted=false;limit=threshold();},
    get guard(){return guard;},

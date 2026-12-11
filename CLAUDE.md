@@ -18,7 +18,7 @@
 - 原稿：`art-source/*.png`（51 張，含 `mech-01..21`，每張 2–3 MB，**不部署、網頁不載入**；不要放回 `public/images/`，那裡會整包被 Vercel 上傳）。
 - 網頁版：`powershell -ExecutionPolicy Bypass -File tools/optimize-images.ps1` 會裁掉白邊、縮圖、存成 JPEG 到 `assets/images/`（總共約 11 MB，每張 <400 KB，只在該關載入）。`npm run build` 再把它們複製到 `public/images/*.jpg`。換圖時改原稿後重跑這支腳本。Google 小姐四張臉不裁邊（保持同樣構圖）；`og-image` 裁成 1200×630；`hero-banner` 縮成 1200 寬（首次玩法小卡 `#first-tip` 的主視覺）；`app-icon` 裁成 512×512，`apple-touch-icon` 也由它裁成 180×180。
 - 去白底：全部用 `mix-blend-mode: multiply` 疊在米白紙色上。左側面板是**深色**，所以黑貓畫在 SVG 裡的米白卡片 `.blackcat-paper` 上（直接疊在深色上會整張變黑）。
-- **黑貓**：`mascot.js` 的 `ART` 在躺姿／站姿群組的最前面放 `<image>`（`cat-idle`、`cat-celebrate`），SVG 加 `.blackcat-illustrated`，CSS 把向量貓的部件藏起來。姿勢動畫（彈跳、跳舞、翻白眼歪頭、嚕貓）、點擊手勢、愛心、紙花照舊；皇冠座標在 `app.js crownCat()`（躺姿 `[194,46,40]`、站姿 `[136,28,50]`）。
+- **黑貓**：`mascot.js` 的 `ART` 在躺姿／站姿群組的最前面放 `<image>`（`cat-idle`、`cat-celebrate`），SVG 加 `.blackcat-illustrated`，CSS 把向量貓的部件藏起來。姿勢動畫（彈跳、跳舞、翻白眼歪頭、嚕貓）、點擊手勢、愛心、紙花照舊；皇冠座標在 `app.js crownCat()`（躺姿 `[194,46,40]`、站姿 `[138,40,45]`）。 躺姿／站姿、愛心、紙花全部包在 `g.blackcat-card` 裡，用 `clipPath#blackcat-card-clip`（卡片內緣圓角框）裁切，所以彈跳、壓扁、慶祝都不會凸出卡片；漫符、氣泡是 HTML，照常顯示。
 - **標題 Logo**：`.brand-cat` 是 `images/app-icon.jpg` 圓形徽章（不再用 `__CAT__` 向量貓；結算卡與證書仍用 `art.catMark()`）。
 - **機關畫面復古印刷層**（1930s 橡皮管＋雜誌印刷風，不改任何形狀或判定）：
   - `KittingArt.retro(svg)`（`art.js`）：把舊扁平色 1:1 換成限色色票（墨 `#1a1918`、紙 `#f6f1e7`、芥末 `#e2b44f`、珊瑚 `#d96b52`、鼠尾草 `#8c9a84`，藍／粉改成低彩度版本，對照表 `RETRO_PALETTE`），SVG 加 `retro-print` class 並插入 `<defs>`（`#retro-dots` 網點、`#retro-hatch` 斜線、`#retro-shade` 往右下漸強的遮罩）。`mechanisms.js` 畫每個 stage 與 `winSvg` 前都會套用，`build.mjs` 的初始畫面也是。
@@ -27,13 +27,14 @@
   - `index.html` 的 `#retro-ink` 濾鏡只做線條輕微抖動；`#scene-art::after` 疊紙紋＋網點。`.mech-cue` 不套濾鏡。
   - 新增顏色時：在 `RETRO_PALETTE` 加對照，並決定要放進 `DOTTED` 或 `HATCHED`。CSS 裡依 `fill` 值判斷的選擇器（深色畫布文字、淺色文字）要同時列舊色和新色。
 - **Google 小姐**：`#miss-google` 裡四張 `img.mg-photo`（idle／annoyed／shy／shocked），依 `data-face` 切換透明度，圓形米白框裡 multiply。
-- **拆機關前插畫**（`mechanisms.js photoStage()`）：每個還沒拆完的 stage 都把向量圖藏起來（`display="none"`），改顯示 `KittingArt.mechUrl(n)` = `images/mech-NN.jpg`（同一關所有 stage 共用一張，位置同關卡插畫 `x=24 y=34 w=432 h=280`，multiply 疊紙色）。
+- **拆機關前插畫**（`mechanisms.js photoStage()`）：每個還沒拆完的 stage 都把向量圖藏起來（`display="none"`），改顯示 `KittingArt.mechUrl(n)` = `images/mech-NN.jpg`（同一關所有 stage 共用一張，位置是共用安全框 `KittingArt.artBox` = `x=48 y=52 w=384 h=232`（寬 80%、高 66%，不碰 EVIDENCE 標籤和下方文字／tag），multiply 疊紙色）。
   - 點擊／搖晃 stage：整張圖 `g.mech-photo-art` 就是 `data-mech` 目標（原本向量目標的 `data-mech` 會被拿掉），所以判定、次數、音效、`devicemotion` 都不變。
   - 拖曳 stage：只保留要拖的向量物件（米白描邊貼紙感）和 `data-drop`；drop 區本身透明，旁邊畫一個虛線框 `.mech-drop-marker`「放這裡 ⤵」（`pointer-events:none`，判定仍用 `data-drop` 的範圍）。`addCue()` 的標籤若會壓到虛線框就改放到目標下方。
   - 回饋：`.mechanism-bump` 時圖片 Q 彈晃動＋白光閃一下；count>1 的 stage 底部有進度格 `.mech-photo-seg.filled`；搖晃 stage 平時會小幅抖動、點擊 stage 會呼吸。
   - 全部拆完時 `reveal()` 把舊圖疊在 `level-NN.jpg` 上 0.9 秒淡出（`.mech-photo-fadeout`）。
   - 換圖：原稿 `art-source/mech-NN.png`，`optimize-images.ps1` 裁白邊縮到 1100×800。
-- **關卡插畫**：機關全部完成後（`mechanisms.js draw()` 的 ready 狀態）顯示 `KittingArt.illustration(n)` = `images/level-NN.jpg`，包在一個 `data-prop` 群組裡，點它照樣觸發彩蛋文字與晃動。原本的機關 stage SVG 與答對後的 `winSvg` 不變。插畫內縮在 `x=24 y=34 w=432 h=280`，避開看板上方的 EVIDENCE 標籤與右下角 tag。`render()` 會預載本關插畫。
+- **關卡插畫**：機關全部完成後（`mechanisms.js draw()` 的 ready 狀態）顯示 `KittingArt.illustration(n)` = `images/level-NN.jpg`，包在一個 `data-prop` 群組裡，點它照樣觸發彩蛋文字與晃動。原本的機關 stage SVG 與答對後的 `winSvg` 不變。插畫也放在 `artBox` 安全框裡。`render()` 會預載本關插畫。
+- **過關彩蛋插畫**：答對後 `mechanisms.js win()` 改顯示 `KittingArt.winIllustration(n)` = `images/win-NN.jpg`（`svg.scene-win`，同一個 `artBox`），從線索插畫交叉淡入、`win-pop` 彈出再左右晃，搭配原本的紙花、勝利音效和 `win` 台詞。各關的向量 `winSvg` 只在沒有 `winIllustration` 時當備用。`render()` 會預載本關的 win 圖。換圖：原稿 `art-source/win-NN.png`。
 - **社群預覽**：`<head>` 有 `og:type`、`og:image`（1200×630）、`twitter:card=summary_large_image`、`apple-touch-icon`。LINE／Facebook 爬蟲不跑 JS，需要絕對網址：建置時設 `SITE_URL`（PowerShell：`$env:SITE_URL="https://你的網域/路徑/"; npm run build`），會產生 `og:url` 與絕對 `og:image`；沒設時：在 Vercel 上自動改用 `VERCEL_PROJECT_PRODUCTION_URL`（production）或 `VERCEL_URL`（preview）產生 `https://` 網址；本機建置則是相對路徑。`vercel.json`：不安裝相依、`node tools/build.mjs`、輸出 `public/`，`/images/*` 快取一天。
 - **GitHub Pages**：`.github/workflows/pages.yml` 在推到 `main` 時用 Node 22 執行 `node tools/build.mjs`（`SITE_URL=https://<owner>.github.io/<repo>/` 自動依倉庫名稱產生），把 `public/` 發佈到 Pages。倉庫的 Pages 來源要設成 GitHub Actions。`public/images/` 與 `art-source/` 不進 git（CI 會從 `assets/images/` 重新複製）。
 
@@ -96,14 +97,13 @@
   - `annoyed` 皺眉＋青筋＋黑線：答錯、按鈕下班、按鈕不在卻交答案、黑貓偷看被罵。7 秒後回 `idle`。
   - `shy` 臉紅冒蒸氣、眼神閃躲：任何 `blush`／`belt` 台詞（告白、誇獎、洩題）。`#google-row[data-face=shy]` 會把氣泡變粉紅。7 秒後回 `idle`。
   - `shocked` 眼鏡滑落：答對時；第一次點黑貓嚇她時也會。答對的震驚臉維持到下一關。
-- **第 4 次以上答錯**（同一關 `mistakesByLevel > 3`）：輸入框 `.taunt-shake` 晃一次，placeholder 換成「猜不出來？試試看對 Miss Google 說 love you」，換關時復原。
+- **第 4 次以上答錯**（同一關 `mistakesByLevel > 3`）：輸入框 `.taunt-shake` 晃一次，placeholder 換成「猜不出來？點上面的 💡 提示看看」，換關時復原。
 
 所有判斷都在本機（`src/dialogue.js` + `src/app.js` 的 `submit()`），無任何 API。語音用瀏覽器 `speechSynthesis`（zh-TW），並同步顯示字幕。
 
 - **暗號模糊比對**（`dialogue.js`，忽略大小寫、空白與標點；英文關鍵字可以夾在長字裡）：
-  - 告白 `isLove()`：同時含 (`love`|`like`|`愛`) 與 (`google`|完整單字 `you`/`u`/`ya`|`你`/`妳`)，例如 `love u google`、`i love google`、`我愛你`。「可愛」不算愛（`你很可愛` 是誇獎）。→ 解鎖並展開字母提示、清空輸入框。
+  - 告白 `isLove()`：同時含 (`love`|`like`|`愛`) 與 (`google`|完整單字 `you`/`u`/`ya`|`你`/`妳`)，例如 `love u google`、`i love google`、`我愛你`。「可愛」不算愛（`你很可愛` 是誇獎）。→ 純彩蛋：清空輸入框、不算作答也不扣分，小姐害羞並說一句 `dialogue.confess()` 的傲嬌台詞（`love` 池，不提提示）。**每關只有第一次**有反應（`confessedLevel`），之後同關再告白只顯示「告白已讀不回」。**只有魔王關**另有特別彩蛋：飆高音台詞（belt）並顯示字母數與首字母（`showLetters()`）。已經沒有「字母提示 · 告白解鎖」按鈕。
   - **答案判定** `core.judge(level, guess)` → `correct`／`near`／`wrong`（`accepts()` = `correct`）：冠詞 a/an/the 可有可無；6 個字母以上的答案容許 1 個拼字錯誤（魔王關不適用，`die to live` 不算）；`level.near = {words, line}` 是「差一點點」：不算作答、不算答錯、不累積洩題，小姐用該關台詞害羞回應（魔王關用 belt 高音）。near 比錯字容許先判斷，所以 `perfect` 不會因為接近別名 `purfect` 而過關。第 21 關另收 `dead also love`、`die also love` 等中式直譯別名。
-  - 鎖住時 `#love-code` 只寫「字母提示已上鎖 · 點擊下方按鈕查看解鎖條件」，不透露暗號。點「🔤 字母提示 · 告白解鎖」→ 按鈕上的 🔒 搖晃（`.lock-shake`），小姐變害羞臉並說（氣泡＋語音）「想看提示？除非你在輸入框用英文對我說『我愛你』，不然免談！」。
   - 誇獎 `isPraise()`：含 `pretty`|`cute`|`beautiful`|`gorgeous`|`lovely`|`漂亮`|`可愛`|`美` 任一個即可（不必提 google）。
   - 21 關的答案和別名都不會誤觸暗號（有測試檢查）；`submit()` 也會先判斷答案，答對的輸入不會被當成暗號。按鈕下班時在輸入框按 Enter／手機「前往」照樣會送出。
 - **按鈕下班（隨機關卡）**：每局開始時 `core.retirementPlan()` 為每一關（目前 21 關）各抽一次（`Math.random()<0.4`），且**不會連續 3 關都抽中**（平均約 7.6 關/局，重新挑戰時重抽）。只有抽中的關卡在有效計時 25 秒未答對時，送出按鈕才會「下班」消失（每關最多一次，`retiredOnce`）。此時：

@@ -27,13 +27,17 @@
     paper: { class: 'blackcat-paper', x: '4', y: '4', width: '312', height: '212', rx: '16' },
     idle: { class: 'blackcat-art blackcat-art-idle', href: 'images/cat-idle.jpg', x: '21', y: '12', width: '278', height: '200', preserveAspectRatio: 'xMidYMid meet' },
     shocked: { class: 'blackcat-art blackcat-art-shocked', href: 'images/cat-shocked.jpg', x: '67', y: '8', width: '186', height: '206', preserveAspectRatio: 'xMidYMid meet' },
-    celebrate: { class: 'blackcat-art blackcat-art-celebrate', href: 'images/cat-celebrate.jpg', x: '48', y: '8', width: '225', height: '206', preserveAspectRatio: 'xMidYMid meet' }
+    celebrate: { class: 'blackcat-art blackcat-art-celebrate', href: 'images/cat-celebrate.jpg', x: '58', y: '24', width: '204', height: '186', preserveAspectRatio: 'xMidYMid meet' }
   };
+  /* Everything drawn on the card (cat, hearts, confetti) is clipped to the card's inner edge,
+     so jumps, squash-and-stretch and celebrate poses never poke out onto the dark sidebar. */
+  var CARD_INNER = { x: '5.5', y: '5.5', width: '309', height: '209', rx: '14.5' };
+  var CARD_CLIP = '<defs><clipPath id="blackcat-card-clip"><rect x="5.5" y="5.5" width="309" height="209" rx="14.5"/></clipPath></defs><g class="blackcat-card" clip-path="url(#blackcat-card-clip)">';
   function artTag(tag, attrs) {
     return '<' + tag + Object.keys(attrs).map(function (key) { return ' ' + key + '="' + attrs[key] + '"'; }).join('') + '/>';
   }
   var STATIC_SVG = '<svg class="blackcat-svg blackcat-lazy blackcat-illustrated" viewBox="0 0 320 220" preserveAspectRatio="xMidYMax meet" focusable="false" role="button" tabindex="0" aria-label="一隻正在睡覺的黑貓" data-pose="lying">' +
-    '<title>懶洋洋的黑貓</title>' + artTag('rect', ART.paper) +
+    '<title>懶洋洋的黑貓</title>' + artTag('rect', ART.paper) + CARD_CLIP +
     '<ellipse class="blackcat-backdrop" cx="160" cy="190" rx="145" ry="23" fill="#dfe8d5" stroke="#f6f3e9" stroke-width="2"/>' +
     '<ellipse class="blackcat-ground" cx="160" cy="194" rx="128" ry="12" fill="#f6f3e9" stroke="#252722" stroke-width="2"/>' +
     '<path class="blackcat-star" d="M274 42l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#f9c94e" stroke="#252722" stroke-width="2"/>' +
@@ -79,7 +83,7 @@
       '<path class="blackcat-confetti-piece" d="M252 72l8-5 5 8-8 5z" fill="#f9c94e"/><rect class="blackcat-confetti-piece" x="97" y="87" width="7" height="13" fill="#e87447"/>' +
       '<circle class="blackcat-confetti-piece" cx="221" cy="92" r="4" fill="#f6f3e9"/><path class="blackcat-confetti-piece" d="M72 89l8-5 5 8-8 5z" fill="#a9be9d"/>' +
     '</g>' +
-  '</svg>';
+  '</g></svg>';
 
   function staticSvg() {
     return STATIC_SVG;
@@ -126,22 +130,25 @@
     var title = add(svg, 'title', {});
     title.textContent = '懶洋洋的黑貓';
     add(svg, 'rect', ART.paper);
+    var clipDefs = add(svg, 'defs', {});
+    add(add(clipDefs, 'clipPath', { id: 'blackcat-card-clip' }), 'rect', CARD_INNER);
+    var card = add(svg, 'g', { class: 'blackcat-card', 'clip-path': 'url(#blackcat-card-clip)' });
 
     /* The pale shapes remain inside the replacement SVG so the black body
        stays readable even when the sidebar background is nearly black. */
-    add(svg, 'ellipse', {
+    add(card, 'ellipse', {
       class: 'blackcat-backdrop', cx: '160', cy: '190', rx: '145', ry: '23'
     });
-    add(svg, 'ellipse', {
+    add(card, 'ellipse', {
       class: 'blackcat-ground', cx: '160', cy: '194', rx: '128', ry: '12'
     });
-    add(svg, 'path', {
+    add(card, 'path', {
       class: 'blackcat-star',
       d: 'M274 42l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z',
       fill: '#f9c94e', stroke: '#252722', 'stroke-width': '2'
     });
 
-    var lazy = add(svg, 'g', { class: 'blackcat-lazy-pose', 'data-pose': 'lying' });
+    var lazy = add(card, 'g', { class: 'blackcat-lazy-pose', 'data-pose': 'lying' });
     add(lazy, 'image', ART.idle);
     add(lazy, 'image', ART.shocked);
     add(lazy, 'path', {
@@ -212,7 +219,7 @@
       fill: 'none', stroke: '#f6f3e9', 'stroke-width': '2', 'stroke-linecap': 'round'
     });
 
-    var upright = add(svg, 'g', { class: 'blackcat-upright-pose', 'data-pose': 'standing' });
+    var upright = add(card, 'g', { class: 'blackcat-upright-pose', 'data-pose': 'standing' });
     add(upright, 'image', ART.celebrate);
     add(upright, 'path', {
       class: 'blackcat-tail blackcat-tail-upright',
@@ -259,13 +266,13 @@
       fill: 'none', stroke: '#f6f3e9', 'stroke-width': '2', 'stroke-linecap': 'round', opacity: '.8'
     });
 
-    var hearts = add(svg, 'g', { class: 'blackcat-hearts', 'aria-hidden': 'true' });
+    var hearts = add(card, 'g', { class: 'blackcat-hearts', 'aria-hidden': 'true' });
     [['52 96', '#e87447'], ['128 92', '#f9c94e'], ['200 112', '#e87447'], ['250 136', '#f6f3e9']].forEach(function (item) {
       var holder = add(hearts, 'g', { transform: 'translate(' + item[0] + ')' });
       add(holder, 'path', { class: 'blackcat-heart', d: 'M0 0c-3-4-9-2-7 3l7 7 7-7c2-5-4-7-7-3z', fill: item[1] });
     });
 
-    var confetti = add(svg, 'g', { class: 'blackcat-confetti', 'aria-hidden': 'true' });
+    var confetti = add(card, 'g', { class: 'blackcat-confetti', 'aria-hidden': 'true' });
     [
       ['rect', { x: '69', y: '59', width: '8', height: '14', fill: '#f9c94e' }],
       ['circle', { cx: '91', cy: '39', r: '5', fill: '#f6f3e9' }],

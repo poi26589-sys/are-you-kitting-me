@@ -44,7 +44,7 @@
   // Tap / shake stages: the whole picture becomes the target (same data-mech id, so
   // every rule, count, cue and sound is unchanged). Drag stages keep only the vector
   // piece to drag and its drop zone, floating on the picture as cream-edged stickers.
-  const PHOTO_BOX={x:24,y:34,width:432,height:280};
+  const PHOTO_BOX=root.KittingArt?.artBox||{x:48,y:52,width:384,height:232};
   function photoStage(svg,step){
    const url=typeof root.KittingArt?.mechUrl==='function'?root.KittingArt.mechUrl(index):'';
    if(!svg||!url||!step)return;
@@ -267,7 +267,17 @@
   function win(){
    reset();ready=true;winning=true;
    ensureChrome();helper.hidden=true;status.textContent='BINGO! 現在請欣賞兩秒鐘的胡鬧。';
-   host.innerHTML=retroSvg(definition()?.winSvg||root.KittingArt.scene(index));shade(host.querySelector('svg'));
+   const before=host.querySelector('svg.scene-illustration:not(.scene-win) .illustration-art')?.getAttribute('href');
+   if(typeof root.KittingArt?.winIllustration==='function'&&root.KittingArt.winUrl(index)){
+    // Stage three: the hand-drawn BINGO gag picture, cross-fading out of the clue picture.
+    host.innerHTML=root.KittingArt.winIllustration(index);
+    const after=host.querySelector('svg');
+    if(before&&after){
+     const fade=document.createElementNS('http://www.w3.org/2000/svg','image');
+     for(const [k,v] of Object.entries({...PHOTO_BOX,href:before,preserveAspectRatio:'xMidYMid meet',class:'mech-photo-fadeout','pointer-events':'none','aria-hidden':'true'}))fade.setAttribute(k,String(v));
+     after.append(fade);later(()=>fade.remove(),950);
+    }
+   }else{host.innerHTML=retroSvg(definition()?.winSvg||root.KittingArt.scene(index));shade(host.querySelector('svg'));}
    board.classList.add('mechanism-winning','mechanism-ready');
   }
   const listeners=[['click',click],['keydown',key],['pointerdown',down],['pointermove',move],['pointerup',end],['pointercancel',cancelled]];

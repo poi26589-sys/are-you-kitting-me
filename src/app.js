@@ -22,14 +22,13 @@
  let state=local.state,index=startLevel(state.current),won=false,solving=false,animationTimer=0,eggTimer=0,toastTimer=0,returnFocus=null,speech=null;
  let sessionActive=false,focused=true,speechEpoch=0,speechTimer=0,modalEpoch=0,card=null,resultView=null;
  let sassTimer=0,slowSubtitleTimer=0,dodgeTimer=0,dodgeUsed=false,skipDodgeClick=false;
- let retirementTimer=0,returnButtonTimer=0,levelTimeBase=0,buttonAway=false,retiredOnce=false,lettersUnlocked=false,catTimer=0;
+ let retirementTimer=0,returnButtonTimer=0,levelTimeBase=0,buttonAway=false,retiredOnce=false,confessedLevel=false,catTimer=0;
  // Optional deterministic overrides for the Node test harness only.
  const testHooks=window.KittingTestHooks||{};
  const subtitleTimers=new Set(),retiredLevels=new Set(),startledLevels=new Set(),peekedLevels=new Set(),dialogue=window.KittingDialogue.create({leakThreshold:testHooks.leakThreshold});
  let retirePlan=testHooks.retirePlan||core.retirementPlan();
  const praiseCode='（誇她一句就好，例如: so pretty / 好可愛，再按鍵盤送出 / 前往鍵）';
- const LOCKED_HINT='字母提示已上鎖 · 點擊下方按鈕查看解鎖條件',LOCKED_BUTTON='<span class="lock-icon" aria-hidden="true">🔒</span> 🔤 字母提示 · 告白解鎖 <span aria-hidden="true">＋</span>',LOCKED_TAUNT='想看提示？除非你在輸入框用英文對我說『我愛你』，不然免談！';
- const TAUNT_PLACEHOLDER='猜不出來？試試看對 Miss Google 說 love you',DEFAULT_PLACEHOLDER='輸入你猜到的英文諧音 / 俚語...';
+ const TAUNT_PLACEHOLDER='猜不出來？點上面的 💡 提示看看',DEFAULT_PLACEHOLDER='輸入你猜到的英文諧音 / 俚語...';
  // Repeat clicks on the cat: an eye roll and a bad joke, never the same twice in a row.
  const CAT_JOKES=['喵。（翻白眼）我不是懶，我在省電模式。','喵。（翻白眼）黑貓為什麼過馬路？為了到對面睡覺。','喵。（翻白眼）What do you call a pile of cats? A meowntain.','喵。（翻白眼）貓最愛的顏色？Purr-ple。','喵。（翻白眼）為什麼貓不玩躲貓貓？因為牠本來就是貓。','喵。（翻白眼）別戳了，再戳就收你罐罐錢。','喵。（翻白眼）貓咪的英文考試考幾分？Purr-fect，跟你不一樣。','喵。（翻白眼）我九條命，一條都不想拿來陪你猜謎。'];
  let lastJoke=-1;
@@ -274,20 +273,19 @@
  function render(){
   clearTimeout(animationTimer);clearTimeout(catTimer);catTimer=0;clearTimeout(eggTimer);won=false;solving=false;
   cancelSpeech();clearTimeout(sassTimer);clearTimeout(dodgeTimer);clearTimeout(retirementTimer);clearTimeout(returnButtonTimer);$('sass-bubble').hidden=true;effects.reset();mascot.reset();dodgeUsed=false;skipDodgeClick=false;
-  retirementTimer=0;buttonAway=false;retiredOnce=retiredLevels.has(index);lettersUnlocked=false;levelTimeBase=clock.elapsedMs;dialogue.resetLevel();
+  retirementTimer=0;buttonAway=false;retiredOnce=retiredLevels.has(index);confessedLevel=false;levelTimeBase=clock.elapsedMs;dialogue.resetLevel();
   $('submit-answer').classList.remove('dodged','button-retired','button-returning');$('submit-answer').removeAttribute('aria-hidden');$('submit-answer').removeAttribute('tabindex');
-  $('button-code').hidden=true;$('love-code').hidden=false;$('love-code').textContent=LOCKED_HINT;
+  $('button-code').hidden=true;
   const level=levels[index];state.current=index;setBossStage(level.boss);setFace('idle');
   input.placeholder=DEFAULT_PLACEHOLDER;input.closest('.input-line')?.classList.remove('taunt-shake');
   $('level-number').textContent=String(index+1).padStart(2,'0');$('tier').textContent=level.tier;
   $('scene-title').textContent=window.KittingSceneDefs[index]?.title||level.sceneTitle;$('scene-note').textContent=window.KittingSceneDefs[index]?.note||level.sceneNote;
   $('evidence-letter').textContent=String.fromCharCode(65+index);$('scene-tag').textContent=level.tag;
   board.classList.remove('solved');mechanisms.mount(index);
-  if(typeof art.illustrationUrl==='function'&&typeof Image==='function'){try{new Image().src=art.illustrationUrl(index);}catch(_){}}
+  if(typeof art.illustrationUrl==='function'&&typeof Image==='function'){try{new Image().src=art.illustrationUrl(index);if(typeof art.winUrl==='function')new Image().src=art.winUrl(index);}catch(_){}}
   updateFirstTip();
   $('egg-message').classList.remove('visible');$('egg-message').textContent='';
-  $('letters').hidden=true;$('letter-hint').setAttribute('aria-expanded','false');
-  $('letter-hint').dataset.locked='true';$('letter-hint').innerHTML=LOCKED_BUTTON;
+  $('letters').hidden=true;$('letters').innerHTML='';
   input.value='';input.disabled=state.run.finished;input.setAttribute('aria-invalid','false');
   $('submit-answer').disabled=false;$('submit-answer').querySelector('span').textContent=state.run.finished?'查看戰績':'送出答案';
   feedback(state.run.finished?'本輪已結算。可查看成績，或從第一關開始全新計時。':'大小寫、標點不計較。腦洞，才是重點。');
@@ -309,7 +307,7 @@
   for(const old of host.querySelectorAll('.boss-head-crown'))old.remove();
   if(!on)return;
   for(const head of host.querySelectorAll('.blackcat-head')){
-   const [x,y,w]=head.classList.contains('blackcat-upright-head')?[136,28,50]:[194,46,40];
+   const [x,y,w]=head.classList.contains('blackcat-upright-head')?[138,40,45]:[194,46,40];
    head.insertAdjacentHTML('afterend',`<svg class="boss-head-crown" x="${x}" y="${y}" width="${w}" height="${Math.round(w*.6)}" viewBox="0 0 120 70" aria-hidden="true"><path d="M8 62 14 18l26 24L60 6l20 36 26-24 6 44Z" fill="#f9c94e" stroke="#252722" stroke-width="5" stroke-linejoin="round"/><circle cx="60" cy="40" r="8" fill="#c8202f"/></svg>`);
   }
  }
@@ -356,14 +354,10 @@
   openModal(top('A LITTLE NUDGE. NOT A SPOILER.')+`<h2 id="modal-title">給腦洞一點方向。</h2><p>${level.hint}</p><div class="hint-keywords">${level.keywords}</div><p class="usage">測試版免費看提示。不必看廣告，也不會扣除任何次數。</p><div class="modal-actions"><button class="primary-button" data-action="close">我有靈感了，回去作答 <span>↗</span></button></div>`);
  }
  window.showHintWithAd=showHintWithAd;
- function shakeLock(){const lock=$('letter-hint').querySelector('.lock-icon');if(!lock)return;lock.classList.remove('lock-shake');void lock.offsetWidth;lock.classList.add('lock-shake');}
- function letters(){
-  beginInteraction();
-  if(!lettersUnlocked){shakeLock();setFace('shy',FACE_HOLD_MS);presentLines([{text:LOCKED_TAUNT,mood:'blush'}]);return;}
-  audio.cue('hint');const show=$('letters').hidden;
-  $('letters').hidden=!show;$('letter-hint').setAttribute('aria-expanded',String(show));
-  $('letter-hint').innerHTML=(show?'🔤 收起字母提示':'🔤 顯示字母數與首字母提示')+' <span aria-hidden="true">'+(show?'−':'＋')+'</span>';
-  if(show){const words=levels[index].answer.split(' ');$('letters').innerHTML=words.map(word=>{const chars=word.replace(/[^a-z]/gi,'');return `<span class="letter-word">${chars[0].toUpperCase()}${' _'.repeat(chars.length-1)}<small>${chars.length} 個字母</small></span>`;}).join('');}
+ // Letter count + first letters: only the boss level's confession egg shows them now.
+ function showLetters(){
+  audio.cue('hint');$('letters').hidden=false;
+  {const words=levels[index].answer.split(' ');$('letters').innerHTML=words.map(word=>{const chars=word.replace(/[^a-z]/gi,'');return `<span class="letter-word">${chars[0].toUpperCase()}${' _'.repeat(chars.length-1)}<small>${chars.length} 個字母</small></span>`;}).join('');}
  }
  function egg(target){
   beginInteraction();audio.cue('tap');const level=levels[index];target.classList.remove('poked');void target.getBoundingClientRect();target.classList.add('poked');
@@ -393,8 +387,13 @@
   }
   if(buttonAway&&!correct&&window.KittingDialogue.isPraise(guess)){summonButton();return;}
   if(!correct&&window.KittingDialogue.isLove(guess)){
-   lettersUnlocked=true;$('love-code').hidden=true;$('letter-hint').dataset.locked='false';$('letters').hidden=true;input.value='';input.setAttribute('aria-invalid','false');
-   letters();presentLines([{text:'我、我才沒有期待你說這句！好啦，提示給你。',mood:'blush'}]);feedback('字母提示已解鎖。現在輸入真正的英文俚語。');return;
+   // Hidden easter egg: no penalty, no hint, and only one full reaction per level (no spam).
+   input.value='';input.setAttribute('aria-invalid','false');
+   if(confessedLevel){feedback('告白已讀不回。專心猜英文吧！');return;}
+   confessedLevel=true;const reply=dialogue.confess(levels[index]);
+   presentLines(reply.lines);
+   if(reply.boss){showLetters();feedback('魔王關限定：字母提示出現了！');}else feedback('Google 小姐被你嚇到了（不扣分）。');
+   return;
   }
   if(buttonAway&&correct){setFace('annoyed',FACE_HOLD_MS);presentLines([{text:'按鈕還沒上班，先把我哄好再交答案。',subtitle:'按鈕還沒上班，先把我哄好再交答案。 '+praiseCode}]);return;}
   state.attempts++;state.run.attempts++;
@@ -453,7 +452,7 @@
   const switchRow=(key,title,note)=>`<label class="audio-row" for="audio-${key}"><span><b>${title}</b><small>${note}</small></span><input type="checkbox" role="switch" id="audio-${key}" data-preference="${key}" ${state[key]?'checked':''}></label>`;
   openModal(top('A SOUND DECISION')+'<h2 id="modal-title">好聽，也可以安靜。</h2><p>三種聲音，照你的節奏。設定只保留在這個瀏覽器。</p><div class="audio-settings">'+switchRow('music','背景音樂 BGM','輕巧俏皮的合成旋律，循環陪你拆機關。')+`<label class="volume-row" for="music-volume"><span>BGM 音量 <b id="volume-value">${Math.round(state.musicVolume*100)}%</b></span><input type="range" id="music-volume" min="0" max="100" step="5" value="${Math.round(state.musicVolume*100)}"></label>`+switchRow('sfx','機關與狂歡音效','敲裂、鏘啷、豆子、怪叫與答對的合成音效。')+switchRow('sound','毒舌小姐＋美式英文','答錯中文棒讀；答對朗讀片語與成人例句，收藏卡可重聽。')+'</div><div class="modal-actions"><button class="secondary-button" data-action="test-sfx">試聽音效 ♪</button><button class="primary-button" data-action="close">就這個節奏 <span>↗</span></button></div><p class="usage">第一次操作後才啟用聲音；背景頁面自動靜音，語音時 BGM 自動降音。實際聲線依裝置提供，未必有 Google 語音；若瀏覽器或 LINE 阻擋音訊，字幕與作答照常。</p>');
  }
- function how(){openModal(top('THE RULES ARE QUESTIONABLE')+'<h2 id="modal-title">把英文，想得歪一點。</h2><div class="how-step"><b>01</b><p><strong>先拆機關，別相信第一眼。</strong>連點敲裂、按住左右搖，或拖到標記區。跟著畫布下方指令操作；不方便拖曳時，可用輔助按鈕或聚焦物件按 Enter。紅豆擋住輸入框？拖開、點掉，或全部清掉。</p></div><div class="how-step"><b>02</b><p><strong>答案交出來，小姐有話說。</strong>英文輸入，按 Enter 或送出；大小寫、標點及常見變化都接受。閒聊、中文或亂碼也會接話，連續亂答幾次（每關 2～4 次不定）她可能氣到害羞洩題；第三錯另有慢速走音。送出偶爾躲一次，第二次就乖了。答對立刻灑花、黑貓站起跳舞兩秒再啪聲趴回，並朗讀美式片語與成人例句。</p></div><div class="how-step"><b>03</b><p><strong>'+TOTAL+' 關，留下你的腦洞紀錄。</strong>首次解謎操作起算；背景、失焦及彈窗閱讀暫停。全部 '+TOTAL+' 關答對停表，結算可儲存或分享成績卡。一般提示免費。字母提示要先輸入 I love you Miss Google 並按 Enter 告白解鎖。部分關卡（隨機抽出）有效思考超過25秒，送出按鈕會下班；輸入 Miss Google is so pretty 並按 Enter，才能召回。暗號會固定顯示，不怕忘記。左邊黑貓只想趴睡，猜錯也不理你。</p></div><p class="usage">進度僅存在此瀏覽器，不跨裝置同步。無儲存權限時可當頁遊玩。舊版接續不捏造歷史時間，可重新挑戰完整 '+TOTAL+' 關。右上音符分別開關 BGM、音效與中英文語音；語音受限仍有字幕。</p><div class="modal-actions"><button class="primary-button" data-action="close">懂了，我去拆拆看 <span>↗</span></button></div>');}
+ function how(){openModal(top('THE RULES ARE QUESTIONABLE')+'<h2 id="modal-title">把英文，想得歪一點。</h2><div class="how-step"><b>01</b><p><strong>先拆機關，別相信第一眼。</strong>連點敲裂、按住左右搖，或拖到標記區。跟著畫布下方指令操作；不方便拖曳時，可用輔助按鈕或聚焦物件按 Enter。紅豆擋住輸入框？拖開、點掉，或全部清掉。</p></div><div class="how-step"><b>02</b><p><strong>答案交出來，小姐有話說。</strong>英文輸入，按 Enter 或送出；大小寫、標點及常見變化都接受。閒聊、中文或亂碼也會接話，連續亂答幾次（每關 2～4 次不定）她可能氣到害羞洩題；第三錯另有慢速走音。送出偶爾躲一次，第二次就乖了。答對立刻灑花、黑貓站起跳舞兩秒再啪聲趴回，並朗讀美式片語與成人例句。</p></div><div class="how-step"><b>03</b><p><strong>'+TOTAL+' 關，留下你的腦洞紀錄。</strong>首次解謎操作起算；背景、失焦及彈窗閱讀暫停。全部 '+TOTAL+' 關答對停表，結算可儲存或分享成績卡。一般提示免費。想對 Google 小姐告白也可以，只是她不會因此放水。部分關卡（隨機抽出）有效思考超過25秒，送出按鈕會下班；輸入 Miss Google is so pretty 並按 Enter，才能召回。暗號會固定顯示，不怕忘記。左邊黑貓只想趴睡，猜錯也不理你。</p></div><p class="usage">進度僅存在此瀏覽器，不跨裝置同步。無儲存權限時可當頁遊玩。舊版接續不捏造歷史時間，可重新挑戰完整 '+TOTAL+' 關。右上音符分別開關 BGM、音效與中英文語音；語音受限仍有字幕。</p><div class="modal-actions"><button class="primary-button" data-action="close">懂了，我去拆拆看 <span>↗</span></button></div>');}
  if($('first-tip-close'))$('first-tip-close').addEventListener('click',closeFirstTip);
  $('answer-form').addEventListener('submit',submit);input.addEventListener('focus',beginInteraction);input.addEventListener('input',beginInteraction);
  input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){event.preventDefault();submit(event);}});
@@ -471,7 +470,7 @@
   clearTimeout(dodgeTimer);dodgeTimer=setTimeout(()=>{$('submit-answer').classList.remove('dodged');skipDodgeClick=false;},600);
  });
  $('submit-answer').addEventListener('click',event=>{if(skipDodgeClick&&event.detail!==0){event.preventDefault();event.stopImmediatePropagation();skipDodgeClick=false;}},true);
- $('letter-hint').addEventListener('click',letters);$('hint-open').addEventListener('click',showHintWithAd);
+$('hint-open').addEventListener('click',showHintWithAd);
  $('collection-open').addEventListener('click',album);$('how-open').addEventListener('click',how);$('mobile-how').addEventListener('click',how);
  $('sound-toggle').addEventListener('click',settings);$('result-open').addEventListener('click',()=>finish(true));
  board.addEventListener('click',event=>{const target=event.target.closest('[data-prop]');if(target)egg(target);});
@@ -536,5 +535,5 @@
  setInterval(()=>{if(clock.running)persist();},5000);
  render();mountDevPanel();updateSoundChip();
  if(resetRequested&&!devReset)openModal(top('RESET LINK / ARE YOU SURE?')+'<h2 id="modal-title">要把進度全部歸零嗎？</h2><p>這個連結帶有「重置進度」指令。確定後會清空這個瀏覽器裡的收藏、成績與本輪紀錄，回到第 1 關（0 / '+TOTAL+'），無法復原。</p><div class="modal-actions"><button class="secondary-button" data-action="reset-url-cancel">不要，保留進度</button><button class="primary-button" data-action="reset-url-confirm">確定歸零 <span>↗</span></button></div>');
- window.Kitting={get current(){return index;},get solved(){return state.solved.slice();},get persistent(){return local.persistent;},get run(){return {...state.run,solved:state.run.solved.slice(),elapsedMs:clock.elapsedMs};},get audioStatus(){return audio.status;},get mechanism(){return {ready:mechanisms.ready,stage:mechanisms.stage,hits:mechanisms.hits};},get beansBlocking(){return effects.hasBeans;},get pranks(){return {buttonAway,retiredOnce,lettersUnlocked,guard:dialogue.guard,leakThreshold:dialogue.threshold,retireArmed:!!retirePlan[index],retirePlan:retirePlan.slice(),startled:startledLevels.has(index),peeked:peekedLevels.has(index)};}};
+ window.Kitting={get current(){return index;},get solved(){return state.solved.slice();},get persistent(){return local.persistent;},get run(){return {...state.run,solved:state.run.solved.slice(),elapsedMs:clock.elapsedMs};},get audioStatus(){return audio.status;},get mechanism(){return {ready:mechanisms.ready,stage:mechanisms.stage,hits:mechanisms.hits};},get beansBlocking(){return effects.hasBeans;},get pranks(){return {buttonAway,retiredOnce,confessed:confessedLevel,lettersShown:!document.getElementById('letters').hidden,guard:dialogue.guard,leakThreshold:dialogue.threshold,retireArmed:!!retirePlan[index],retirePlan:retirePlan.slice(),startled:startledLevels.has(index),peeked:peekedLevels.has(index)};}};
 })();

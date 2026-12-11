@@ -54,7 +54,7 @@ check(ctx.Kitting.pranks.guard===1&&ctx.Kitting.run.mistakes===3&&cat.dataset.po
 check($('sass-bubble').dataset.mood==='blush','real speech callbacks synchronize pink shy bubble');
 advance(25000);check(ctx.Kitting.pranks.buttonAway&&$('submit-answer').classList.contains('button-retired'),'real effective clock retires actual submit at25s');
 submit('MISS GOOGLE is so BEAUTIFUL');check(!ctx.Kitting.pranks.buttonAway&&$('answer').value===''&&ctx.Kitting.run.mistakes===3,'actual Enter summons without adding mistakes');
-submit('I love you Miss Google');check(!$('letters').hidden&&document.querySelectorAll('.letter-word').length===3,'actual love command expands letter initials');
+submit('I love you Miss Google');check($('letters').hidden&&document.querySelectorAll('.letter-word').length===0&&$('miss-google').dataset.face==='shy','actual love command is a shy easter egg without letters');
 submit('Piece of cake');check(cat.dataset.pose==='standing'&&document.querySelectorAll('.kfx-confetti-piece').length===72,'real victory wakes cat and creates bounded fullscreen confetti immediately');
 check(document.querySelector('.mechanism-winning')&&!modal.hasAttribute('open'),'actual staged scene begins two-second gag before card');
 advance(1999);check(cat.dataset.pose==='standing'&&!modal.hasAttribute('open'),'actual mascot and card wait full2s');

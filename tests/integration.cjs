@@ -149,14 +149,11 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  const pausedWin=setup();pausedWin.submit(pausedWin.ctx.KittingLevels[0].answer);pausedWin.lifecycle('blur');pausedWin.flush(2000);
  check(!pausedWin.$('modal').open,'background never skips gag into hidden card');pausedWin.lifecycle('focus');
  check(pausedWin.effectCalls.confetti===2&&!pausedWin.$('modal').open,'return replays visible victory before card');pausedWin.flush(2000);check(pausedWin.$('modal').open,'card follows complete replayed two-second gag');
- const pranks=setup();check(!pranks.ctx.Kitting.pranks.lettersUnlocked&&pranks.$('letters').hidden,'letters start locked per level');
- check(pranks.$('love-code').textContent==='字母提示已上鎖 · 點擊下方按鈕查看解鎖條件'&&!/love|我愛你/i.test(pranks.$('love-code').textContent)&&!pranks.$('love-code').hidden,'locked hint text no longer spells out the code word');
- check(pranks.$('letter-hint').querySelector('.lock-icon'),'locked hint button shows a padlock');
- pranks.click('#letter-hint');check(pranks.$('sass-bubble').textContent.includes('想看提示？除非你在輸入框用英文對我說『我愛你』，不然免談！')&&pranks.speechLines.at(-1).text==='想看提示？除非你在輸入框用英文對我說『我愛你』，不然免談！','locked hint: tsundere line in bubble and voice');
- check(pranks.$('letter-hint').querySelector('.lock-icon').classList.contains('lock-shake')&&pranks.$('miss-google').dataset.face==='shy','locked hint shakes the padlock and Miss Google turns shy');
- pranks.submit('I LOVE YOU MISS GOOGLE!');check(pranks.ctx.Kitting.pranks.lettersUnlocked&&!pranks.$('letters').hidden&&pranks.document.querySelectorAll('.letter-word').length===3,'case-insensitive love unlocks and expands current answer initials');
- check(pranks.ctx.Kitting.run.attempts===0&&pranks.$('answer').value===''&&pranks.$('sass-bubble').dataset.mood==='blush','love is a shy command, not a wrong answer');
- pranks.click('#letter-hint');check(pranks.$('letters').hidden,'unlocked letters collapse');pranks.click('#letter-hint');check(!pranks.$('letters').hidden,'unlocked letters reopen');
+ const pranks=setup();check(pranks.$('letters').hidden&&!pranks.$('letter-hint')&&!pranks.$('love-code'),'no confession-unlock hint button or locked-hint text any more');
+ pranks.submit('I LOVE YOU MISS GOOGLE!');check(!pranks.ctx.Kitting.pranks.lettersShown&&pranks.$('letters').hidden&&pranks.document.querySelectorAll('.letter-word').length===0,'confession on a normal level gives no letter hint');
+ check(pranks.ctx.Kitting.pranks.confessed&&pranks.ctx.Kitting.run.attempts===0&&pranks.ctx.Kitting.run.mistakes===0&&pranks.$('answer').value===''&&pranks.$('sass-bubble').dataset.mood==='blush'&&pranks.$('miss-google').dataset.face==='shy','confession is a free shy easter egg, not a wrong answer');
+ check(!/字母|提示給你/.test(pranks.$('sass-bubble').textContent),'confession line never promises a hint');
+ const spokenOnce=pranks.speechLines.length;pranks.submit('love u google');check(pranks.speechLines.length===spokenOnce&&pranks.ctx.Kitting.run.mistakes===0&&pranks.$('answer').value==='','second confession in the same level is quiet (no spam, no penalty)');
  pranks.addTime(24999);check(!pranks.ctx.Kitting.pranks.buttonAway,'button remains before 25 seconds');pranks.addTime(1);pranks.flush(25000);
  check(pranks.ctx.Kitting.pranks.buttonAway&&pranks.$('submit-answer').classList.contains('button-retired')&&pranks.$('submit-answer').getAttribute('aria-hidden')==='true','at25s button leaves visually and accessibility focus');
  check(pranks.$('button-code').textContent.includes('so pretty / 好可愛')&&!pranks.$('button-code').hidden,'retirement code persists independently of bubble');
@@ -168,7 +165,8 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  check(pranks.$('submit-answer').classList.contains('button-returning')&&pranks.$('submit-answer').getAttribute('aria-hidden')===null&&pranks.speechLines.at(-1).text==='哼，算你識相','summoned button fades in with exact acknowledgement');
  check(pranks.ctx.Kitting.run.attempts===beforeSummon,'summon command does not count as mistake');pranks.addTime(60000);pranks.flush(25000);check(!pranks.ctx.Kitting.pranks.buttonAway,'button retires at most once per level');
  pranks.submit(pranks.ctx.KittingLevels[0].answer);check(pranks.effectCalls.mascotWin===1,'only correct idiom wakes mascot');pranks.flush(2000);pranks.click('[data-action="next"]');pranks.flush(0);
- check(!pranks.ctx.Kitting.pranks.lettersUnlocked&&!pranks.ctx.Kitting.pranks.retiredOnce&&pranks.$('letters').hidden,'next level re-locks hint and resets25s bargain');
+ check(!pranks.ctx.Kitting.pranks.confessed&&!pranks.ctx.Kitting.pranks.retiredOnce&&pranks.$('letters').hidden,'next level resets the confession egg and the 25s bargain');
+ const bossLove=setup(null,{search:'?level=21'});bossLove.submit('I love you Google');check(bossLove.ctx.Kitting.current===20&&!bossLove.$('letters').hidden&&bossLove.document.querySelectorAll('.letter-word').length===3&&bossLove.ctx.Kitting.run.mistakes===0&&bossLove.speechLines.length>0,'boss level keeps the special confession egg: belted line plus letter initials');
  const calm=setup(null,{hooks:{leakThreshold:3,retirePlan:[false,true,false,false,false,false,false,false,false,false]}});calm.fire(calm.$('answer'),'focus');calm.addTime(90000);calm.flush(25000);
  check(!calm.ctx.Kitting.pranks.retireArmed&&!calm.ctx.Kitting.pranks.buttonAway&&!calm.$('submit-answer').classList.contains('button-retired'),'unarmed level keeps the submit button past 25 seconds');
  calm.submit(calm.ctx.KittingLevels[0].answer);check(calm.ctx.Kitting.solved.length===1,'unarmed level accepts answers without the praise code');
@@ -218,7 +216,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  const chat=setup();chat.submit('hello');check(chat.speechLines[0].text==='別想套近乎，這題還是算你錯。'&&chat.effectCalls.mascotWin===0,'greeting replies without waking cat');chat.submit('你在嗎');chat.submit('asdfgh');check(chat.speechLines.some(line=>line.text.includes(chat.ctx.KittingLevels[0].answer))&&chat.ctx.Kitting.solved.length===0,'third chatter leaks exact answer but does not auto-win');
  check(chat.speechLines.some(line=>line.text==='我、我才沒有幫你！剛剛那句不算！'),'leak is followed by shy spoken denial');
  const muted=setup(null,{denied:true});muted.submit('hello');muted.submit('亂打');muted.submit('wtf');muted.flush(1800);check(muted.$('sass-bubble').dataset.mood==='blush'&&muted.$('sass-bubble').textContent.includes('我、我才沒有幫你'),'denied speech still gets pink shy second subtitle');
- muted.addTime(25000);muted.flush(25000);muted.submit('Miss Google is so cute');check(!muted.ctx.Kitting.pranks.buttonAway,'denied speech cannot block summon command');muted.submit('love you google');check(!muted.$('letters').hidden,'denied speech cannot block love unlock');
+ muted.addTime(25000);muted.flush(25000);muted.submit('Miss Google is so cute');check(!muted.ctx.Kitting.pranks.buttonAway,'denied speech cannot block summon command');muted.submit('love you google');check(muted.ctx.Kitting.pranks.confessed&&muted.$('answer').value==='','denied speech cannot block the confession egg');
  const idle=setup();idle.addTime(30000);idle.flush(25000);check(!idle.ctx.Kitting.pranks.buttonAway&&!idle.ctx.Kitting.run.started,'opening page alone cannot retire button');
  const compose=setup();compose.$('answer').value='中文';const composingEnter=new compose.ctx.Event('keydown',{bubbles:true,cancelable:true});Object.defineProperties(composingEnter,{key:{value:'Enter'},isComposing:{value:true}});compose.$('answer').dispatchEvent(composingEnter);check(!composingEnter.defaultPrevented&&compose.ctx.Kitting.run.attempts===0,'IME composing Enter is not submitted');
  const oneEnter=new compose.ctx.Event('keydown',{bubbles:true,cancelable:true});Object.defineProperty(oneEnter,'key',{value:'Enter'});compose.$('answer').dispatchEvent(oneEnter);check(oneEnter.defaultPrevented&&compose.ctx.Kitting.run.attempts===1,'non-composing Enter submits Chinese exactly once');
@@ -306,7 +304,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  const faceUser=setup();check(face()==='idle'&&faceUser.$('google-row').dataset.face==='idle','avatar starts idle');
  faceUser.submit('nope');check(face()==='annoyed','wrong answer annoys her');
  faceUser.flush(7000);check(face()==='idle','annoyance wears off back to idle');
- faceUser.submit('love u google');check(face()==='shy'&&faceUser.$('google-row').dataset.face==='shy'&&!faceUser.$('letters').hidden&&faceUser.$('answer').value==='','fuzzy confession unlocks letters, clears input and makes her shy');
+ faceUser.submit('love u google');check(face()==='shy'&&faceUser.$('google-row').dataset.face==='shy'&&faceUser.$('letters').hidden&&faceUser.$('answer').value==='','fuzzy confession makes her shy and clears input, without letters');
  faceUser.submit(faceUser.ctx.KittingLevels[0].answer);check(face()==='shocked','correct answer shocks her');
  faceUser.flush(7000);check(face()==='shocked','shocked holds until the next level');
  faceUser.flush(2000);faceUser.click('[data-action="next"]');faceUser.flush(0);check(face()==='idle','next level resets her to idle');
@@ -317,7 +315,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  retireFace.$('answer').value='so cute';const enterKey=new retireFace.ctx.Event('keydown',{bubbles:true,cancelable:true});Object.defineProperty(enterKey,'key',{value:'Enter'});retireFace.$('answer').dispatchEvent(enterKey);
  check(!retireFace.ctx.Kitting.pranks.buttonAway&&retireFace.$('answer').value===''&&retireFace.$('miss-google').dataset.face==='shy'&&retireFace.speechLines.some(x=>x.text==='哼，算你識相'),'Enter on "so cute" summons the hidden button, clears the box and makes her shy');
  const zhPraise=setup();zhPraise.fire(zhPraise.$('answer'),'focus');zhPraise.addTime(25000);zhPraise.flush(25000);zhPraise.submit('妳好漂亮');check(!zhPraise.ctx.Kitting.pranks.buttonAway,'Chinese praise summons the button');
- const zhLove=setup();zhLove.submit('我愛你');check(!zhLove.$('letters').hidden&&zhLove.ctx.Kitting.run.mistakes===0,'Chinese confession unlocks letters without a mistake');
+ const zhLove=setup();zhLove.submit('我愛你');check(zhLove.$('letters').hidden&&zhLove.ctx.Kitting.pranks.confessed&&zhLove.ctx.Kitting.run.mistakes===0,'Chinese confession is the same free easter egg');
  // 4. Repeat cat clicks: eye roll + joke, no second leak.
  const jokes=setup();jokes.click('#cat-surprise');jokes.flush(650);const spokenAfterFirst=jokes.speechLines.length;jokes.click('#cat-surprise');jokes.flush(650);
  check(jokes.effectCalls.eyeRoll===1&&/翻白眼/.test(jokes.thoughts.at(-1))&&jokes.speechLines.length===spokenAfterFirst,'second cat click rolls its eyes with a joke and does not leak again');
@@ -332,7 +330,7 @@ function setup(saved=null,{denied=false,nativeDialog=true,hooks=FIXED_HOOKS,sear
  // 5. More than three wrong answers: input shake and a taunting placeholder.
  const taunt=setup();for(let n=0;n<3;n++)taunt.submit('wrong '+n);
  check(!taunt.document.querySelector('.input-line').classList.contains('taunt-shake')&&taunt.$('answer').placeholder==='輸入你猜到的英文諧音 / 俚語...','three misses: no taunt yet');
- taunt.submit('wrong 3');check(taunt.document.querySelector('.input-line').classList.contains('taunt-shake')&&taunt.$('answer').placeholder==='猜不出來？試試看對 Miss Google 說 love you','fourth miss shakes the box and taunts in the placeholder');
+ taunt.submit('wrong 3');check(taunt.document.querySelector('.input-line').classList.contains('taunt-shake')&&taunt.$('answer').placeholder==='猜不出來？點上面的 💡 提示看看','fourth miss shakes the box and taunts in the placeholder');
  taunt.submit(taunt.ctx.KittingLevels[0].answer);taunt.flush(2000);taunt.click('[data-action="next"]');taunt.flush(0);
  check(taunt.$('answer').placeholder==='輸入你猜到的英文諧音 / 俚語...'&&!taunt.document.querySelector('.input-line').classList.contains('taunt-shake'),'next level restores the normal placeholder');
  console.log(`PASS ${checks} non-browser DOM integration checks (share and audio APIs mocked)`);

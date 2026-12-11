@@ -33,7 +33,7 @@ for(let n=0;n<ids.length;n++){
   }
  }
  check(a.mech.ready,ids[n]+' reveal achieved');check(!!a.host.querySelector('[data-prop]'),ids[n]+' reveal original clues');
- a.mech.win();check(!!a.host.querySelector('.scene-win-'+ids[n]),ids[n]+' unique victory scene');
+ a.mech.win();check(a.host.querySelector('svg.scene-win .win-art')?.getAttribute('href')==='images/win-'+String(n+1).padStart(2,'0')+'.jpg'&&a.board.classList.contains('mechanism-winning'),ids[n]+' BINGO shows its hand-drawn win picture');check(String(a.ctx.KittingSceneDefs[n].winSvg).includes('scene-win-'+ids[n]),ids[n]+' keeps a unique vector victory scene as fallback');
  check(a.document.querySelector('.mechanism-helper').hidden,ids[n]+' helper hidden during victory');
 }
 check(a.reveals===ids.length,'all '+ids.length+' reveal callbacks');
